@@ -9,7 +9,7 @@ import "./session.css";
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 
 type Option={id?:string;value?:string;text?:string;label?:string;[key:string]:unknown};
-type Q={id:string;questionId:string;type:string;prompt:any;stimulus:any;options:Option[];marks:number;negative:number;responseId:string};
+type Q={id:string;questionId:string;type:string;prompt:any;stimulus:any;groupId:string|null;groupOrder:number|null;options:Option[];marks:number;negative:number;responseId:string};
 export default function PracticeSessionPage(){
  const router=useRouter();
  const [params,setParams]=useState<URLSearchParams|null>(null);
@@ -46,7 +46,7 @@ export default function PracticeSessionPage(){
   if(payload.status!=="in_progress"){setError("This practice attempt is no longer active.");setLoading(false);return;}
   const built=(Array.isArray(payload.questions)?payload.questions:[]).map((row:any)=>({
     id:row.id,questionId:row.question_id,type:row.question_type,prompt:row.prompt||{},
-    stimulus:row.stimulus,options:Array.isArray(row.options)?row.options:[],
+    stimulus:row.stimulus,groupId:row.stimulus_group_id||null,groupOrder:row.stimulus_group_order||null,options:Array.isArray(row.options)?row.options:[],
     marks:Number(row.marks||2),negative:Number(row.negative_marks||0),responseId:row.id
   })) as Q[];
   const {data:bookmarkRows,error:bookmarkError}=await db.from("bookmarks").select("question_id").eq("student_id",auth.user.id).in("question_id",built.map((q:any)=>q.questionId));
@@ -194,7 +194,7 @@ export default function PracticeSessionPage(){
  return <main className="ps-shell">
   <header className="ps-header"><div className="ps-header-brand"><Link href="/dashboard" className="ps-brand" aria-label="Mock Buddy"><span>M</span><span className="ps-brand-name">Mock Buddy</span></Link><button type="button" className="ps-desktop-exit" onClick={()=>setShowExitConfirm(true)}><ArrowLeft size={16}/> Exit</button><button type="button" className="ps-mobile-exit" onClick={()=>setShowExitConfirm(true)}><ArrowLeft size={16}/> Exit</button></div><div className={seconds<60?"ps-timer danger":seconds<300?"ps-timer warn":"ps-timer"} aria-label="Time remaining"><span className="ps-mobile-clock">◷</span><b>{fmt(seconds)}</b></div></header>
   <div className="ps-progress"><span style={{width:((current+1)/questions.length*100)+"%"}}/></div>
-  <div className="ps-body"><section className="ps-main"><div className="ps-meta"><span>Question {current+1} of {questions.length} · {q.type.replaceAll("_"," ")}</span><span>+{q.marks} marks · −{q.negative} negative</span></div>{(saveError||error)&&<div className="ps-save-error" role="alert"><b>{saveError?"Save failed":"Notice"}</b><span>{saveError||error}</span>{saveError&&<button type="button" onClick={()=>void flushPending()}>Retry save</button>}</div>}
+  <div className="ps-body"><section className="ps-main"><div className="ps-meta"><span>Question {current+1} of {questions.length} · {q.type.replaceAll("_"," ")}{q.groupId&&q.groupOrder?` · Set ${q.groupId} · ${q.groupOrder}`:""}</span><span>+{q.marks} marks · −{q.negative} negative</span></div>{(saveError||error)&&<div className="ps-save-error" role="alert"><b>{saveError?"Save failed":"Notice"}</b><span>{saveError||error}</span>{saveError&&<button type="button" onClick={()=>void flushPending()}>Retry save</button>}</div>}
   <article className="ps-question">
    {q.stimulus&&<div className="ps-stimulus"><b>Read the passage / case</b><p>{String(q.stimulus?.text||q.stimulus?.content||q.stimulus)}</p></div>}
    <h1>{stem}</h1>
