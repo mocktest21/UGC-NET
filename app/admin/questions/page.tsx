@@ -369,12 +369,12 @@ export default function AdminQuestionsPage() {
         const answerLetter=String(row.correct_answer||"").trim().toUpperCase();
         let answer=parseJsonCell(row.answer_key_json,null);
         if(!answer) answer={correct_option_id:answerLetter};
-        const questionText=[String(row.question||"").trim(),String(row.stimulus||"").trim(),String(row.list_i||"").trim()? "List I:\\n"+String(row.list_i).trim():"",String(row.list_ii||"").trim()? "List II:\\n"+String(row.list_ii).trim():""].filter(Boolean).join("\\n\\n");
+        const questionText=[String(row.question||"").trim(),String(row.list_i||"").trim()? "List I:\\n"+String(row.list_i).trim():"",String(row.list_ii||"").trim()? "List II:\\n"+String(row.list_ii).trim():""].filter(Boolean).join("\\n\\n");
         if(!row.exam_id||!row.paper_id||!row.subject_id||!questionText||!answerLetter.match(/^[A-D]$/)||!Array.isArray(options)||options.length!==4){errors.push("Row "+rowNo+": enter taxonomy IDs, question, four options and one correct_answer (A-D).");continue;}
         pendingItems.push({
           row_number:rowNo,
-          question:{exam_id:String(row.exam_id),paper_id:String(row.paper_id),subject_id:String(row.subject_id),unit_id:String(row.unit_id||"")||null,topic_id:String(row.topic_id||"")||null,question_type:"single_choice",difficulty:(["easy","moderate","hard"].includes(String(row.difficulty||"moderate").trim().toLowerCase())?String(row.difficulty||"moderate").trim().toLowerCase():"moderate"),language_code:String(row.language_code||"en"),source_type:String(row.source_type||"admin_created"),source_label:String(row.source_label||"")||null,source_year:String(row.source_year||"")||null,tags:[]},
-          version:{prompt:{stem:{text:questionText,html:null},instructions:String(row.question_format||"single_mcq"),assets:[]},options,explanation:String(row.explanation||"").trim()?{text:String(row.explanation)}:null,default_marks:Number(row.marks||2),default_negative_marks:Number(row.negative_marks||0)},
+          question:{exam_id:String(row.exam_id),paper_id:String(row.paper_id),subject_id:String(row.subject_id),unit_id:String(row.unit_id||"")||null,topic_id:String(row.topic_id||"")||null,stimulus_group_id:String(row.group_id||"").trim()||null,stimulus_group_order:Number(row.group_order||0)||null,question_type:"single_choice",difficulty:(["easy","moderate","hard"].includes(String(row.difficulty||"moderate").trim().toLowerCase())?String(row.difficulty||"moderate").trim().toLowerCase():"moderate"),language_code:String(row.language_code||"en"),source_type:String(row.source_type||"admin_created"),source_label:String(row.source_label||"")||null,source_year:String(row.source_year||"")||null,tags:[]},
+          version:{prompt:{stem:{text:questionText,html:null},instructions:String(row.question_format||"single_mcq"),assets:[]},stimulus:String(row.stimulus||"").trim()?{text:String(row.stimulus).trim()}:null,options,explanation:String(row.explanation||"").trim()?{text:String(row.explanation)}:null,default_marks:Number(row.marks||2),default_negative_marks:Number(row.negative_marks||0)},
           answer_key:answer
         });
       }
