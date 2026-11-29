@@ -410,9 +410,15 @@ export default function AdminQuestionsPage() {
       required.forEach((column) => { if (!headers.includes(column)) errors.push(`Missing required column: ${column}`); });
       if (!rows.length) errors.push("The first worksheet is empty.");
       rows.forEach((row, index) => {
-        if (!String(row.question || "").trim()) errors.push(`Row ${index + 2}: question is blank.`);
-        if (!String(row.correct_answer || row.answer_key_json || "").trim()) errors.push("Row "+(index+2)+": correct_answer is blank.");
+        const rowNo=index+2;
+        if (!String(row.question || "").trim()) errors.push(`Row ${rowNo}: question is blank.`);
+        if (!String(row.correct_answer || row.answer_key_json || "").trim()) errors.push("Row "+rowNo+": correct_answer is blank.");
+        const gid=String(row.group_id||"").trim(), order=String(row.group_order||"").trim();
+        if ((gid&&!order)||(!gid&&order)||(order&&!Number.isInteger(Number(order)))||(order&&Number(order)<1)) errors.push("Row "+rowNo+": group_id and positive integer group_order must both be filled or both blank.");
       });
+      const groupRows=new Map<string,number[]>();
+      rows.forEach(row=>{const gid=String(row.group_id||"").trim();if(gid){const orders=groupRows.get(gid)||[];orders.push(Number(row.group_order));groupRows.set(gid,orders);}});
+      groupRows.forEach((orders,gid)=>{const sorted=[...orders].sort((a,b)=>a-b);if(sorted.some((n,i)=>n!==i+1))errors.push("Group "+gid+": group_order must be complete and consecutive starting at 1 (1,2,3...).");});
       setImportRows(rows);
       setImportErrors(errors);
     } catch {
