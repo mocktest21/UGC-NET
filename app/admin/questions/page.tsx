@@ -308,7 +308,7 @@ export default function AdminQuestionsPage() {
     try { return JSON.parse(String(value)); } catch { return fallback; }
   }
   async function downloadMasterExcel() {
-    const columns = ["exam_id","paper_id","subject_id","unit_id","topic_id","question_format","question","stimulus","list_i","list_ii","option_a","option_b","option_c","option_d","correct_answer","explanation","difficulty","marks","negative_marks","source_label","source_year"];
+    const columns = ["exam_id","paper_id","subject_id","unit_id","topic_id","question_format","group_id","group_order","question","stimulus","list_i","list_ii","option_a","option_b","option_c","option_d","correct_answer","explanation","difficulty","marks","negative_marks","source_label","source_year"];
     const sample = {
       exam_id: "Paste exam ID", paper_id: "Paste paper ID", subject_id: "Paste subject ID",
       unit_id: "", topic_id: "", question_format: "matching",
@@ -329,7 +329,7 @@ export default function AdminQuestionsPage() {
       ["Use taxonomy IDs from your existing Question Bank. unit_id and topic_id are optional."],
       ["question_format is for the presentation style (e.g. single_mcq, multiple_statement, matching, assertion_reason, passage, chronology, data_interpretation, numerical, case_study)."],
       ["For matching: fill list_i and list_ii, then write four complete matching combinations in option_a to option_d."],
-      ["For passage/case/data questions: put shared text or data in stimulus. Repeat it for each linked question row."],
+      ["For passage/case/data sets: shared text goes in stimulus. For linked questions, use the same group_id and group_order 1,2,3...; leave these columns blank for standalone questions."],
       ["correct_answer must be one letter only: A, B, C or D. Students always select one option."],
       ["No JSON is required. Imported questions are saved as Draft for review."],
       ["Supported difficulty values: easy, moderate, hard. Default marks: 2; negative marks: 0."]
