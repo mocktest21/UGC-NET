@@ -418,7 +418,7 @@ export default function AdminQuestionsPage() {
       });
       const groupRows=new Map<string,number[]>();
       rows.forEach(row=>{const gid=String(row.group_id||"").trim();if(gid){const orders=groupRows.get(gid)||[];orders.push(Number(row.group_order));groupRows.set(gid,orders);}});
-      groupRows.forEach((orders,gid)=>{const sorted=[...orders].sort((a,b)=>a-b);if(sorted.some((n,i)=>n!==i+1))errors.push("Group "+gid+": group_order must be complete and consecutive starting at 1 (1,2,3...).");});
+      groupRows.forEach((orders,gid)=>{const sorted=[...orders].sort((a,b)=>a-b);if(sorted.some((n,i)=>n!==i+1) || sorted.length<2)errors.push("Group "+gid+": group_order must be complete, consecutive, and start at 1 (1,2,3...).");});
       setImportRows(rows);
       setImportErrors(errors);
     } catch {
