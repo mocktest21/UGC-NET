@@ -1,327 +1,3 @@
-"use client";
-
-import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import * as XLSX from "xlsx";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
-import "./admin-questions.css";
-import AdminNavigation from "../AdminNavigation";
-
-type Taxonomy = { id: string; code?: string | null; name: string; paper_id?: string; subject_id?: string; unit_id?: string; unit_number?: number | null };
-type QuestionRow = { id: string; status: string; question_type: string; difficulty: string | null; created_at: string; paper_id:string; unit_id:string|null; subject_id:string; question_text:string; paper_name:string; unit_name:string };
-type ImportRow = Record<string, unknown>;
-
-const QUESTION_TYPES = [
-  ["single_choice", "Single choice"], ["multiple_choice", "Multiple choice"],
-  ["assertion_reason", "Assertion–Reason"], ["matching", "Matching"],
-  ["passage", "Passage-based"], ["numerical", "Numerical"],
-  ["short_answer", "Short answer"], ["ordering", "Ordering"], ["true_false", "True / False"],
-];
-const EMPTY_JSON = "{}";
-
-export default function AdminQuestionsPage() {
-  const router = useRouter();
-  const [supabase] = useState(() => (typeof window === "undefined" ? null : createSupabaseBrowserClient()) as ReturnType<typeof createSupabaseBrowserClient>);
-  const [checking, setChecking] = useState(true);
-  const [admin, setAdmin] = useState(false);
-  const [tab, setTab] = useState<"bank" | "create" | "import">("bank");
-  const [exams, setExams] = useState<Taxonomy[]>([]);
-  const [papers, setPapers] = useState<Taxonomy[]>([]);
-  const [subjects, setSubjects] = useState<Taxonomy[]>([]);
-  const [units, setUnits] = useState<Taxonomy[]>([]);
-  const [topics, setTopics] = useState<Taxonomy[]>([]);
-  const [questions, setQuestions] = useState<QuestionRow[]>([]);
-  const [bankPaperFilter,setBankPaperFilter]=useState("");
-  const [bankUnitFilter,setBankUnitFilter]=useState("");
-  const [bankUnits,setBankUnits]=useState<Taxonomy[]>([]);
-  const [bankSubjects,setBankSubjects]=useState<Taxonomy[]>([]);
-  const [deletingQuestion,setDeletingQuestion]=useState<string|null>(null);
-  const [selectedForApproval, setSelectedForApproval] = useState<string[]>([]);
-  const [selectedForReview, setSelectedForReview] = useState<string[]>([]);
-  const [selectedForDelete, setSelectedForDelete] = useState<string[]>([]);
-  const [bulkDeleting, setBulkDeleting] = useState(false);
-  const [bulkSendingForReview, setBulkSendingForReview] = useState(false);
-  const [bulkApproving, setBulkApproving] = useState(false);
-  const [loadingBank, setLoadingBank] = useState(false);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [message, setMessage] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [examId, setExamId] = useState("");
-  const [paperId, setPaperId] = useState("");
-  const [subjectId, setSubjectId] = useState("");
-  const [unitId, setUnitId] = useState("");
-  const [topicId, setTopicId] = useState("");
-  const [type, setType] = useState("single_choice");
-  const [difficulty, setDifficulty] = useState("moderate");
-  const [stem, setStem] = useState("");
-  const [optionsText, setOptionsText] = useState("A. Option one\nB. Option two\nC. Option three\nD. Option four");
-  const [answerText, setAnswerText] = useState('{"correct_option_id":"A"}');
-  const [explanation, setExplanation] = useState("");
-  const [marks, setMarks] = useState("2");
-  const [negativeMarks, setNegativeMarks] = useState("0.5");
-  const [sourceLabel, setSourceLabel] = useState("");
-  const [sourceYear, setSourceYear] = useState("");
-  const [fileName, setFileName] = useState("");
-  const [importRows, setImportRows] = useState<ImportRow[]>([]);
-  const [importErrors, setImportErrors] = useState<string[]>([]);
-  const [importing, setImporting] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    async function initialise() {
-      const { data, error } = await supabase.auth.getUser();
-      if (!alive) return;
-      if (error || !data.user) { router.replace("/admin/login"); return; }
-      if (data.user.app_metadata?.role !== "admin") {
-        setChecking(false);
-        setAdmin(false);
-        return;
-      }
-      setAdmin(true);
-      const [{data:allUnitRows},{data:allSubjectRows},{data:examData}] = await Promise.all([
-        supabase.from("units").select("id,unit_number,name,subject_id").eq("is_active",true).order("unit_number"),
-        supabase.from("subjects").select("id,name,paper_id").eq("is_active",true),
-        supabase.from("exams").select("id,code,name").eq("is_active", true).order("display_order")
-      ]);
-      if(alive){setBankUnits((allUnitRows||[]) as Taxonomy[]);setBankSubjects((allSubjectRows||[]) as Taxonomy[]);}
-      if (alive) {
-        const rows = (examData || []) as Taxonomy[];
-        setExams(rows);
-        if (rows[0]) setExamId(rows[0].id);
-      }
-      setChecking(false);
-    }
-    void initialise();
-    return () => { alive = false; };
-  }, [router, supabase]);
-
-  useEffect(() => {
-    if (!admin || !examId) return;
-    void (async () => {
-      const { data } = await supabase.from("papers").select("id,code,name").eq("exam_id", examId).eq("is_active", true).order("display_order");
-      setPapers((data || []) as Taxonomy[]);
-      setPaperId("");
-      setSubjectId("");
-      setUnitId("");
-    })();
-  }, [admin, examId, supabase]);
-
-  useEffect(() => {
-    if (!admin || !paperId) { setSubjects([]); return; }
-    void (async () => {
-      const { data } = await supabase.from("subjects").select("id,code,name,paper_id").eq("paper_id", paperId).eq("is_active", true).order("display_order");
-      setSubjects((data || []) as Taxonomy[]);
-      setSubjectId("");
-    })();
-  }, [admin, paperId, supabase]);
-
-  useEffect(() => {
-    if (!admin || !subjectId) { setUnits([]); return; }
-    void (async () => {
-      const { data } = await supabase.from("units").select("id,unit_number,name,subject_id").eq("subject_id", subjectId).eq("is_active", true).order("unit_number");
-      setUnits((data || []) as Taxonomy[]);
-      setUnitId("");
-    })();
-  }, [admin, subjectId, supabase]);
-
-  useEffect(() => {
-    if (!admin || !unitId) { setTopics([]); return; }
-    void (async () => {
-      const { data } = await supabase.from("topics").select("id,name,unit_id").eq("unit_id", unitId).eq("is_active", true).order("display_order");
-      setTopics((data || []) as Taxonomy[]);
-      setTopicId("");
-    })();
-  }, [admin, unitId, supabase]);
-
-  async function loadQuestions() {
-    setLoadingBank(true);
-    let query = supabase.from("questions").select("id,status,question_type,difficulty,created_at,paper_id,unit_id,subject_id").order("created_at", { ascending: false }).limit(500);
-    if (statusFilter !== "all") query = query.eq("status", statusFilter);
-    if (bankPaperFilter) query=query.eq("paper_id",bankPaperFilter);
-    if (bankUnitFilter) query=query.eq("unit_id",bankUnitFilter);
-    const { data, error } = await query;
-    if (error) {setMessage(error.message);setLoadingBank(false);return;}
-    const rows=(data||[]) as any[];
-    const ids=rows.map(q=>q.id);
-    const [{data:versions,error:versionError},{data:paperRows},{data:subjectRows}]=await Promise.all([
-      ids.length?supabase.from("question_versions").select("question_id,version_number,prompt").in("question_id",ids).order("version_number",{ascending:false}):Promise.resolve({data:[],error:null}),
-      supabase.from("papers").select("id,name"),
-      supabase.from("subjects").select("id,name")
-    ]);
-    if(versionError){setMessage(versionError.message);setLoadingBank(false);return;}
-    const latest=new Map<string,any>();(versions||[]).forEach((v:any)=>{if(!latest.has(v.question_id))latest.set(v.question_id,v);});
-    const paperMap=new Map((paperRows||[]).map((x:any)=>[x.id,x.name]));
-    const subjectMap=new Map((subjectRows||[]).map((x:any)=>[x.id,x.name]));
-    const unitMap=new Map(bankUnits.map(x=>[x.id,x]));
-    setQuestions(rows.map(q=>({ ...q,
-      question_text:String(latest.get(q.id)?.prompt?.stem?.text||latest.get(q.id)?.prompt?.text||latest.get(q.id)?.prompt?.stem||"Question text unavailable"),
-      paper_name:String(paperMap.get(q.paper_id)||"Paper"),
-      unit_name:q.unit_id?String(unitMap.get(q.unit_id)?.name||"Unit"): "Unassigned"
-    })) as QuestionRow[]);
-    setLoadingBank(false);
-  }
-
-  useEffect(() => { if (admin) void loadQuestions(); }, [admin, statusFilter, bankPaperFilter, bankUnitFilter, bankUnits]);
-
-  useEffect(() => {
-    const reviewIds = new Set(questions.filter((q) => q.status === "in_review").map((q) => q.id));
-    setSelectedForApproval((current) => current.filter((id) => reviewIds.has(id)));
-    const draftIds = new Set(questions.filter((q) => q.status === "draft").map((q) => q.id));
-    setSelectedForReview((current) => current.filter((id) => draftIds.has(id)));
-  }, [questions]);
-
-  const filteredQuestions = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return questions;
-    return questions.filter((item) => [item.id, item.question_type, item.status, item.difficulty || ""].some((v) => v.toLowerCase().includes(q)));
-  }, [questions, search]);
-
-  function parseOptions() {
-    if (["numerical", "short_answer", "true_false", "passage"].includes(type)) return [];
-    return optionsText.split("\n").map((line) => line.trim()).filter(Boolean).map((line, index) => {
-      const match = line.match(/^([A-Z0-9]+)[.)-]\s*(.*)$/);
-      return { id: match?.[1] || String.fromCharCode(65 + index), text: match?.[2] || line };
-    });
-  }
-
-  async function changeQuestionStatus(questionId: string, nextStatus: string) {
-    setMessage("");
-    const { error } = await supabase.rpc("admin_set_question_status", { p_question_id: questionId, p_status: nextStatus });
-    if (error) setMessage(error.message);
-    else { setMessage(`Question moved to ${nextStatus.replaceAll("_", " ")}.`); await loadQuestions(); }
-  }
-
-  async function bulkApproveSelected() {
-    if (!selectedForApproval.length || bulkApproving) return;
-    const count = selectedForApproval.length;
-    if (!window.confirm(`Approve ${count} selected question${count === 1 ? "" : "s"}? Approved questions may become available to students.`)) return;
-    setBulkApproving(true);
-    setMessage("");
-    const { data, error } = await supabase.rpc("admin_bulk_approve_questions", { p_question_ids: selectedForApproval });
-    setBulkApproving(false);
-    if (error) { setMessage(error.message); return; }
-    const approved = Number(data?.approved || 0);
-    const failed = Array.isArray(data?.errors) ? data.errors : [];
-    setSelectedForApproval([]);
-    setMessage(`Bulk approval complete. Approved: ${approved}. Failed: ${failed.length}. ${failed.slice(0, 3).map((item: any) => `Question ${String(item.question_id).slice(0, 8)}: ${item.message}`).join(" | ")}`);
-    await loadQuestions();
-  }
-
-  async function bulkSendToReview() {
-    if (!selectedForReview.length || bulkSendingForReview) return;
-    const count = selectedForReview.length;
-    if (!window.confirm(`Send ${count} selected draft question${count === 1 ? "" : "s"} to review?`)) return;
-    setBulkSendingForReview(true);
-    setMessage("");
-    const { data, error } = await supabase.rpc("admin_bulk_send_questions_to_review", { p_question_ids: selectedForReview });
-    setBulkSendingForReview(false);
-    if (error) { setMessage(error.message); return; }
-    const sent = Number(data?.sent_to_review || 0);
-    const failed = Array.isArray(data?.errors) ? data.errors : [];
-    setSelectedForReview([]);
-    setMessage(`Bulk send to review complete. Sent: ${sent}. Failed: ${failed.length}. ${failed.slice(0, 3).map((item: any) => `Question ${String(item.question_id).slice(0, 8)}: ${item.message}`).join(" | ")}`);
-    await loadQuestions();
-  }
-
-  async function bulkDeleteSelected() {
-    const ids = Array.from(new Set([...selectedForReview, ...selectedForApproval, ...selectedForDelete]));
-    if (!ids.length || bulkDeleting) return;
-    if (!window.confirm("Remove " + ids.length + " selected question(s) from the active question bank? Unused questions will be permanently deleted. Questions attached to tests will be archived and hidden from future student practice. Historical attempts will remain unchanged.")) return;
-    setBulkDeleting(true);
-    setMessage("Removing " + ids.length + " selected questions…");
-    try {
-      const { data, error } = await supabase.rpc("admin_bulk_remove_questions", { p_question_ids: ids });
-      if (error) {
-        setMessage("Bulk removal failed: " + error.message + ". Check that the latest Supabase migration has been run.");
-        return;
-      }
-      const deleted = Number(data?.deleted || 0);
-      const archived = Number(data?.archived || 0);
-      const failures = Array.isArray(data?.errors) ? data.errors : [];
-      setSelectedForApproval([]);
-      setSelectedForReview([]);
-      setSelectedForDelete([]);
-      setMessage("Removal complete. Permanently deleted: " + deleted + ". Archived and hidden from future student pools: " + archived + ". Failed: " + failures.length + ". " + failures.slice(0, 4).map((item: any) => String(item.question_id).slice(0, 8) + ": " + item.message).join(" | "));
-      await loadQuestions();
-    } catch (error: any) {
-      setMessage("Bulk removal failed: " + (error?.message || "Unexpected error. Please refresh and retry."));
-    } finally {
-      setBulkDeleting(false);
-    }
-  }
-
-  async function deleteQuestion(questionId:string) {
-    const row=questions.find(q=>q.id===questionId);
-    if(!row||deletingQuestion)return;
-    if(!window.confirm("Permanently delete this uploaded question? This cannot be undone. Questions already attached to a test cannot be deleted."))return;
-    setDeletingQuestion(questionId);setMessage("");
-    const {data,error}=await supabase.rpc("admin_delete_question",{p_question_id:questionId});
-    setDeletingQuestion(null);
-    if(error){setMessage(error.message);return;}
-    setMessage("Question permanently deleted from the question bank.");
-    setSelectedForApproval(current=>current.filter(id=>id!==questionId));
-    setSelectedForReview(current=>current.filter(id=>id!==questionId));
-    setSelectedForDelete(current=>current.filter(id=>id!==questionId));
-    await loadQuestions();
-  }
-
-  async function createQuestion(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setMessage("");
-    let answerKey: Record<string, unknown>;
-    try { answerKey = JSON.parse(answerText); }
-    catch { setMessage("Answer key must be valid JSON."); return; }
-    if (!examId || !paperId || !subjectId || !stem.trim()) { setMessage("Select the examination, paper, subject and enter the question."); return; }
-    setSaving(true);
-    const options = parseOptions();
-    const { data, error } = await supabase.rpc("admin_create_question", {
-      p_question: {
-        exam_id: examId, paper_id: paperId, subject_id: subjectId,
-        unit_id: unitId || null, topic_id: topicId || null,
-        question_type: type, difficulty, language_code: "en",
-        source_label: sourceLabel || null, source_year: sourceYear || null,
-        source_type: sourceLabel ? "previous_year" : "admin_created", tags: [],
-      },
-      p_version: {
-        prompt: { stem: { text: stem, html: null }, instructions: null, assets: [] },
-        options,
-        explanation: explanation.trim() ? { text: explanation.trim() } : null,
-        default_marks: Number(marks), default_negative_marks: Number(negativeMarks),
-      },
-      p_answer_key: answerKey,
-    });
-    setSaving(false);
-    if (error) { setMessage(error.message); return; }
-    setMessage("Question saved as Draft. It is not yet available to students.");
-    setStem(""); setExplanation(""); setSourceLabel(""); setSourceYear("");
-    setTab("bank");
-    await loadQuestions();
-  }
-
-
-  const MASTER_COLUMNS = ["question_id","exam_id","paper_id","subject_id","unit_id","topic_id","question_type","difficulty","language_code","source_type","source_label","source_year","question","options_json","answer_key_json","explanation","marks","negative_marks","status"];
-  function parseJsonCell(value: unknown, fallback: unknown) {
-    if (value === undefined || value === null || String(value).trim() === "") return fallback;
-    if (typeof value === "object") return value;
-    try { return JSON.parse(String(value)); } catch { return fallback; }
-  }
-  async function downloadMasterExcel() {
-    const columns = ["exam_id","paper_id","subject_id","unit_id","topic_id","question_format","group_id","group_order","question","stimulus","list_i","list_ii","option_a","option_b","option_c","option_d","correct_answer","explanation","difficulty","marks","negative_marks","source_label","source_year"];
-    const sample = {
-      exam_id: "Paste exam ID", paper_id: "Paste paper ID", subject_id: "Paste subject ID",
-      unit_id: "", topic_id: "", question_format: "matching", group_id: "", group_order: "",
-      question: "Match the following items:", stimulus: "",
-      list_i: "A. First item\\nB. Second item", list_ii: "1. First match\\n2. Second match",
-      option_a: "A. A-1, B-2", option_b: "B. A-2, B-1", option_c: "C. A-1, B-1", option_d: "D. A-2, B-2",
-      correct_answer: "A", explanation: "Explain the correct match.",
-      difficulty: "moderate", marks: 2, negative_marks: 0.5, source_label: "", source_year: ""
-    };
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.json_to_sheet([sample], { header: columns });
-    ws["!cols"] = columns.map((h) => ({ wch: Math.max(14, Math.min(30, h.length + 5)) }));
-    XLSX.utils.book_append_sheet(wb, ws, "Questions");
     const guide = XLSX.utils.aoa_to_sheet([
       ["Mock Buddy SIMPLE QUESTION TEMPLATE"],
       ["One question per row. Delete the sample row before adding your own questions."],
@@ -334,9 +10,33 @@ export default function AdminQuestionsPage() {
       ["No JSON is required. Imported questions are saved as Draft for review."],
       ["Supported difficulty values: easy, moderate, hard. Default marks: 2; negative marks: 0."]
     ]);
+    const guide = XLSX.utils.aoa_to_sheet([
+      ["MOCKMASTER QUESTION UPLOAD TEMPLATE"],
+      ["One question per row. Keep column names exactly as provided. Delete the sample row from Questions before uploading."],
+      ["Required columns: exam_id, paper_id, subject_id, question, option_a, option_b, option_c, option_d, correct_answer."],
+      ["unit_id and topic_id are optional. Use IDs from the Question Bank taxonomy."],
+      ["question_format values: single_mcq, multiple_statement, matching, assertion_reason, passage, chronology, data_interpretation, numerical, case_study."],
+      ["For passage/case/DI sets: paste the shared text/data in stimulus for each row in the set."],
+      ["Use group_id to connect related questions: same ID on every row belonging to one passage/case/data set (e.g. RC-001)."],
+      ["Use group_order to set the sequence within that set: 1, 2, 3, 4, 5. Each group must start at 1 and be consecutive. Keep group_id and group_order blank for standalone questions."],
+      ["Upload example: 5 questions for one passage => group_id RC-001 repeated 5 times; group_order 1 through 5; stimulus repeated for all 5 rows."],
+      ["Matching: fill list_i and list_ii; options A-D should each contain a complete matching combination. correct_answer is one letter A-D."],
+      ["No JSON formatting is required. Imported questions go to staging/review; they are not immediately published."],
+      ["Difficulty values: easy, moderate, hard. Marks default to 2 and negative marks default to 0 if blank."]
+    ]);
+    const passageExample = XLSX.utils.aoa_to_sheet([
+      ["exam_id","paper_id","subject_id","unit_id","topic_id","question_format","group_id","group_order","question","stimulus","option_a","option_b","option_c","option_d","correct_answer","explanation","difficulty","marks","negative_marks","source_label","source_year"],
+      ["Paste exam ID","Paste paper ID","Paste subject ID","","","passage","RC-001",1,"Question 1 from the passage","PASTE THE SAME PASSAGE TEXT IN ALL 5 ROWS","Option A","Option B","Option C","Option D","A","","moderate",2,0.5,"",""],
+      ["Paste exam ID","Paste paper ID","Paste subject ID","","","passage","RC-001",2,"Question 2 from the passage","PASTE THE SAME PASSAGE TEXT IN ALL 5 ROWS","Option A","Option B","Option C","Option D","B","","moderate",2,0.5,"",""],
+      ["Paste exam ID","Paste paper ID","Paste subject ID","","","passage","RC-001",3,"Question 3 from the passage","PASTE THE SAME PASSAGE TEXT IN ALL 5 ROWS","Option A","Option B","Option C","Option D","C","","moderate",2,0.5,"",""],
+      ["Paste exam ID","Paste paper ID","Paste subject ID","","","passage","RC-001",4,"Question 4 from the passage","PASTE THE SAME PASSAGE TEXT IN ALL 5 ROWS","Option A","Option B","Option C","Option D","D","","moderate",2,0.5,"",""],
+      ["Paste exam ID","Paste paper ID","Paste subject ID","","","passage","RC-001",5,"Question 5 from the passage","PASTE THE SAME PASSAGE TEXT IN ALL 5 ROWS","Option A","Option B","Option C","Option D","A","","moderate",2,0.5,"",""]
+    ]);
+    passageExample["!cols"] = Array.from({length:21},(_,i)=>({wch:i===8?40:i===9?50:18}));
+    XLSX.utils.book_append_sheet(wb, passageExample, "Passage Set Example");
     XLSX.utils.book_append_sheet(wb, guide, "Read Me");
-    XLSX.writeFile(wb, "MockBuddy_Simple_Question_Template.xlsx", { compression: true });
-    setMessage("Simple Excel template downloaded. Fill one question per row; no JSON formatting is needed.");
+    XLSX.writeFile(wb, "MockMaster_Question_Upload_Template.xlsx", { compression: true });
+    setMessage("Updated Excel template downloaded with group_id/group_order columns and a 5-question passage-set example. No JSON formatting is needed.");
   }
 
   async function importMasterRows() {
