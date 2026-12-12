@@ -3,3 +3,156 @@
 .admin-nav nav{display:flex;align-items:center;gap:4px;flex:1;min-width:0}.admin-nav nav a,.admin-nav-actions a,.admin-nav-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border:0;border-radius:8px;background:transparent;color:#647184;text-decoration:none;font:600 11px Arial,sans-serif;white-space:nowrap;cursor:pointer}.admin-nav nav a:hover,.admin-nav-actions a:hover,.admin-nav-actions button:hover{background:var(--primary-tint,#f0fdfa);color:var(--primary,#0f766e)}.admin-nav nav a.active{background:var(--primary-tint,#f0fdfa);color:var(--primary,#0f766e);font-weight:800}.admin-nav-actions{display:flex;align-items:center;gap:4px;flex:none}.admin-nav-actions button{color:#9b3434}
 @media(max-width:900px){.admin-nav{gap:12px;flex-wrap:wrap}.admin-nav nav{order:3;flex-basis:100%;overflow-x:auto;padding-bottom:2px}.admin-nav nav a{flex:none}.admin-nav-actions{margin-left:auto}}
 @media(max-width:480px){.admin-nav{padding:9px 12px;gap:8px}.admin-nav-brand b{font-size:14px}.admin-nav-actions a{display:none}.admin-nav nav{gap:2px}.admin-nav nav a{font-size:10px;padding:0 9px;min-height:34px}}
+
+
+/* Shared admin UI layer: one restrained visual language across all admin tools.
+   Page-specific CSS remains responsible for each tool's unique layout and behavior. */
+@media (min-width: 761px) {
+  :root {
+    --admin-blue: #2563eb;
+    --admin-blue-soft: #eff6ff;
+    --admin-ink: #172033;
+    --admin-muted: #667085;
+    --admin-line: #e5eaf2;
+    --admin-page: #f6f8fc;
+  }
+
+  .admin-nav {
+    min-height: 64px;
+    padding: 0 32px;
+    gap: 24px;
+    background: #fff;
+    border-bottom: 1px solid var(--admin-line);
+    box-shadow: none;
+  }
+  .admin-nav-brand { gap: 9px; }
+  .admin-nav-brand>span {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: var(--admin-blue); box-shadow: none;
+  }
+  .admin-nav-brand b { color: var(--admin-ink); font-size: 15px; }
+  .admin-nav-brand small { color: var(--admin-blue); background: var(--admin-blue-soft); }
+  .admin-nav nav { gap: 3px; }
+  .admin-nav nav a,.admin-nav-actions a,.admin-nav-actions button {
+    min-height: 36px; padding: 0 10px; border-radius: 7px;
+    color: #596579; font-size: 11px;
+  }
+  .admin-nav nav a:hover,.admin-nav-actions a:hover,.admin-nav-actions button:hover {
+    color: var(--admin-blue); background: #f7f9fc;
+  }
+  .admin-nav nav a.active {
+    color: var(--admin-blue); background: var(--admin-blue-soft);
+    font-weight: 700; box-shadow: none;
+  }
+  .admin-nav-actions button { color: #b42318; }
+
+  .aw-shell,.aq-shell,.tb-shell,.sy-shell,.fl-shell {
+    background: var(--admin-page); color: var(--admin-ink);
+  }
+  .aw-content,.aq-main,.tb-content,.fl-content {
+    max-width: 1440px; padding-top: 28px; padding-bottom: 44px;
+  }
+  .aw-topbar { height: 70px; padding-inline: 32px; background:#fff; border-color:var(--admin-line); }
+  .aw-topbar h1,.aq-title-row h1,.tb-heading h1,.sy-header h1,.fl-head h1 {
+    color:var(--admin-ink); letter-spacing:-.45px;
+  }
+  .aw-welcome {
+    padding: 23px 26px; border-radius: 12px;
+    color: var(--admin-ink); background:#fff;
+    border:1px solid var(--admin-line); border-left:4px solid var(--admin-blue);
+    box-shadow:none;
+  }
+  .aw-welcome>div>span { color:var(--admin-blue); }
+  .aw-welcome h2 { color:var(--admin-ink); font-size:22px; }
+  .aw-welcome p { color:var(--admin-muted); }
+  .aw-cta { color:#fff; background:var(--admin-blue); border-radius:8px; box-shadow:none; }
+  .aw-section-heading { margin-top:26px; }
+  .aw-section-heading h2 { color:var(--admin-ink); font-size:16px; }
+  .aw-stats,.aw-modules { gap:12px; }
+  .aw-stats article,.aw-module {
+    border:1px solid var(--admin-line); border-radius:11px;
+    background:#fff; box-shadow:none;
+  }
+  .aw-stats article { min-height:88px; padding:15px; }
+  .aw-stats article:hover,.aw-module:not(.planned):hover {
+    transform:none; border-color:#cbd8ee; box-shadow:0 3px 10px rgba(16,24,40,.04);
+  }
+  .aw-stat-icon,.aw-module-top>span {
+    background:var(--admin-blue-soft); color:var(--admin-blue); border-radius:9px;
+  }
+  .aw-stats b { color:var(--admin-ink); font-size:23px; }
+  .aw-module { min-height:145px; padding:15px; }
+  .aw-module h3 { color:var(--admin-ink); font-size:13px; }
+  .aw-module p { color:var(--admin-muted); }
+  .aw-module>a { color:var(--admin-blue); }
+  .aw-exam-schedule,.aw-schedule-preview {
+    border-color:var(--admin-line); border-radius:11px; background:#fff; box-shadow:none;
+  }
+  .aw-exam-schedule>div:first-child>span,.aw-schedule-import code { color:var(--admin-blue); }
+  .aw-exam-schedule h2 { color:var(--admin-ink); }
+  .aw-exam-schedule-form input,.aw-exam-schedule-form select {
+    border-color:#d5dce7; border-radius:8px;
+  }
+  .aw-exam-schedule-form button,.aw-schedule-preview>button {
+    background:var(--admin-blue); border-radius:8px;
+  }
+  .aw-schedule-import { border-color:#d9e3f2; border-radius:9px; background:#f8faff; }
+
+  .aq-primary,.tb-primary,.sy-primary,.fl-primary {
+    background:var(--admin-blue); border-radius:8px; box-shadow:none;
+  }
+  .aq-primary:hover,.tb-primary:hover,.sy-primary:hover,.fl-primary:hover {
+    background:#1d4ed8;
+  }
+  .aq-secondary,.tb-secondary,.sy-secondary {
+    border:1px solid var(--admin-line); border-radius:8px;
+    background:#fff; color:#475467;
+  }
+  .aq-card,.tb-panel,.sy-workspace,.sy-import,.fl-panel {
+    border:1px solid var(--admin-line); border-radius:12px;
+    background:#fff; box-shadow:none;
+  }
+  .aq-card,.tb-panel,.fl-panel { padding:20px; }
+  .aq-eyebrow,.sy-header>div>span,.fl-head span { color:var(--admin-blue); }
+  .aq-tabs,.tb-tabs { border-color:var(--admin-line); }
+  .aq-tabs button.selected,.tb-tabs button.selected {
+    color:var(--admin-blue); border-color:var(--admin-blue);
+  }
+  .aq-toolbar input,.aq-toolbar select,.aq-form input,.aq-form select,.aq-form textarea,
+  .tb-panel input:not([type=checkbox]),.tb-panel select,.tb-panel textarea,
+  .sy-parent-filters select,.sy-fields input,.sy-fields textarea,
+  .fl-panel input,.fl-panel select,.fl-panel textarea {
+    border-color:#d5dce7; border-radius:8px;
+  }
+  .aq-form input:focus,.aq-form select:focus,.aq-form textarea:focus,.aq-toolbar input:focus,
+  .tb-panel input:focus,.tb-panel select:focus,.tb-panel textarea:focus,
+  .sy-fields input:focus,.sy-fields textarea:focus,.fl-panel input:focus,
+  .fl-panel select:focus,.fl-panel textarea:focus {
+    border-color:#8bb3ff; box-shadow:0 0 0 3px #2563eb14; outline:0;
+  }
+  .aq-table th,.tb-table-wrap th { background:#f7f9fc; color:#667085; }
+  .aq-table td,.tb-table-wrap td { border-color:#edf0f5; }
+  .aq-import-drop,.fl-upload { border-color:#b9cdf2; background:#f8faff; }
+  .aq-upload-icon { background:var(--admin-blue-soft); color:var(--admin-blue); }
+  .aq-template,.tb-checks,.sy-parent-filters,.sy-import-format {
+    background:#f8faff; border-color:#e8eef8;
+  }
+  .aq-template code,.sy-import-format code { color:var(--admin-blue); }
+  .tb-question-summary { background:var(--admin-blue-soft); }
+  .tb-question-summary b,.tb-question-summary i,.tb-question-item small { color:var(--admin-blue); }
+  .tb-question-item { border-color:#edf0f5; }
+  .tb-question-item button { border-color:#d5e2fb; background:var(--admin-blue-soft); color:#1d4ed8; }
+  .tb-checks input { accent-color:var(--admin-blue); }
+  .tb-publish { background:var(--admin-blue); }
+  .sy-summary article { border-color:var(--admin-line); border-radius:10px; }
+  .sy-workspace { grid-template-columns:210px minmax(0,1fr); }
+  .sy-levels { background:#fafbfc; border-color:var(--admin-line); }
+  .sy-levels button.active { background:var(--admin-blue-soft); color:var(--admin-blue); }
+  .sy-index { background:var(--admin-blue-soft); color:var(--admin-blue); }
+  .sy-form { border-color:#d5e2fb; background:#f8faff; }
+  .sy-file { background:var(--admin-blue-soft); color:#1d4ed8; }
+  .fl-counts div { background:#f7f9fc; border:1px solid #edf0f5; border-radius:9px; }
+  .fl-counts b,.fl-head a,.fl-preview-head span,.fl-qtop { color:var(--admin-blue); }
+  .fl-valid,.fl-message { background:#eff6ff; border-color:#bfdbfe; color:#1d4ed8; }
+  .fl-question { border-color:var(--admin-line); border-radius:10px; }
+}
