@@ -11,7 +11,6 @@ import AdminNavigation from "./AdminNavigation";
 type Counts = { questions:number; approved:number; drafts:number; imports:number; tests:number; students:number };
 const modules = [
   { title:"Question Bank", description:"Create, classify, review and approve questions.", href:"/admin/questions", icon:"▦", status:"Available" },
-  { title:"Excel Imports", description:"Upload workbooks and review staged question rows.", href:"/admin/questions?tab=import", icon:"⇧", status:"Available" },
   { title:"Test Builder", description:"Create practice tests and schedule live examinations.", href:"/admin/tests", icon:"▤", status:"Available" },
   { title:"Student Management", description:"View registrations, profiles and exam preferences.", href:"#", icon:"♙", status:"Coming next" },
   { title:"Analytics & Reports", description:"Monitor attempts, scores and question performance.", href:"#", icon:"⌁", status:"Coming next" },
