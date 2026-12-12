@@ -5,7 +5,6 @@ type Props = { onSignOut?: () => void };
 const links = [
  {label:"Overview",href:"/admin",key:"overview"},
  {label:"Question Bank",href:"/admin/questions",key:"questions"},
- {label:"Excel Imports",href:"/admin/questions?tab=import",key:"imports"},
  {label:"Test Builder",href:"/admin/tests",key:"tests"},
  {label:"Full-Length Tests",href:"/admin/full-length",key:"full-length"},
  {label:"Syllabus Manager",href:"/admin/syllabus",key:"syllabus"},
