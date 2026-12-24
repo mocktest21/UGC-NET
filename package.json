@@ -15,7 +15,8 @@
     "@supabase/supabase-js": "^2.57.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "lucide-react": "^0.468.0",
-    "@supabase/ssr": "0.12.7"
+    "@supabase/ssr": "0.12.7",
+    "fflate": "0.8.2"
   },
   "devDependencies": {
     "@types/node": "^22.15.30",
