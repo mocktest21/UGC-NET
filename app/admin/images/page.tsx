@@ -96,7 +96,7 @@ export default function AdminImageLibraryPage() {
     event.target.value = "";
   }
 
-  const normalizeDownloadedName = (name: string) => name.replace(/ \\(\\d+\\)(?=\\.[^.]+$)/, "");
+  const normalizeDownloadedName = (name: string) => name.replace(/ \(\d+\)(?=\.[^.]+$)/, "");
   const selectedByName = useMemo(() => new Map(files.map(file => [normalizeDownloadedName(file.name), file])), [files]);
   const missingFiles = useMemo(() => mapRows.filter(row => !selectedByName.has(row.filename)), [mapRows, selectedByName]);
   const extraFiles = useMemo(() => files.filter(file => !mapRows.some(row => row.filename === normalizeDownloadedName(file.name))), [files, mapRows]);
