@@ -488,10 +488,10 @@ export default function AdminQuestionsPage() {
       const firstSheet = workbook.Sheets[selectedSheetName];
       const rawRows = XLSX.utils.sheet_to_json<ImportRow>(firstSheet, { defval: "", raw: false });
       let nextImageMapCount = 0;
+      const mapByQuestion = new Map<number, { batch_id: string; question_key: string }>();
       const imageMapSheetName = workbook.SheetNames.find(name => name.trim().toLowerCase() === "image_map");
       if (imageMapSheetName) {
         const mapRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets[imageMapSheetName], { defval: "" });
-        const mapByQuestion = new Map<number, { batch_id: string; question_key: string }>();
         mapRows.forEach(mapRow => {
           const normalized = Object.fromEntries(Object.entries(mapRow).map(([key,value]) => [key.trim().toLowerCase(), value])) as Record<string, unknown>;
           const questionNumber = Number(normalized.question_number || 0);
