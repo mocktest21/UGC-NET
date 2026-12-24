@@ -509,7 +509,7 @@ export default function AdminQuestionsPage() {
       const rows = rawRows.map((row, index) => {
         const normalized=Object.fromEntries(Object.entries(row).map(([key,value])=>[key.trim().toLowerCase().replace(/\\s+/g,"_"),value])) as ImportRow;
         const mappedIdentity = imageMapSheetName ? mapByQuestion.get(index + 1) : undefined;
-        return {...normalized, ...(mappedIdentity || {}), exam_id:normalized.exam_id||examId,paper_id:normalized.paper_id||paperId,subject_id:normalized.subject_id||subjectId,unit_id:normalized.unit_id||unitId};
+        return {...normalized, batch_id: normalized.batch_id || mappedIdentity?.batch_id || "", question_key: normalized.question_key || mappedIdentity?.question_key || "", exam_id:normalized.exam_id||examId,paper_id:normalized.paper_id||paperId,subject_id:normalized.subject_id||subjectId,unit_id:normalized.unit_id||unitId};
       });
       const required = ["question", "exam_id", "paper_id", "subject_id"];
       const headers = rows[0] ? Object.keys(rows[0]).map((h) => h.trim().toLowerCase()) : [];
