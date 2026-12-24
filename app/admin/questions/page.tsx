@@ -3,6 +3,7 @@
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as XLSX from "xlsx";
+import { strFromU8, unzipSync } from "fflate";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import "./admin-questions.css";
@@ -11,6 +12,7 @@ import AdminNavigation from "../AdminNavigation";
 type Taxonomy = { id: string; code?: string | null; name: string; paper_id?: string; subject_id?: string; unit_id?: string; unit_number?: number | null };
 type QuestionRow = { id: string; status: string; question_type: string; difficulty: string | null; created_at: string; paper_id:string; unit_id:string|null; subject_id:string; question_text:string; paper_name:string; unit_name:string };
 type ImportRow = Record<string, unknown>;
+type ImportedAsset = { path: string; where: string; role: string; option_id?: string | null; width?: number; height?: number; content_type?: string; data: Uint8Array };
 
 const QUESTION_TYPES = [
   ["single_choice", "Single choice"], ["multiple_choice", "Multiple choice"],
@@ -65,6 +67,7 @@ export default function AdminQuestionsPage() {
   const [sourceYear, setSourceYear] = useState("");
   const [fileName, setFileName] = useState("");
   const [importRows, setImportRows] = useState<ImportRow[]>([]);
+  const [zipAssets, setZipAssets] = useState<Record<number, ImportedAsset[]>>({});
   const [importErrors, setImportErrors] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
 
@@ -377,7 +380,21 @@ export default function AdminQuestionsPage() {
         const normal=(v:unknown)=>String(v??"").toLowerCase().replace(/\\s+/g," ").trim();
         const fingerprint=[row.exam_id,row.paper_id,row.subject_id,row.unit_id,row.question].map(normal).join("|");
         if(seen.has(fingerprint)||existingFingerprints.has(fingerprint)){duplicates++;continue;} seen.add(fingerprint);
-        const options=parseJsonCell(row.options_json,["option_a","option_b","option_c","option_d"].filter(k=>String(row[k]||"").trim()).map((k,i)=>({id:String.fromCharCode(65+i),text:String(row[k]).replace(/^[A-D][.)-]\\s*/,"")})));
+        let options=parseJsonCell(row.options_json,["option_a","option_b","option_c","option_d"].filter(k=>String(row[k]||"").trim()).map((k,i)=>({id:String.fromCharCode(65+i),text:String(row[k]).replace(/^[A-D][.)-]\\s*/,"")})));
+        const rowAssets=zipAssets[rowNo]||[];
+        const uploadedByRole:Record<string,any[]>={prompt:[],stimulus:[],explanation:[]};
+        const optionAssets=new Map<string,any[]>();
+        for(const asset of rowAssets){
+          const path="questions/"+(typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2))+".png";
+          const blob=new Blob([asset.data as any],{type:asset.content_type||"image/png"});
+          const {error:uploadError}=await supabase.storage.from("Question Image").upload(path,blob,{contentType:asset.content_type||"image/png",upsert:false});
+          if(uploadError)throw new Error("Image upload failed for Excel row "+rowNo+": "+uploadError.message);
+          const ref={type:"image",storage_bucket:"Question Image",storage_path:path,alt_text:asset.where||"Question image",width:asset.width||null,height:asset.height||null};
+          if(asset.role==="option"&&asset.option_id){const list=optionAssets.get(asset.option_id)||[];list.push(ref);optionAssets.set(asset.option_id,list);}
+          else if(asset.role==="prompt"||asset.role==="explanation")uploadedByRole[asset.role].push(ref);
+          else uploadedByRole.stimulus.push(ref);
+        }
+        options=Array.isArray(options)?options.map((option:any)=>({...option,assets:[...(option.assets||[]),...(optionAssets.get(String(option.id||""))||[])]})):options;
         const answerLetter=String(row.correct_answer||"").trim().toUpperCase();
         let answer=parseJsonCell(row.answer_key_json,null);
         if(!answer) answer={correct_option_id:answerLetter};
@@ -386,7 +403,7 @@ export default function AdminQuestionsPage() {
         pendingItems.push({
           row_number:rowNo,
           question:{exam_id:String(row.exam_id),paper_id:String(row.paper_id),subject_id:String(row.subject_id),unit_id:String(row.unit_id||"")||null,topic_id:String(row.topic_id||"")||null,stimulus_group_id:String(row.group_id||"").trim()||null,stimulus_group_order:Number(row.group_order||0)||null,question_type:"single_choice",difficulty:(["easy","moderate","hard"].includes(String(row.difficulty||"moderate").trim().toLowerCase())?String(row.difficulty||"moderate").trim().toLowerCase():"moderate"),language_code:String(row.language_code||"en"),source_type:String(row.source_type||"admin_created"),source_label:String(row.source_label||"")||null,source_year:String(row.source_year||"")||null,tags:[]},
-          version:{prompt:{stem:{text:questionText,html:null},instructions:String(row.question_format||"single_mcq"),assets:[]},stimulus:String(row.stimulus||"").trim()?{text:String(row.stimulus).trim()}:null,options,explanation:String(row.explanation||"").trim()?{text:String(row.explanation)}:null,default_marks:Number(row.marks||2),default_negative_marks:Number(row.negative_marks||0)},
+          version:{prompt:{stem:{text:questionText,html:null},instructions:String(row.question_format||"single_mcq"),assets:uploadedByRole.prompt},stimulus:(String(row.stimulus||"").trim()||uploadedByRole.stimulus.length)?{text:String(row.stimulus||"").trim(),assets:uploadedByRole.stimulus}:null,options,explanation:(String(row.explanation||"").trim()||uploadedByRole.explanation.length)?{text:String(row.explanation||""),assets:uploadedByRole.explanation}:null,default_marks:Number(row.marks||2),default_negative_marks:Number(row.negative_marks||0)},
           answer_key:answer
         });
       }
@@ -397,7 +414,7 @@ export default function AdminQuestionsPage() {
         (data?.errors||[]).forEach((item:any)=>errors.push("Row "+item.row_number+": "+item.message));
       }
       setMessage("Import complete. Added: "+added+". Duplicate rows skipped: "+duplicates+". Existing IDs skipped: "+existingSkipped+". Errors: "+errors.length+". "+errors.slice(0,5).join(" | "));
-      setImportRows([]);setImportErrors([]);setFileName("");setTab("bank");await loadQuestions();
+      setImportRows([]);setImportErrors([]);setZipAssets({});setFileName("");setTab("bank");await loadQuestions();
     } catch(e:any){setMessage(e?.message||"Import failed. Existing questions were not deleted.");}
     finally{setImporting(false);}
   }
@@ -410,12 +427,32 @@ export default function AdminQuestionsPage() {
     setImportRows([]);
     try {
       const buffer = await file.arrayBuffer();
-      const workbook = XLSX.read(buffer, { type: "array" });
+      let workbookInput: ArrayBuffer | Uint8Array = buffer;
+      const nextZipAssets: Record<number, ImportedAsset[]> = {};
+      if(file.name.toLowerCase().endsWith(".zip")){
+        const archive=unzipSync(new Uint8Array(buffer));
+        const manifestBytes=archive["manifest.json"];
+        if(!manifestBytes)throw new Error("ZIP manifest.json is missing. Export with Tampermonkey v4.0.");
+        const manifest=JSON.parse(strFromU8(manifestBytes));
+        if(manifest.format!=="mockmaster-question-images"||manifest.version!==1)throw new Error("Unsupported MockMaster ZIP format.");
+        const workbookPath=String(manifest.workbook||Object.keys(archive).find(name=>/\\.xlsx?$/i.test(name))||"");
+        if(!workbookPath||!archive[workbookPath])throw new Error("Excel workbook is missing from this ZIP.");
+        workbookInput=archive[workbookPath];
+        (manifest.rows||[]).forEach((entry:any)=>{
+          const rowNo=Number(entry.row_number);if(!Number.isInteger(rowNo)||rowNo<2)return;
+          nextZipAssets[rowNo]=[];
+          (entry.images||[]).forEach((asset:any)=>{const bytes=archive[String(asset.path||"")];if(bytes)nextZipAssets[rowNo].push({...asset,data:bytes});});
+        });
+      }
+      const workbook = XLSX.read(workbookInput, { type: "array" });
       const uploadSheetName = workbook.SheetNames.find((name) => name.trim().toLowerCase() === "final upload");
       const selectedSheetName = uploadSheetName || workbook.SheetNames[0];
       const firstSheet = workbook.Sheets[selectedSheetName];
       const rawRows = XLSX.utils.sheet_to_json<ImportRow>(firstSheet, { defval: "", raw: false });
-      const rows = rawRows.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key.trim().toLowerCase(), value])) as ImportRow);
+      const rows = rawRows.map((row) => {
+        const normalized=Object.fromEntries(Object.entries(row).map(([key,value])=>[key.trim().toLowerCase().replace(/\\s+/g,"_"),value])) as ImportRow;
+        return {...normalized,exam_id:normalized.exam_id||examId,paper_id:normalized.paper_id||paperId,subject_id:normalized.subject_id||subjectId,unit_id:normalized.unit_id||unitId};
+      });
       const required = ["question", "exam_id", "paper_id", "subject_id"];
       const headers = rows[0] ? Object.keys(rows[0]).map((h) => h.trim().toLowerCase()) : [];
       const errors: string[] = [];
@@ -432,9 +469,11 @@ export default function AdminQuestionsPage() {
       rows.forEach(row=>{const gid=String(row.group_id||"").trim();if(gid){const orders=groupRows.get(gid)||[];orders.push(Number(row.group_order));groupRows.set(gid,orders);}});
       groupRows.forEach((orders,gid)=>{const sorted=[...orders].sort((a,b)=>a-b);if(sorted.some((n,i)=>n!==i+1) || sorted.length<2)errors.push("Group "+gid+": group_order must be complete, consecutive, and start at 1 (1,2,3...).");});
       setImportRows(rows);
+      setZipAssets(nextZipAssets);
       setImportErrors(errors);
     } catch {
-      setImportErrors(["Could not read this workbook. Upload a valid .xlsx or .xls file."]);
+      setZipAssets({});
+      setImportErrors(["Could not read this file. Upload a valid .xlsx/.xls workbook or a MockMaster ZIP exported by Tampermonkey v4.0."]);
     }
     event.target.value = "";
   }
@@ -503,7 +542,13 @@ export default function AdminQuestionsPage() {
 
           {tab === "import" && <section className="aq-card">
             <div className="aq-card-heading"><div><h2>Master Question Bank Excel</h2><p>Use a simple one-question-per-row workbook. No JSON fields or formatting are required.</p></div><span className="aq-status aq-review">MASTER FILE</span></div><div className="aq-master-actions"><div><b>1. Download simple Excel template</b><p>Includes clear columns for question, four options, correct answer and optional matching/passage content.</p><button className="aq-primary" onClick={() => void downloadMasterExcel()}>↓ Download Master Excel</button></div><div><b>2. Upload completed workbook</b><p>Fill the taxonomy IDs, add one question per row and upload. New questions are saved as Draft.</p></div></div>
-            <div className="aq-import-drop"><div className="aq-upload-icon">⇧</div><b>{fileName || "Choose an Excel workbook"}</b><p>Maximum 5,000 rows per import batch. Files are parsed in your browser; only row data is sent to Supabase staging.</p><label className="aq-secondary aq-file-button">Browse files<input type="file" accept=".xlsx,.xls" onChange={readWorkbook} /></label></div>
+            <div className="aq-grid aq-grid-3 aq-import-taxonomy">
+              <label>Examination<select value={examId} onChange={e=>setExamId(e.target.value)} required><option value="">Select exam</option>{exams.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+              <label>Paper<select value={paperId} onChange={e=>setPaperId(e.target.value)} required><option value="">Select paper</option>{papers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+              <label>Subject<select value={subjectId} onChange={e=>setSubjectId(e.target.value)} required><option value="">Select subject</option>{subjects.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+              <label>Unit (optional)<select value={unitId} onChange={e=>setUnitId(e.target.value)}><option value="">No unit selected</option>{units.map(x=><option key={x.id} value={x.id}>Unit {x.unit_number}: {x.name}</option>)}</select></label>
+            </div>
+            <div className="aq-import-drop"><div className="aq-upload-icon">⇧</div><b>{fileName || "Choose an Excel workbook"}</b><p>Upload Excel or a Tampermonkey ZIP. ZIP images upload to the private Question Image bucket and are linked to their questions.</p><label className="aq-secondary aq-file-button">Browse files<input type="file" accept=".zip,.xlsx,.xls" onChange={readWorkbook} /></label></div>
             <div className="aq-template"><b>Simple Excel rules</b><p><code>question</code> · <code>option_a</code>–<code>option_d</code> · <code>correct_answer</code> · <code>question_format</code></p><small>For matching, fill List I and List II plus four matching combinations. The correct answer is one letter (A–D). Imported questions enter Draft status.</small></div>
             {importErrors.length > 0 && <div className="aq-errors"><b>Validation issues ({importErrors.length})</b><ul>{importErrors.slice(0, 12).map((e) => <li key={e}>{e}</li>)}</ul></div>}
             {importRows.length > 0 && <><div className="aq-preview-head"><b>Preview · {importRows.length} rows</b><span>{importErrors.length ? "Fix the workbook and upload again" : "Basic validation passed"}</span></div><div className="aq-table-wrap"><table className="aq-table"><thead><tr>{Object.keys(importRows[0]).slice(0, 5).map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{importRows.slice(0, 5).map((row, i) => <tr key={i}>{Object.keys(importRows[0]).slice(0, 5).map((h) => <td key={h}>{String(row[h] ?? "").slice(0, 100)}</td>)}</tr>)}</tbody></table></div><div className="aq-form-footer"><p>Only new rows are created. Existing questions are not updated, deleted or automatically approved.</p><button className="aq-primary" disabled={!!importErrors.length || importing} onClick={() => void importMasterRows()}>{importing ? "Importing…" : "Import new questions"}</button></div></>}
