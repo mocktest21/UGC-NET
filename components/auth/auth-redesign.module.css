@@ -73,3 +73,42 @@
 }
 @media(max-width:360px) { .page { padding-inline:16px; } .brand { font-size:19px; } .form { gap:14px; } }
 @media(prefers-reduced-motion:reduce) { .page * { transition:none!important; } .spinner { animation:none; } }
+
+/* Motivational milestone illustration and compact account-support flow. */
+.progressArt { border:1px solid rgba(255,255,255,.2); border-radius:var(--mb-radius-lg); background:rgba(255,255,255,.065); padding:16px; }
+.progressArt svg { display:block; width:100%; height:auto; }
+.artGrid { stroke:rgba(255,255,255,.17); stroke-width:1; fill:none; }
+.artBars rect { fill:#C4CDFB; transform-box:fill-box; transform-origin:center bottom; animation:mbAuthRise .9s ease-out both; }
+.artLine { fill:none; stroke:#C4CDFB; stroke-width:3; stroke-linecap:round; stroke-dasharray:1; animation:mbAuthDraw 1.5s .1s ease-out both; }
+.artFinish { animation:mbAuthAppear .4s 1.45s both; }
+.artLabels { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; text-align:center; color:var(--mb-tint); font-size:12px; }
+.asideCopy .artNote { font-size:13px; font-weight:500; }
+.recoveryShell { display:block; max-width:540px; }
+.recoveryShell .mobileBrand { display:block; margin:0 0 20px; }
+.recoveryIcon,.verifyIcon { display:grid; place-items:center; width:52px; height:52px; margin-bottom:16px; border-radius:var(--mb-radius-lg); background:var(--mb-tint); color:var(--mb-primary); }
+.verifyIcon { width:72px; height:72px; margin:0 auto 8px; background:var(--mb-success-bg); color:var(--mb-success-text); }
+.verify { display:grid; gap:16px; text-align:center; }
+.verify p { margin:0; color:var(--mb-muted); font-size:14px; }
+.emailDisplay { padding:13px; border-radius:var(--mb-radius-md); background:var(--mb-soft); overflow-wrap:anywhere; color:var(--mb-ink); font-weight:600; font-size:15px; }
+.verify .error,.verify .notice { text-align:left; }
+.verifyLinks { display:flex; justify-content:center; gap:16px; flex-wrap:wrap; }
+.textButton { min-height:44px; padding:6px 0; border:0; background:transparent; color:var(--mb-primary); cursor:pointer; font:inherit; font-size:14px; font-weight:600; text-decoration:none; }
+.textButton:hover { text-decoration:underline; }
+.textButton:disabled { color:var(--mb-meta); cursor:default; text-decoration:none; }
+.passwordGuide { display:grid; gap:5px; }
+.passwordMeter { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
+.passwordMeter span { height:5px; border-radius:10px; background:var(--mb-border); }
+.passwordMeter[data-level="1"] span:first-child { background:var(--mb-warning); }
+.passwordMeter[data-level="2"] span:nth-child(-n+2) { background:var(--mb-primary); }
+.passwordMeter[data-level="3"] span { background:var(--mb-success); }
+.optionalDetails summary { color:var(--mb-primary); cursor:pointer; font-weight:500; font-size:14px; padding:7px 0; }
+.optionalDetails .field { margin-top:6px; }
+.google { margin-bottom:18px; }
+.google .secondary { gap:10px; }
+.google .secondary:disabled,.verify .secondary:disabled { opacity:.6; cursor:default; }
+.divider { display:flex; align-items:center; gap:10px; margin-top:18px; color:var(--mb-meta); font-size:13px; }
+.divider::before,.divider::after { content:""; height:1px; background:var(--mb-border); flex:1; }
+@keyframes mbAuthRise { from { transform:scaleY(.05); } to { transform:scaleY(1); } }
+@keyframes mbAuthDraw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+@keyframes mbAuthAppear { from { opacity:0; } to { opacity:1; } }
+@media(prefers-reduced-motion:reduce) { .progressArt * { animation:none!important; } }
