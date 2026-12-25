@@ -148,7 +148,7 @@ export default function AdminSyllabusPage(){
   } as Record<Level,Row[]>;
   async function findOrCreate(table:Level,match:(x:Row)=>boolean,payload:Record<string,unknown>):Promise<Row>{
    const found=cache[table].find(match);if(found){reused[table]++;return found;}
-   const {data,error:e}=await client.from(table).insert(payload).select("*").single();
+   const {data,error:e}=await client!.from(table).insert(payload).select("*").single();
    if(e)throw e;
    const created=data as Row;cache[table].push(created);added[table]++;return created;
   }
