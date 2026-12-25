@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BarChart3, BookOpen, Bookmark, Check, CheckCircle2, CircleX, Clock3, RotateCcw, SlidersHorizontal, Target, Zap } from "lucide-react";
 import v from "./homepage-visuals.module.css";
 
@@ -21,30 +21,60 @@ export function DeviceVisual() {
   return <figure className={v.deviceFigure} role="img" aria-label="Illustrative Mock Buddy previews on laptop, tablet and phone">
     <div className={v.deviceStage} aria-hidden="true">
       <div className={v.orbit}/>
-      <svg className={v.growthBackdrop} viewBox="0 0 600 500" preserveAspectRatio="xMidYMid meet" focusable="false">
-        <g className={v.growthGrid}><path d="M12 105H588 M12 185H588 M12 265H588 M12 345H588 M12 425H588"/></g>
-        <g className={v.growthColumns}>
-          <rect className={v.growthColumn} x="30" y="374" width="57" height="95" rx="8"/>
-          <rect className={v.growthColumn} x="122" y="325" width="57" height="144" rx="8"/>
-          <rect className={v.growthColumn} x="214" y="276" width="57" height="193" rx="8"/>
-          <rect className={v.growthColumn} x="306" y="218" width="57" height="251" rx="8"/>
-          <rect className={v.growthColumn} x="398" y="151" width="57" height="318" rx="8"/>
-          <rect className={v.growthColumn} x="490" y="85" width="57" height="384" rx="8"/>
-        </g>
-        <path className={v.growthTrace} pathLength="1" d="M18 396 C74 344 110 362 152 288 S221 258 261 179 S328 143 371 111 S445 110 478 71 L557 21"/>
-        <circle className={v.growthDot} cx="261" cy="179" r="5"/>
-        <circle className={v.growthDot} cx="371" cy="111" r="5"/>
-        <path className={v.growthArrow} d="M535 23 L557 21 L551 42"/>
-        <g className={v.growthFinish} transform="translate(574 51)">
-          <circle className={v.growthMilestone} r="15"/>
-          <path className={v.growthTick} d="M-6 0 L-2 4 L6 -5"/>
-        </g>
-      </svg>
       <div className={v.laptop}><MiniScreen kind="desktop"/><div className={v.laptopBase}/></div>
       <div className={v.tabletFrame}><MiniScreen kind="tablet"/></div>
       <div className={v.phoneFrame}><MiniScreen kind="phone"/></div>
     </div>
   </figure>;
+}
+
+export function GrowthVisual() {
+  return <figure className={v.growthCard} data-mb-growth>
+    <div className={v.growthHeader}><div className={v.growthHeading}><strong>Small steps. Stronger preparation.</strong><span>Make every practice session count.</span></div><div className={v.growthIcon}><Target size={25} aria-hidden="true"/></div></div>
+    <svg className={v.growthGraph} viewBox="0 0 520 250" role="img" aria-label="Symbolic upward trend through practice, analysis, revision and refinement; not a forecast of scores">
+      <g className={v.growthGrid}><path d="M16 42H504 M16 87H504 M16 132H504 M16 177H504 M16 224H504"/></g>
+      <g className={v.growthColumns}>
+        <rect className={v.growthColumn} x="30" y="168" width="70" height="56" rx="7"/>
+        <rect className={v.growthColumn} x="160" y="129" width="70" height="95" rx="7"/>
+        <rect className={v.growthColumn} x="290" y="91" width="70" height="133" rx="7"/>
+        <rect className={v.growthColumn} x="420" y="44" width="70" height="180" rx="7"/>
+      </g>
+      <path className={v.growthTrace} pathLength="1" d="M65 153 C115 153 145 118 195 114 S275 84 325 76 S405 39 455 29 L482 13"/>
+      <circle className={v.growthDot} cx="65" cy="153" r="4"/>
+      <circle className={v.growthDot} cx="195" cy="114" r="4"/>
+      <circle className={v.growthDot} cx="325" cy="76" r="4"/>
+      <circle className={v.growthDot} cx="455" cy="29" r="4"/>
+      <path className={v.growthArrow} d="M466 13H482L478 28"/>
+      <g className={v.growthFinish} transform="translate(491 67)"><circle className={v.growthMilestone} r="14"/><path className={v.growthTick} d="M-6 0 L-2 4 L6 -5"/></g>
+    </svg>
+    <div className={v.growthLabels} aria-hidden="true"><span>Practise</span><span>Analyse</span><span>Revise</span><span>Refine</span></div>
+    <figcaption>Illustrative preparation journey · not actual scores or guaranteed results.</figcaption>
+  </figure>;
+}
+
+/* Progressive enhancement: content is visible without JavaScript, and only
+   elements entering the viewport receive a short, one-time animation. */
+export function ScrollReveal() {
+  useEffect(()=>{
+    if(!("IntersectionObserver" in window)||window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const home=document.getElementById("mock-buddy-home");
+    if(!home) return;
+    const observer=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        if(!entry.isIntersecting) continue;
+        const el=entry.target;
+        if(el.hasAttribute("data-mb-growth")) el.setAttribute("data-mb-growth-play","true");
+        else if(!el.contains(document.activeElement)) el.setAttribute("data-mb-revealed","true");
+        observer.unobserve(el);
+      }
+    },{threshold:0,rootMargin:"0px 0px -5% 0px"});
+    home.querySelectorAll("[data-mb-reveal], [data-mb-growth]").forEach(el=>{
+      const rect=el.getBoundingClientRect();
+      if(el.hasAttribute("data-mb-growth")||rect.top>=window.innerHeight-12||rect.bottom<=0) observer.observe(el);
+    });
+    return ()=>observer.disconnect();
+  },[]);
+  return null;
 }
 
 function PreviewFrame({ title, children }: { title: string; children: React.ReactNode }) {
@@ -118,5 +148,5 @@ const showcases=[
 ];
 
 export function FeatureShowcase() {
-  return <div className={v.showcases}>{showcases.map(({icon:Icon,kicker,title,copy,points,demo:Demo},i)=><article className={`${v.showcase} ${i%2===1?v.reverse:""}`} key={kicker}><div className={v.copy}><span className={v.kicker}><Icon size={20} aria-hidden="true"/>{kicker}</span><h3>{title}</h3><p>{copy}</p><ul>{points.map(p=><li key={p}><CheckCircle2 size={19} aria-hidden="true"/>{p}</li>)}</ul></div><Demo/></article>)}</div>;
+  return <div className={v.showcases}>{showcases.map(({icon:Icon,kicker,title,copy,points,demo:Demo},i)=><article className={`${v.showcase} ${i%2===1?v.reverse:""}`} key={kicker} data-mb-reveal><div className={v.copy}><span className={v.kicker}><Icon size={20} aria-hidden="true"/>{kicker}</span><h3>{title}</h3><p>{copy}</p><ul>{points.map(p=><li key={p}><CheckCircle2 size={19} aria-hidden="true"/>{p}</li>)}</ul></div><Demo/></article>)}</div>;
 }
