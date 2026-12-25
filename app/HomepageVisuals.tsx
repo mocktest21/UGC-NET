@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BarChart3, BookOpen, Bookmark, Check, CheckCircle2, CircleX, Clock3, Monitor, RotateCcw, SlidersHorizontal, Smartphone, Tablet, Target, Zap } from "lucide-react";
+import { BarChart3, BookOpen, Bookmark, Check, CheckCircle2, CircleX, Clock3, RotateCcw, SlidersHorizontal, Target, Zap } from "lucide-react";
 import v from "./homepage-visuals.module.css";
 
 function MiniScreen({ kind }: { kind: "desktop" | "tablet" | "phone" }) {
@@ -18,19 +18,13 @@ function MiniScreen({ kind }: { kind: "desktop" | "tablet" | "phone" }) {
 }
 
 export function DeviceVisual() {
-  return <figure className={v.deviceFigure}>
+  return <figure className={v.deviceFigure} role="img" aria-label="Illustrative Mock Buddy previews on laptop, tablet and phone">
     <div className={v.deviceStage} aria-hidden="true">
       <div className={v.orbit}/>
       <div className={v.laptop}><MiniScreen kind="desktop"/><div className={v.laptopBase}/></div>
       <div className={v.tabletFrame}><MiniScreen kind="tablet"/></div>
       <div className={v.phoneFrame}><MiniScreen kind="phone"/></div>
     </div>
-    <div className={v.deviceLabels}>
-      <span><Monitor size={19} aria-hidden="true"/> PC / Laptop</span>
-      <span><Tablet size={19} aria-hidden="true"/> Tablet</span>
-      <span><Smartphone size={19} aria-hidden="true"/> Mobile</span>
-    </div>
-    <figcaption><strong>Designed for the screen you use.</strong><span>Responsive web experience · illustrative device previews</span></figcaption>
   </figure>;
 }
 
