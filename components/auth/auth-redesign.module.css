@@ -25,9 +25,9 @@
 .formSide { min-width:0; display:flex; flex-direction:column; justify-content:center; padding:40px clamp(30px,5vw,64px); }
 .formWrap { width:100%; max-width:440px; margin-inline:auto; }
 .mobileBrand { display:none; }
-.back { display:inline-flex; gap:7px; align-items:center; min-height:44px; color:var(--mb-muted); font-size:14px; font-weight:500; margin-bottom:18px; }
+.back { display:flex; width:fit-content; gap:7px; align-items:center; min-height:44px; color:var(--mb-muted); font-size:14px; font-weight:500; margin-bottom:18px; }
 .back:hover,.switch a:hover,.legal a:hover,.forgot a:hover { color:var(--mb-hover); text-decoration:underline; text-underline-offset:3px; }
-.kicker { color:var(--mb-primary); font-weight:600; font-size:13px; letter-spacing:.06em; }
+.kicker { display:block; color:var(--mb-primary); font-weight:600; font-size:13px; letter-spacing:.06em; }
 .heading { margin:7px 0 8px; font-size:var(--mb-h1); line-height:1.2; font-weight:700; letter-spacing:-.035em; }
 .intro { margin:0 0 24px; color:var(--mb-muted); font-size:16px; line-height:1.6; }
 .form { display:grid; gap:17px; }
