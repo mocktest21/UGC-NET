@@ -156,3 +156,11 @@
  .home *, .home *::before, .home *::after { scroll-behavior:auto; transition:none !important; }
  .button:hover { transform:none; }
 }
+
+/* Tablet widths: keep the navigation and device illustration comfortable rather than squeezing desktop columns. */
+@media (min-width:761px) and (max-width:960px) {
+ .navLinks,.navActions { display:none; }
+ .mobile { display:block; }
+ .heroGrid { grid-template-columns:1fr; gap:32px; }
+ .hero { padding:52px 0 40px; }
+}
