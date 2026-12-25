@@ -2,10 +2,14 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { Eye, EyeOff, LockKeyhole } from "lucide-react";
+import { AuthShell, AuthFeedback, AuthSubmit } from "@/components/auth/AuthShell";
+import s from "@/components/auth/auth-redesign.module.css";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -28,27 +32,17 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className="auth-page">
-      <section className="auth-shell">
-        <div className="auth-form-side auth-form-side-full">
-          <div className="auth-form-wrap">
-            <Link className="auth-back" href="/login">← Back to login</Link>
-            <span className="auth-kicker">ACCOUNT SUPPORT</span>
-            <h2>Choose a new password</h2>
-            <p className="auth-intro">Enter a new password for your Mock Buddy account.</p>
-            <form className="auth-form" onSubmit={handleSubmit}>
-              <label className="auth-field">
-                <span>New password</span>
-                <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} autoComplete="new-password" placeholder="At least 8 characters" required />
-              </label>
-              {error && <div className="auth-notice" role="alert">{error}</div>}
-              {message && <div className="auth-notice" role="status">{message}</div>}
-              <button className="btn btn-primary auth-submit" type="submit" disabled={loading}>{loading ? "Updating..." : "Update password"} →</button>
-              {message && <Link className="btn btn-outline auth-submit" href="/login">Go to login</Link>}
-            </form>
-          </div>
-        </div>
-      </section>
-    </main>
+    <AuthShell mode="recovery" title="Choose a new password" intro="Enter a new password for your Mock Buddy account.">
+      <form className={s.form} onSubmit={handleSubmit} aria-busy={loading}>
+        {!message && <div className={s.field}>
+          <label className={s.label} htmlFor="reset-password">New password</label>
+          <div className={s.inputGroup}><LockKeyhole size={19} aria-hidden="true"/><input id="reset-password" name="password" type={showPassword ? "text" : "password"} value={password} onChange={event=>setPassword(event.target.value)} minLength={8} autoComplete="new-password" placeholder="At least 8 characters" aria-describedby="reset-password-help" required/><button type="button" className={s.toggle} onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?"Hide password":"Show password"} aria-pressed={showPassword}>{showPassword?<EyeOff size={20} aria-hidden="true"/>:<Eye size={20} aria-hidden="true"/>}</button></div>
+          <p id="reset-password-help" className={s.help}>Use at least 8 characters.</p>
+        </div>}
+        <AuthFeedback error={error} notice={message}/>
+        {message ? <Link className={s.submit} href="/login">Go to login</Link> : <AuthSubmit loading={loading} label="Update password" loadingLabel="Updating…"/>}
+        {error && !message && <Link className={s.secondary} href="/forgot-password">Request a new reset link</Link>}
+      </form>
+    </AuthShell>
   );
 }
