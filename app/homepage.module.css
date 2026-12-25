@@ -186,3 +186,16 @@
  .home [data-mb-revealed="true"] { animation:none!important; }
  .home { scroll-behavior:auto; }
 }
+
+/* Individual cards enter in sequence; text remains present in the DOM. */
+.home [data-mb-pending="true"]{opacity:0;transform:translateY(28px)}
+.home [data-mb-revealed="true"]{animation:mbScrollRevealStrong 680ms cubic-bezier(.2,.75,.25,1) both}
+.home [data-mb-revealed="true"][data-mb-delay="1"]{animation-delay:80ms}
+.home [data-mb-revealed="true"][data-mb-delay="2"]{animation-delay:160ms}
+.home [data-mb-revealed="true"][data-mb-delay="3"]{animation-delay:240ms}
+.home [data-mb-pending="true"]:focus-within,.home [data-mb-revealed="true"]:focus-within{opacity:1;transform:none;animation:none}
+.writtenText{display:inline-block;animation:mbWrittenReveal 1.2s .18s steps(22,end) both}
+@keyframes mbScrollRevealStrong{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+@keyframes mbWrittenReveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media(max-width:760px){.home [data-mb-revealed="true"]{animation-duration:500ms}.home [data-mb-revealed="true"][data-mb-delay]{animation-delay:0ms}.writtenText{animation:mbScrollRevealStrong .55s ease-out both}}
+@media(prefers-reduced-motion:reduce){.home [data-mb-pending="true"],.home [data-mb-revealed="true"],.writtenText{opacity:1;transform:none;clip-path:none;animation:none!important}}
