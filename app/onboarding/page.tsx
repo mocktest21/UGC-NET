@@ -1,7 +1,17 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Inter } from "next/font/google";
+import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, Flag, GraduationCap, Loader2, ShieldCheck, Target } from "lucide-react";
+import theme from "@/app/styles/design-system.module.css";
+import s from "./onboarding-redesign.module.css";
+const inter=Inter({subsets:["latin"],display:"swap"});
+const stepLabels=["Exam & subject","Qualification goal","Eligibility details","Review & start"];
+const stepTitles=["Choose your focus.","Give your ambition a direction.","Make your preparation relevant.","Your roadmap starts here."];
+const stepIntros=["Select the subject you want to prepare for. We’ll tailor your workspace around it.","Tell us the qualification you are working towards and your target exam cycle.","These details help match your profile with relevant historical qualification cutoffs where available.","Review your choices before we save your preparation profile."];
+const stepIcons=[BookOpen,Target,ShieldCheck,Flag];
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -19,6 +29,12 @@ export default function OnboardingPage() {
   const [category, setCategory] = useState("");
   const [isPwd, setIsPwd] = useState(false);
   const [qualificationGoal, setQualificationGoal] = useState("Both");
+  const [step,setStep]=useState(0);
+  const [ready,setReady]=useState(false);
+  const [completed,setCompleted]=useState(false);
+  const submitting=useRef(false);
+  const titleRef=useRef<HTMLHeadingElement>(null);
+  const moved=useRef(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -45,10 +61,14 @@ export default function OnboardingPage() {
         const list = (subjectRows || []) as Subject[];
         setSubjects(list);
         const savedSubject = user.user_metadata?.paper2_subject_id;
-        setSubjectId(list.some(s => s.id === savedSubject) ? savedSubject : list[0]?.id || "");
-        setCategory(typeof user.user_metadata?.category === "string" ? user.user_metadata.category : "");
+        setSubjectId(list.some(s => s.id === savedSubject) ? savedSubject : "");
+        if(!subjectError && list.length) setReady(true);
+        else if(!subjectError) setError("No active Paper 2 subjects are available yet. Please try again later.");
+        const savedAttempt=user.user_metadata?.target_attempt;
+        if(targetAttempts.includes(savedAttempt)) setTargetAttempt(savedAttempt);
+        setCategory(categories.includes(user.user_metadata?.category) ? user.user_metadata.category : "");
         setIsPwd(user.user_metadata?.is_pwd === true);
-        setQualificationGoal(typeof user.user_metadata?.qualification_goal === "string" ? user.user_metadata.qualification_goal : "Both");
+        setQualificationGoal(qualificationGoals.includes(user.user_metadata?.qualification_goal) ? user.user_metadata.qualification_goal : "Both");
         setLoading(false);
       } catch (e) {
         if (active) { setError(e instanceof Error ? e.message : "Unable to initialise your profile."); setLoading(false); }
@@ -57,14 +77,25 @@ export default function OnboardingPage() {
     return () => { active = false; };
   }, [router]);
 
+  useEffect(()=>{if(moved.current) titleRef.current?.focus();},[step,completed]);
+  function goTo(next:number){moved.current=true;setError("");setStep(next);}
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(submitting.current||completed||!ready) return;
+    if(step<3){
+      if(step===0&&!subjectId){setError("Choose your Paper 2 subject to continue.");return;}
+      if(step===1&&(!qualificationGoals.includes(qualificationGoal)||!targetAttempts.includes(targetAttempt))){setError("Choose your goal and target cycle.");return;}
+      if(step===2&&!categories.includes(category)){setError("Choose your category to continue.");return;}
+      goTo(step+1);return;
+    }
     setError("");
     if (!supabase) { setError("Supabase is not available. Please refresh and try again."); return; }
     if (!subjectId) { setError("Please select your Paper 2 subject."); return; }
     if (!category) { setError("Please select your category."); return; }
     if (!qualificationGoal) { setError("Please select your qualification target."); return; }
+    submitting.current=true;
     setSaving(true);
+    try {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) { setError(userError?.message || "Please log in again."); setSaving(false); return; }
     const { data: exam, error: examError } = await supabase.from("exams").select("id").eq("code", "UGC_NET").maybeSingle();
@@ -89,56 +120,39 @@ export default function OnboardingPage() {
       qualification_goal: qualificationGoal,
     }});
     if (metadataError) { setError(metadataError.message); setSaving(false); return; }
-    router.replace("/dashboard");
-    router.refresh();
+    moved.current=true;
+    setCompleted(true);
+    } catch {setError("Unable to save your details. Please check your connection and try again.");}
+    finally {submitting.current=false;setSaving(false);}
   }
 
-  if (loading) return <main className="mm-onboarding-page"><div className="mm-onboarding-card">Preparing your profile…</div></main>;
-
-  return (
-    <main className="mm-onboarding-page">
-      <section className="mm-onboarding-card" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
-        <div className="mm-onboarding-mark">M</div>
-        <span className="mm-onboarding-kicker">ONE-TIME PROFILE SETUP</span>
-        <h1 id="onboarding-title">Let’s personalise your preparation</h1>
-        <p className="mm-onboarding-intro">Share a few details to personalise your UGC NET preparation and estimate readiness against the right qualification benchmark.</p>
-        <form onSubmit={handleSubmit}>
-          <label className="mm-onboarding-label">Which exam are you preparing for?</label>
-          <div className="mm-onboarding-fixed-choice"><span>✓</span> UGC NET</div>
-
-          <label className="mm-onboarding-label" htmlFor="onboarding-subject">Your Paper 2 subject</label>
-          <select id="onboarding-subject" value={subjectId} onChange={e => setSubjectId(e.target.value)} required>
-            <option value="">Select your subject</option>
-            {subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.name}{subject.code ? ` (Code ${subject.code})` : ""}</option>)}
-          </select>
-
-          <label className="mm-onboarding-label" htmlFor="onboarding-category">Your category</label>
-          <select id="onboarding-category" value={category} onChange={e => setCategory(e.target.value)} required>
-            <option value="">Select your category</option>
-            {categories.map(value => <option key={value} value={value}>{value}</option>)}
-          </select>
-
-          <label className="mm-onboarding-label" htmlFor="onboarding-pwd">Do you belong to the PwBD category?</label>
-          <select id="onboarding-pwd" value={isPwd ? "yes" : "no"} onChange={e => setIsPwd(e.target.value === "yes")} required>
-            <option value="no">No</option>
-            <option value="yes">Yes</option>
-          </select>
-
-          <label className="mm-onboarding-label" htmlFor="onboarding-goal">Your qualification target</label>
-          <select id="onboarding-goal" value={qualificationGoal} onChange={e => setQualificationGoal(e.target.value)} required>
-            {qualificationGoals.map(value => <option key={value} value={value}>{value}</option>)}
-          </select>
-
-          <label className="mm-onboarding-label" htmlFor="onboarding-attempt">Your target attempt</label>
-          <select id="onboarding-attempt" value={targetAttempt} onChange={e => setTargetAttempt(e.target.value)} required>
-            {targetAttempts.map(attempt => <option key={attempt} value={attempt}>{attempt}</option>)}
-          </select>
-
-          {error && <p className="mm-onboarding-error" role="alert">{error}</p>}
-          <button className="mm-onboarding-submit" type="submit" disabled={saving || !subjects.length || !supabase}>{saving ? "Saving your details…" : "Save and continue →"}</button>
-        </form>
-        <small className="mm-onboarding-foot">These details help us choose relevant historical cutoffs. You can update them later from your profile.</small>
+  const Icon=stepIcons[step];
+  const selectedSubject=subjects.find(subject=>subject.id===subjectId);
+  return <main className={`${theme.theme} ${inter.className} ${s.page}`}>
+    <header className={s.header}><Link href="/" className={s.brand}><span className={s.mark} aria-hidden="true">M</span>Mock Buddy</Link><span className={s.headerNote}>Your preparation, your pace</span></header>
+    {loading||!ready?<section className={`${s.card} ${s.center}`}>
+      <div className={s.icon}>{loading?<Loader2 size={24} className={s.spinner} aria-hidden="true"/>:<BookOpen size={24} aria-hidden="true"/>}</div>
+      <h1 className={s.title}>{loading?"Preparing your workspace…":"Let’s try that again."}</h1>
+      {loading?<p className={s.intro} role="status">Loading your exam and available subjects.</p>:<><p className={s.error} role="alert">{error||"Your preparation profile could not be loaded."}</p><button type="button" className={s.button} onClick={()=>window.location.reload()}>Try again</button></>}
+    </section>:<div className={s.layout}>
+      <aside className={s.rail}><Flag size={28} aria-hidden="true"/><h2>Small decisions.<br/>A clearer path.</h2><p>Let’s build a preparation profile around the exam goals that matter to you.</p><ol className={s.railSteps}>{stepLabels.map((label,i)=><li key={label} aria-current={!completed&&i===step?"step":undefined} className={completed||i<step?s.railDone:undefined}><span className={s.railNumber}>{completed||i<step?<Check size={17} aria-label="Completed"/>:i+1}</span>{label}</li>)}</ol><p className={s.railFooter}>You can update your preferences later from your profile.</p></aside>
+      <section className={s.card} aria-labelledby="onboarding-title">
+        <div className={s.progressHead}><span>{completed?"Profile saved":"STEP "+(step+1)+" OF 4"}</span><span>{completed?"Ready to begin":stepLabels[step]}</span></div>
+        <div className={s.progress} role="progressbar" aria-label="Profile setup progress" aria-valuemin={0} aria-valuemax={4} aria-valuenow={completed?4:step}><span data-active={completed||step>=0}/><span data-active={completed||step>=1}/><span data-active={completed||step>=2}/><span data-active={completed||step>=3}/></div>
+        {completed?<div className={s.scene}><div className={s.icon}><CheckCircle2 size={28} aria-hidden="true"/></div><h1 ref={titleRef} tabIndex={-1} id="onboarding-title" className={s.title}>Your first milestone is complete.</h1><p className={s.intro}>Your preparation profile is saved. Now it’s time to put your ambition into action.</p><div className={s.callout}><Target size={20} aria-hidden="true"/><span>{selectedSubject?.name} · {qualificationGoal} · {targetAttempt}</span></div><div className={s.actions}><button className={s.button} type="button" onClick={()=>{router.replace("/dashboard");router.refresh();}}>Enter my dashboard <ArrowRight size={18} aria-hidden="true"/></button></div></div>:
+        <form onSubmit={handleSubmit} aria-busy={saving}>
+          <div key={step} className={s.scene}>
+            <div className={s.icon}><Icon size={25} aria-hidden="true"/></div>
+            <h1 ref={titleRef} tabIndex={-1} className={s.title} id="onboarding-title">{stepTitles[step]}</h1><p className={s.intro}>{stepIntros[step]}</p>
+            {step===0&&<><div className={s.field}><span className={s.label}>Your examination</span><div className={s.exam}><GraduationCap size={27} aria-hidden="true"/><div><strong>UGC NET</strong><small>Currently available</small></div><CheckCircle2 size={21} aria-hidden="true"/></div></div><fieldset className={s.field}><legend className={s.label}>Paper 2 subject</legend><div className={s.choices}>{subjects.map(subject=><label className={s.choice} key={subject.id}><input type="radio" name="subject" value={subject.id} checked={subjectId===subject.id} onChange={()=>setSubjectId(subject.id)} required/><span>{subject.name}{subject.code?` (Code ${subject.code})`:""}</span></label>)}</div></fieldset></>}
+            {step===1&&<><fieldset className={s.field}><legend className={s.label}>Qualification target</legend><div className={s.choices}>{qualificationGoals.map(goal=><label key={goal} className={s.choice}><input type="radio" name="goal" checked={qualificationGoal===goal} onChange={()=>setQualificationGoal(goal)} required/><span>{goal}</span></label>)}</div></fieldset><div className={s.field}><label htmlFor="attempt" className={s.label}>Target exam cycle</label><select id="attempt" className={s.select} value={targetAttempt} onChange={e=>setTargetAttempt(e.target.value)} required>{targetAttempts.map(attempt=><option key={attempt}>{attempt}</option>)}</select></div></>}
+            {step===2&&<><div className={s.field}><label htmlFor="category" className={s.label}>Your category</label><select id="category" className={s.select} value={category} onChange={e=>setCategory(e.target.value)} required><option value="">Select your category</option>{categories.map(value=><option key={value}>{value}</option>)}</select></div><fieldset className={s.field}><legend className={s.label}>Do you belong to the PwBD category?</legend><div className={s.choices}>{[false,true].map(value=><label className={s.choice} key={String(value)}><input type="radio" name="pwd" checked={isPwd===value} onChange={()=>setIsPwd(value)}/><span>{value?"Yes":"No"}</span></label>)}</div></fieldset><p className={s.help}>These details are used for relevant benchmark selection, not as a guarantee of qualification. See our <Link href="/privacy">Privacy Policy</Link>.</p></>}
+            {step===3&&<><dl className={s.review}>{[["Exam","UGC NET"],["Paper 2 subject",selectedSubject?.name||"Not selected"],["Qualification goal",qualificationGoal],["Target cycle",targetAttempt],["Category",category],["PwBD",isPwd?"Yes":"No"]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><div className={s.callout}><Flag size={19} aria-hidden="true"/><span>Every purposeful practice session is a step towards your goal. Your actual progress will come from your attempts and revision.</span></div></>}
+          </div>
+          {error&&<p className={s.error} role="alert">{error}</p>}
+          <div className={s.actions}><button className={s.back} type="button" disabled={step===0||saving} onClick={()=>goTo(step-1)}><ArrowLeft size={17} aria-hidden="true"/> Back</button><button className={s.button} type="submit" disabled={saving}>{saving?<><Loader2 className={s.spinner} size={18} aria-hidden="true"/> Saving…</>:<>{step===3?"Save my profile":"Continue"} <ArrowRight size={17} aria-hidden="true"/></>}</button></div>
+        </form>}
       </section>
-    </main>
-  );
+    </div>}
+  </main>;
 }

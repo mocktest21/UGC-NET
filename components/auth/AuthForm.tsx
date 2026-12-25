@@ -1,9 +1,22 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Eye, EyeOff, LockKeyhole, Mail, MailCheck, UserRound } from "lucide-react";
+import { AuthShell, AuthFeedback, AuthSubmit } from "./AuthShell";
+import s from "./auth-redesign.module.css";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type AuthFormProps = { mode: "login" | "signup" };
+const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === "true";
+function friendlyError(caught: unknown) {
+  const e = caught as {code?:string;status?:number;message?:string}|null;
+  if(e?.code==="invalid_credentials"||e?.message==="Invalid login credentials") return "That email and password combination didn't work. Check your details or reset your password.";
+  if(e?.code==="email_not_confirmed") return "Verify your email before logging in. Check your inbox or spam folder.";
+  if(e?.code==="weak_password") return "Choose a longer, less predictable password.";
+  if(e?.status===429||e?.code==="over_email_send_rate_limit"||e?.code==="over_request_rate_limit") return "Too many requests. Please wait before trying again.";
+  return "We couldn't complete your request. Check your connection and try again.";
+}
 
 export default function AuthForm({ mode }: AuthFormProps) {
   const isSignup = mode === "signup";
@@ -12,8 +25,43 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [verificationEmail,setVerificationEmail]=useState("");
+  const [cooldown,setCooldown]=useState(0);
+  const [passwordLength,setPasswordLength]=useState(0);
+  const [googleLoading,setGoogleLoading]=useState(false);
+  const busy=useRef(false);
+  useEffect(()=>{
+    if(new URLSearchParams(window.location.search).get("auth_error")==="callback") setError("Google sign-in could not be completed. Try again or continue with email.");
+  },[]);
+  useEffect(()=>{
+    if(cooldown<=0) return;
+    const timer=window.setTimeout(()=>setCooldown(n=>Math.max(0,n-1)),1000);
+    return ()=>window.clearTimeout(timer);
+  },[cooldown]);
+
+  async function resend() {
+    if(busy.current||cooldown>0||!verificationEmail) return;
+    busy.current=true;setIsSubmitting(true);setError("");setNotice("");
+    try {
+      const {error}=await createSupabaseBrowserClient().auth.resend({type:"signup",email:verificationEmail,options:{emailRedirectTo:`${window.location.origin}/dashboard`}});
+      if(error) throw error;
+      setNotice("If verification is still needed, check your inbox for a new link.");setCooldown(60);
+    } catch(e){setError(friendlyError(e));setCooldown(60);}
+    finally{busy.current=false;setIsSubmitting(false);}
+  }
+  async function googleSignIn() {
+    if(!googleEnabled||busy.current) return;
+    busy.current=true;setGoogleLoading(true);setError("");
+    try {
+      const {error}=await createSupabaseBrowserClient().auth.signInWithOAuth({provider:"google",options:{redirectTo:`${window.location.origin}/auth/callback`}});
+      if(error) throw error;
+    } catch(e){setError(friendlyError(e));busy.current=false;setGoogleLoading(false);}
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(busy.current) return;
+    busy.current=true;
     setNotice("");
     setError("");
     setIsSubmitting(true);
@@ -27,6 +75,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
       if (isSignup) {
         const fullName = String(formData.get("fullName") ?? "").trim();
+        if(fullName.length<2){setError("Please enter your full name.");return;}
         const mobile = String(formData.get("mobile") ?? "").trim();
         const { data, error: authError } = await supabase.auth.signUp({
           email,
@@ -43,7 +92,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         if (authError) throw authError;
 
         if (!data.session) {
-          setNotice("Your account has been created. Check your email for a confirmation link, then return here to log in.");
+          setVerificationEmail(email);setCooldown(60);setPasswordLength(0);setShowPassword(false);
         } else {
           window.location.assign(data.user?.user_metadata?.onboarding_completed === true ? "/dashboard" : "/onboarding");
         }
@@ -57,98 +106,57 @@ export default function AuthForm({ mode }: AuthFormProps) {
         window.location.assign(data.user?.user_metadata?.onboarding_completed === true ? "/dashboard" : "/onboarding");
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Something went wrong. Please try again.");
+      setError(friendlyError(caught));
     } finally {
+      busy.current=false;
       setIsSubmitting(false);
     }
   }
 
+  if(verificationEmail) return <AuthShell mode="signup" title="One step closer." intro="Verify your email to continue towards your preparation goals.">
+    <div className={s.verify}>
+      <div className={s.verifyIcon}><MailCheck size={34} aria-hidden="true"/></div>
+      <p>Check your inbox for a confirmation link sent to:</p>
+      <div className={s.emailDisplay}>{verificationEmail}</div>
+      <p>If you already have an account, log in instead. Check your spam folder if the email hasn't arrived.</p>
+      <AuthFeedback error={error} notice={notice}/>
+      <button type="button" className={s.secondary} disabled={isSubmitting||cooldown>0} onClick={resend}>{isSubmitting?"Sending…":cooldown>0?`Resend available in ${cooldown}s`:"Resend verification email"}</button>
+      <div className={s.verifyLinks}><Link className={s.textButton} href="/login">Go to login</Link><button className={s.textButton} type="button" disabled={isSubmitting} onClick={()=>{setVerificationEmail("");setError("");setNotice("");}}>Use another email</button></div>
+    </div>
+  </AuthShell>;
   return (
-    <main className="auth-page">
-      <section className="auth-shell">
-        <div className="auth-aside">
-          <a className="brand auth-brand" href="/">
-            <span className="brand-mark">M</span>Mock Buddy
-          </a>
-          <div className="auth-aside-copy">
-            <span className="auth-kicker">YOUR PREPARATION, YOUR PACE</span>
-            <h1>Small steps.<br /><span>Big achievements.</span></h1>
-            <p>A focused space to practise, track your progress and move closer to your exam goals.</p>
-            <div className="auth-benefits">
-              <div><span>✓</span> Organised exam practice</div>
-              <div><span>✓</span> Track your learning journey</div>
-              <div><span>✓</span> Practise from your phone or desktop</div>
-            </div>
-          </div>
-          <p className="auth-aside-foot">Practice. Improve. Achieve.</p>
+    <AuthShell mode={mode}
+      title={isSignup ? "Start your success journey" : "Welcome back!"}
+      intro={isSignup ? "Take your first step towards your exam goals. Create your free account." : "Your next focused practice session starts here. Log in to continue."}>
+      {googleEnabled&&<div className={s.google}><button className={s.secondary} type="button" disabled={googleLoading||isSubmitting} onClick={googleSignIn}>{googleLoading?"Connecting…":"Continue with Google"}</button><div className={s.divider}>or continue with email</div></div>}
+      <form className={s.form} onSubmit={handleSubmit} aria-busy={isSubmitting||googleLoading}>
+        {isSignup && <div className={s.field}>
+          <label className={s.label} htmlFor="auth-name">Full name</label>
+          <div className={s.inputGroup}><UserRound size={19} aria-hidden="true"/><input id="auth-name" name="fullName" type="text" placeholder="Enter your full name" autoComplete="name" required minLength={2}/></div>
+        </div>}
+        <div className={s.field}>
+          <label className={s.label} htmlFor="auth-email">Email address</label>
+          <div className={s.inputGroup}><Mail size={19} aria-hidden="true"/><input id="auth-email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required/></div>
         </div>
-
-        <div className="auth-form-side">
-          <div className="auth-mobile-brand">
-            <a className="brand" href="/"><span className="brand-mark">M</span>Mock Buddy</a>
+        {isSignup && <details className={s.optionalDetails}><summary>Add mobile number (optional)</summary><div className={s.field}>
+          <label className={s.label} htmlFor="auth-mobile">Mobile number <span className={s.optional}>(Optional)</span></label>
+          <div className={s.inputGroup}><span className={s.country}>+91</span><input id="auth-mobile" name="mobile" type="tel" inputMode="numeric" placeholder="10-digit mobile number" autoComplete="tel-national" pattern="[6-9][0-9]{9}" maxLength={10}/></div>
+        </div></details>}
+        <div className={s.field}>
+          <label className={s.label} htmlFor="auth-password">Password</label>
+          <div className={s.inputGroup}>
+            <LockKeyhole size={19} aria-hidden="true"/>
+            <input id="auth-password" name="password" type={showPassword ? "text" : "password"} placeholder={isSignup ? "Create a strong password" : "Enter your password"} autoComplete={isSignup ? "new-password" : "current-password"} onChange={isSignup?e=>setPasswordLength(e.target.value.length):undefined} minLength={isSignup ? 8 : undefined} aria-describedby={isSignup ? "auth-password-help" : undefined} required/>
+            <button type="button" className={s.toggle} onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>{showPassword?<EyeOff size={20} aria-hidden="true"/>:<Eye size={20} aria-hidden="true"/>}</button>
           </div>
-          <div className="auth-form-wrap">
-            <a className="auth-back" href="/">← Back to homepage</a>
-            <span className="auth-kicker">{isSignup ? "GET STARTED" : "WELCOME BACK"}</span>
-            <h2>{isSignup ? "Create your account" : "Log in to Mock Buddy"}</h2>
-            <p className="auth-intro">
-              {isSignup
-                ? "Create your account to get started. You’ll add your exam details after your first login."
-                : "Enter your registered email address and password to continue."}
-            </p>
-
-            <form className="auth-form" onSubmit={handleSubmit}>
-              {isSignup && (
-                <label className="auth-field">
-                  <span>Full name</span>
-                  <input name="fullName" type="text" placeholder="Enter your full name" autoComplete="name" required minLength={2} />
-                </label>
-              )}
-
-              <label className="auth-field">
-                <span>Email address</span>
-                <input name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
-              </label>
-
-              {isSignup && (
-                <label className="auth-field">
-                  <span>Mobile number <small>(Optional)</small></span>
-                  <div className="phone-input">
-                    <span className="country-code">+91</span>
-                    <input name="mobile" type="tel" inputMode="numeric" placeholder="10-digit mobile number" autoComplete="tel-national" pattern="[6-9][0-9]{9}" maxLength={10} />
-                  </div>
-                </label>
-              )}
-
-              <label className="auth-field">
-                <span>Password</span>
-                <div className="password-input">
-                  <input name="password" type={showPassword ? "text" : "password"} placeholder={isSignup ? "Create a strong password" : "Enter your password"} autoComplete={isSignup ? "new-password" : "current-password"} minLength={8} required />
-                  <button type="button" className="password-toggle" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
-                </div>
-                {isSignup && <small>Use at least 8 characters.</small>}
-              </label>
-
-              {!isSignup && <div className="auth-inline-row"><span /> <a href="/forgot-password">Forgot password?</a></div>}
-
-              {error && <div className="auth-error" role="alert">{error}</div>}
-              {notice && <div className="auth-notice" role="status">{notice}</div>}
-
-              <button className="btn btn-primary auth-submit" type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Please wait..." : isSignup ? "Create account" : "Log in"} <span>→</span>
-              </button>
-            </form>
-
-            <p className="auth-switch">
-              {isSignup ? "Already have an account?" : "New to Mock Buddy?"}{" "}
-              <a href={isSignup ? "/login" : "/signup"}>{isSignup ? "Log in" : "Create an account"}</a>
-            </p>
-            <p className="auth-legal">By continuing, you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
-          </div>
+          {isSignup && <div className={s.passwordGuide} id="auth-password-help"><div className={s.passwordMeter} data-level={passwordLength===0?0:passwordLength<8?1:passwordLength<12?2:3} aria-hidden="true"><span/><span/><span/></div><p className={s.help}>{passwordLength===0?"At least 8 characters; a longer unique password is better.":passwordLength<8?"Use at least 8 characters.":passwordLength<12?"Minimum length met. Consider a longer unique password.":"Longer password. Avoid common words and reused passwords."}</p></div>}
         </div>
-      </section>
-    </main>
+        {!isSignup && <div className={s.forgot}><Link href="/forgot-password">Forgot password?</Link></div>}
+        <AuthFeedback error={error} notice={notice}/>
+        <AuthSubmit loading={isSubmitting||googleLoading} label={isSignup ? "Create free account" : "Log in"} loadingLabel={isSignup ? "Creating account…" : "Logging in…"}/>
+      </form>
+      <p className={s.switch}>{isSignup ? "Already have an account?" : "New to Mock Buddy?"}{" "}<Link href={isSignup ? "/login" : "/signup"}>{isSignup ? "Log in" : "Create your free account"}</Link></p>
+      <p className={s.legal}>By continuing, you agree to our <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.</p>
+    </AuthShell>
   );
 }

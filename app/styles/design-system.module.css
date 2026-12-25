@@ -1,0 +1,80 @@
+/* Mock Buddy Design System v1.0 — Academic Indigo.
+   Opt in with .theme while legacy screens are migrated incrementally. */
+.theme {
+  --mb-primary: #3046B8;
+  --mb-hover: #253795;
+  --mb-pressed: #1D2C78;
+  --mb-accent: #6478ED;
+  --mb-tint: #EEF1FF;
+  --mb-deep: #17245F;
+  --mb-page: #F8FAFC;
+  --mb-surface: #FFFFFF;
+  --mb-soft: #F4F6FB;
+  --mb-hover-bg: #F1F4FA;
+  --mb-ink: #17213B;
+  --mb-muted: #475569;
+  --mb-meta: #64748B;
+  --mb-disabled: #94A3B8;
+  --mb-border: #E2E8F0;
+  --mb-border-strong: #CBD5E1;
+  --mb-footer: #111D3E;
+  --mb-success: #15803D;
+  --mb-success-text: #166534;
+  --mb-success-bg: #F0FDF4;
+  --mb-success-border: #BBF7D0;
+  --mb-error: #B91C1C;
+  --mb-error-bg: #FEF2F2;
+  --mb-error-border: #FECACA;
+  --mb-warning: #B45309;
+  --mb-warning-text: #92400E;
+  --mb-warning-bg: #FFFBEB;
+  --mb-warning-border: #FDE68A;
+  --mb-info: #1D4ED8;
+  --mb-info-bg: #EFF6FF;
+  --mb-info-border: #BFDBFE;
+  --mb-review: #6D28D9;
+  --mb-review-bg: #F5F3FF;
+  --mb-review-border: #DDD6FE;
+  --mb-exam-unvisited: #E2E8F0;
+  --mb-exam-unvisited-text: #334155;
+  --mb-exam-answered: #166534;
+  --mb-exam-unanswered: #B91C1C;
+  --mb-exam-current: #3046B8;
+  --mb-exam-review: #6D28D9;
+  --mb-chart-1: #3046B8;
+  --mb-chart-2: #0F766E;
+  --mb-chart-3: #B45309;
+  --mb-chart-4: #6D28D9;
+  --mb-chart-5: #1D4ED8;
+  --mb-body: 16px;
+  --mb-small: 13px;
+  --mb-label: 14px;
+  --mb-card-title: 18px;
+  --mb-h3: 22px;
+  --mb-h2: 30px;
+  --mb-h1: 36px;
+  --mb-hero: 56px;
+  --mb-question: 18px;
+  --mb-option: 16px;
+  --mb-stat: 28px;
+  --mb-timer: 20px;
+  --mb-radius-sm: 8px;
+  --mb-radius-md: 12px;
+  --mb-radius-lg: 16px;
+  --mb-radius-xl: 24px;
+  --mb-content: 1200px;
+  --mb-shadow: 0 20px 60px rgba(23,33,59,.09);
+  --mb-fast: 180ms;
+}
+@media (max-width: 640px) {
+  .theme {
+    --mb-hero: 38px;
+    --mb-h1: 28px;
+    --mb-h2: 24px;
+    --mb-h3: 20px;
+    --mb-card-title: 17px;
+    --mb-question: 17px;
+    --mb-stat: 24px;
+    --mb-timer: 18px;
+  }
+}

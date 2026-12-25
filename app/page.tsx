@@ -1,64 +1,88 @@
-import { BookOpen, Target, Landmark, Building2, TrainFront, Compass, ChartNoAxesColumnIncreasing, ClipboardList, Search, Smartphone, GraduationCap } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import {Sparkles,Clock3,ArrowRight} from "lucide-react";
-const exams = [
-  { icon: <BookOpen size={21} strokeWidth={1.8} />, name: "UGC NET", desc: "Paper 1 and subject-wise Paper 2 practice", href: "/exams/ugc-net" },
-  { icon: <Target size={21} strokeWidth={1.8} />, name: "SSC", desc: "Prepare for SSC competitive examinations", href: "/exams/ssc" },
-  { icon: <Landmark size={21} strokeWidth={1.8} />, name: "UPSC", desc: "Build a consistent civil services practice routine", href: "/exams/upsc" },
-  { icon: <Building2 size={21} strokeWidth={1.8} />, name: "Banking", desc: "Practice banking and aptitude questions", href: "/exams/banking" },
-  { icon: <TrainFront size={21} strokeWidth={1.8} />, name: "Railways", desc: "Explore railway recruitment exam practice", href: "/exams/railways" },
+import { Inter } from "next/font/google";
+import { ArrowRight, ArrowDown, BookOpen, ChartNoAxesColumnIncreasing, CheckCircle2, GraduationCap, Menu, Plus, RotateCcw, SlidersHorizontal, Target } from "lucide-react";
+import theme from "./styles/design-system.module.css";
+import s from "./homepage.module.css";
+import { DeviceVisual, FeatureShowcase, GrowthVisual, ScrollReveal } from "./HomepageVisuals";
+import PreparationJourney from "./PreparationJourney";
+
+const inter = Inter({ subsets: ["latin"], display: "swap" });
+
+export const metadata: Metadata = {
+  title: "Mock Buddy | Personalised Competitive Exam Preparation",
+  description: "Build your own practice tests, revise mistakes, track question coverage and prepare with exam-style mocks. Free access during launch, starting with UGC NET.",
+};
+
+const faqs = [
+  { question: "Is Mock Buddy free?", answer: "Yes. All currently available student features are free during our launch. We may introduce paid plans in the future." },
+  { question: "Which exams can I prepare for?", answer: "We are starting with UGC NET, including Paper 1 and the initial Paper 2 subjects Commerce and Management. We plan to expand to more competitive examinations over time." },
+  { question: "Can I create my own practice test?", answer: "Yes. The custom test builder lets you select papers, units, question count and duration, subject to the questions available in the question bank." },
+  { question: "How does Smart Quiz work?", answer: "Smart Quiz helps you revisit incorrect and bookmarked questions from your practice history. Start attempting questions and saving useful ones to build your revision material." },
+  { question: "Does question coverage mean I have mastered my syllabus?", answer: "No. Coverage shows how much of our available question bank you have practised. It is not a measure of complete syllabus mastery or a guarantee of exam readiness." },
+  { question: "Can I use Mock Buddy on a phone, tablet or PC?", answer: "Mock Buddy is a web platform designed for these screen sizes. Use it through your browser; no separate app download is required." },
+  { question: "Are previous-year papers and live tests available?", answer: "Dedicated PYQ practice is planned. Live tests and full-length mocks depend on published schedules and available content in your practice centre." },
 ];
-const tests = [
-  { exam: "UGC NET", type: "Paper 1", name: "Teaching & Research Aptitude", detail: "A focused practice set covering core Paper 1 areas.", questions: "50 questions", duration: "60 min" },
-  { exam: "UGC NET", type: "Commerce", name: "Commerce – Mixed Practice", detail: "A subject-wise practice set for Commerce aspirants.", questions: "50 questions", duration: "60 min" },
-  { exam: "UGC NET", type: "Management", name: "Management – Mixed Practice", detail: "Review key Management concepts through MCQs.", questions: "50 questions", duration: "60 min" },
-];
-const features = [
-  [<Compass size={21} strokeWidth={1.8} />, "Structured preparation", "Find examinations, subjects, topics and practice sets in a clear hierarchy."],
-  [<ChartNoAxesColumnIncreasing size={21} strokeWidth={1.8} />, "Meaningful progress", "A focused practice experience designed to help you identify what to revise next."],
-  [<ClipboardList size={21} strokeWidth={1.8} />, "Previous-year questions", "Browse papers by examination, subject and year, all in one organised place."],
-  [<Search size={21} strokeWidth={1.8} />, "Quick discovery", "Search across examinations, subjects, topics, mock tests and PYQs."],
-  [<Smartphone size={21} strokeWidth={1.8} />, "Designed for every screen", "A responsive experience for desktop, tablet and mobile."],
-  [<GraduationCap size={21} strokeWidth={1.8} />, "A focused learning space", "A clean, distraction-free environment built around exam preparation."],
-];
+
+function Brand() {
+  return <Link className={s.brand} href="/" aria-label="Mock Buddy home"><span className={s.mark} aria-hidden="true">M</span>Mock Buddy</Link>;
+}
+
 export default function Home() {
-  return <>
-    <header className="site-header"><div className="container nav">
-      <Link className="brand" href="/"><span className="brand-mark">M</span>Mock Buddy</Link>
-      <nav className="nav-links"><Link href="/">Home</Link><Link href="/exams">Exams</Link><Link href="/mock-tests">Mock Tests</Link><Link href="/pyq">PYQs</Link><Link href="/about">About</Link></nav>
-      <div className="nav-actions"><Link className="btn btn-outline desktop-login" href="/login">Log in</Link><Link className="btn btn-primary desktop-signup" href="/signup">Sign up <span>→</span></Link><details className="mobile-nav"><summary aria-label="Open navigation menu">☰ <span>Menu</span></summary><div className="mobile-nav-panel"><Link href="/exams">Examinations</Link><Link href="/mock-tests">Mock Tests</Link><Link href="/pyq">Previous-year questions</Link><Link href="/about">About</Link><Link href="/login">Log in</Link><Link className="mobile-nav-cta" href="/signup">Create free account →</Link></div></details></div>
-    </div></header>
-    <main>
-      <section className="hero"><div className="container hero-grid">
-        <div><span className="eyebrow"><i className="eyebrow-dot"/> A smarter way to practise</span>
-          <h1>Practice.<br/><span>Improve.</span> Achieve.</h1>
-          <p className="hero-copy">Prepare with purpose. Explore mock tests and previous-year questions across competitive examinations, and make every practice session count.</p>
-          <div className="hero-actions"><Link className="btn btn-primary" href="/exams">Start Practising <span>→</span></Link><Link className="btn btn-outline" href="/pyq">Explore PYQs</Link></div>
-          <p className="hero-note">A focused preparation space. Clear goals. Consistent practice.</p>
-        </div>
-        <div className="dashboard-preview" aria-label="Illustrative student dashboard preview">
-          <div className="preview-top"><span className="preview-title">Your learning overview</span><span className="avatar">A</span></div>
-          <div className="preview-welcome"><div><strong>Welcome back, Learner!</strong><p>Your next step starts with one good practice session.</p></div><span style={{display:"grid",placeItems:"center"}}><Sparkles size={22}/></span></div>
-          <div className="mini-tiles"><div className="mini-tile"><b>12</b><span>Practice sets</span></div><div className="mini-tile"><b>08</b><span>Topics explored</span></div><div className="mini-tile"><b>74%</b><span>Sample accuracy</span></div></div>
-          <div className="preview-lower">
-            <div className="preview-panel"><h4>Weekly practice · sample view</h4><div className="bar-chart"><i style={{height:"35%"}}/><i style={{height:"58%"}}/><i style={{height:"45%"}}/><i style={{height:"82%"}}/><i style={{height:"65%"}}/><i style={{height:"92%"}}/><i style={{height:"72%"}}/></div></div>
-            <div className="preview-panel"><h4>Practice goal</h4><div className="progress-ring"><span>74%</span></div><p style={{textAlign:"center",fontSize:9,color:"#64748b",margin:0}}>Illustrative preview</p></div>
-          </div>
-          <p style={{fontSize:9,color:"#94a3b8",margin:"12px 2px 0"}}>Illustrative dashboard preview — sample values, not live student data.</p>
-        </div>
+  return <div id="mock-buddy-home" className={`${theme.theme} ${s.home} ${inter.className}`}>
+    <ScrollReveal/>
+    <header className={s.header}>
+      <div className={`${s.wrap} ${s.nav}`}>
+        <Brand/>
+        <nav className={s.navLinks} aria-label="Main navigation"><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#exams">Exams</a><a href="#faq">FAQs</a></nav>
+        <div className={s.navActions}><Link className={s.login} href="/login">Log in</Link><Link className={`${s.button} ${s.primary}`} href="/signup">Get started <ArrowRight size={16} aria-hidden="true"/></Link></div>
+        <details className={s.mobile}><summary aria-label="Navigation menu"><Menu size={21} aria-hidden="true"/></summary><nav className={s.mobilePanel} aria-label="Mobile navigation"><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#exams">Exams</a><a href="#faq">FAQs</a><Link href="/login">Log in</Link><Link className={`${s.button} ${s.primary}`} href="/signup">Get started free <ArrowRight size={16} aria-hidden="true"/></Link></nav></details>
       </div>
-      <div className="container search-wrap"><form className="search-box" action="/search"><span className="search-icon">⌕</span><input name="q" placeholder="Search exams, subjects, topics, mock tests or PYQs…" aria-label="Search Mock Buddy"/><button className="btn btn-primary" type="submit">Search</button></form><p className="search-hint">Popular searches: UGC NET Paper 1 · Commerce · Teaching Aptitude · Previous Year Papers</p></div>
+    </header>
+    <main>
+      <section className={s.hero}>
+        <div className={`${s.wrap} ${s.heroGrid}`}>
+          <div>
+            <span className={s.eyebrow}><Target size={17} aria-hidden="true"/> YOUR PERSONALISED EXAM PREPARATION PARTNER</span>
+            <h1>Don’t just take tests.<br/><span className={s.writtenText}>Learn from every one.</span></h1>
+            <p className={s.lead}>Create tests around your needs, discover what holds you back and turn mistakes into focused revision. Prepare for your next exam with a clear plan, not guesswork.</p>
+            <div className={s.actions}><Link className={`${s.button} ${s.primary}`} href="/signup">Start preparing for free <ArrowRight size={18} aria-hidden="true"/></Link><a className={`${s.button} ${s.secondary}`} href="#features">Try interactive demos <ArrowDown size={16} aria-hidden="true"/></a></div>
+            <p className={s.note}><CheckCircle2 size={17} aria-hidden="true"/> Build confidence for exam day, one focused test at a time.</p>
+            <p className={s.note} style={{marginTop:8}}>Explore the demos before you sign up.</p>
+          </div>
+          <GrowthVisual/>
+        </div>
       </section>
-      <section className="section section-white"><div className="container"><div className="section-head"><span className="kicker">Explore examinations</span><h2>Choose your preparation path</h2><p>Start with an examination and discover its subjects, practice sets and previous-year questions.</p></div><div className="card-grid">{exams.map(e=><Link className="exam-card" href={e.href} key={e.name}><div className="exam-icon">{e.icon}</div><h3>{e.name}</h3><p>{e.desc}</p><span className="card-arrow">Explore examination →</span></Link>)}</div></div></section>
-      <section className="section"><div className="container"><div className="section-head"><span className="kicker">Popular practice</span><h2>Build confidence, one test at a time</h2><p>Explore sample practice categories. Actual test availability and schedules will be managed through the platform.</p></div><div className="test-grid">{tests.map(t=><article className="test-card" key={t.name}><div className="test-top"><span className="tag">{t.exam}</span><span className="tag tag-green">Practice</span></div><p style={{fontWeight:700,color:"#2563eb",marginBottom:5}}>{t.type}</p><h3>{t.name}</h3><p>{t.detail}</p><div className="test-meta"><span><BookOpen size={13}/> {t.questions}</span><span><Clock3 size={13}/> {t.duration}</span></div><div className="test-bottom"><span>Preview listing</span><Link href="/mock-tests">View tests <ArrowRight size={13}/></Link></div></article>)}</div></div></section>
-      <section className="section section-white"><div className="container"><div className="section-head"><span className="kicker">Why Mock Buddy</span><h2>Everything organised around your goals</h2><p>Spend less time finding resources and more time practising with intent.</p></div><div className="feature-grid">{features.map(f=><article className="feature-card" key={String(f[1])}><div className="exam-icon">{f[0]}</div><h3>{f[1]}</h3><p>{f[2]}</p></article>)}</div></div></section>
-      <section className="section"><div className="container"><div className="cta-band"><div><h2>Make your next practice session count.</h2><p>Explore examinations and find the right place to begin.</p></div><Link className="btn" style={{background:"white",color:"#1d4ed8"}} href="/exams">Explore examinations →</Link></div></div></section>
+      <div className={s.strip}><div className={`${s.wrap} ${s.stripGrid}`}>
+        <div className={s.stripItem} data-mb-reveal><SlidersHorizontal size={25} aria-hidden="true"/><div>Practice on your terms<small>Choose your focus and pace</small></div></div>
+        <div className={s.stripItem} data-mb-reveal><RotateCcw size={25} aria-hidden="true"/><div>Make mistakes useful<small>Keep your revision organised</small></div></div>
+        <div className={s.stripItem} data-mb-reveal><ChartNoAxesColumnIncreasing size={25} aria-hidden="true"/><div>Know what to practise next<small>Use performance insights</small></div></div>
+      </div></div>
+      <section id="how-it-works" className={s.section}><div className={s.wrap}>
+        <div className={s.sectionHead} data-mb-reveal><span className={s.eyebrow}>THE MOCK BUDDY APPROACH</span><h2>Practice is only the beginning.</h2><p>Every answer teaches you something. Every review gives you a clearer direction. Follow the walkthrough or explore each step yourself.</p></div>
+        <PreparationJourney/>
+      </div></section>
+      <section id="features" className={`${s.section} ${s.soft}`}><div className={s.wrap}>
+        <div className={s.sectionHead} data-mb-reveal><span className={s.eyebrow}>YOUR PREPARATION TOOLKIT</span><h2>See how Mock Buddy works.</h2><p>Try the interactive examples below and see how each tool fits into your preparation.</p></div>
+        <FeatureShowcase/>
+      </div></section>
+      <section className={s.deviceSection} aria-labelledby="device-heading"><div className={`${s.wrap} ${s.split}`}>
+        <div className={s.splitCopy} data-mb-reveal><span className={s.eyebrow}>PREPARATION WITHOUT BOUNDARIES</span><h2 id="device-heading">Make room for preparation, wherever you are.</h2><p>Fit focused practice and revision into your routine with a responsive web experience.</p></div>
+        <div data-mb-reveal><DeviceVisual/></div>
+      </div></section>
+      <section id="exams" className={s.section}><div className={`${s.wrap} ${s.split}`}>
+        <div className={s.splitCopy} data-mb-reveal><span className={s.eyebrow}>FIND YOUR EXAM</span><h2>Different exams. One smarter way to prepare.</h2><p>Mock Buddy is being built for competitive exam aspirants. We are beginning with UGC NET and plan to add more examinations as our content grows.</p><Link className={`${s.button} ${s.primary}`} href="/signup">Start UGC NET preparation <ArrowRight size={17} aria-hidden="true"/></Link></div>
+        <article className={s.examCard} data-mb-reveal><div className={s.examHeader}><div className={s.featureIcon}><GraduationCap size={25} aria-hidden="true"/></div><div><h3>UGC NET</h3><p>Our initial examination offering</p></div></div><ul className={s.examList}><li><BookOpen size={18} aria-hidden="true"/> Paper 1 — General Paper</li><li><BookOpen size={18} aria-hidden="true"/> Paper 2 — Commerce</li><li><BookOpen size={18} aria-hidden="true"/> Paper 2 — Management</li></ul><p className={s.examFoot}>Practice availability depends on the published question bank and tests. More examinations and subjects are planned.</p></article>
+      </div></section>
+      <section id="faq" className={`${s.section} ${s.soft}`}><div className={s.wrap}>
+        <div className={s.sectionHead} data-mb-reveal><span className={s.eyebrow}>FREQUENTLY ASKED QUESTIONS</span><h2>Before you get started</h2></div>
+        <div className={s.faq}>{faqs.map(({question,answer},i)=><details key={question} data-mb-reveal data-mb-delay={i%3}><summary>{question}<Plus size={20} aria-hidden="true"/></summary><p>{answer}</p></details>)}</div>
+      </div></section>
+      <section className={s.section}><div className={s.wrap}><div className={s.launch} data-mb-reveal><div><h2>Give your ambition a plan.</h2><p>Start with one test today. Understand your performance, revisit your mistakes, and make the next session count.</p></div><Link className={`${s.button} ${s.secondary}`} href="/signup">Create your free account <ArrowRight size={17} aria-hidden="true"/></Link></div></div></section>
     </main>
-    <footer className="site-footer"><div className="container"><div className="footer-grid">
-      <div className="footer-brand"><Link className="brand" href="/" style={{color:"white"}}><span className="brand-mark">M</span>Mock Buddy</Link><p>Practice with purpose. Discover mock tests and previous-year questions for your competitive examination journey.</p></div>
-      <div className="footer-col"><h4>Explore</h4><Link href="/exams">All examinations</Link><Link href="/mock-tests">Mock tests</Link><Link href="/pyq">Previous-year questions</Link><Link href="/about">About Mock Buddy</Link></div>
-      <div className="footer-col"><h4>Examinations</h4>{exams.map(e=><Link href={e.href} key={e.name}>{e.name}</Link>)}</div>
-      <div className="footer-col"><h4>Information</h4><Link href="/privacy">Privacy policy</Link><Link href="/terms">Terms & conditions</Link>undefined<Link href="/contact">Contact</Link></div>
-    </div><div className="footer-bottom"><span>© {new Date().getFullYear()} Mock Buddy. All rights reserved.</span><span>Practice. Improve. Achieve.</span></div></div></footer>
-  </>;
+    <footer className={s.footer}><div className={s.wrap}>
+      <div className={s.footerGrid}><div className={s.footerIntro}><Brand/><p>Personalised competitive exam preparation. Practise with purpose, learn from mistakes and make informed decisions about what to study next.</p></div><div><h3>Explore</h3><div className={s.footerLinks}><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#exams">Examinations</a><Link href="/about">About us</Link></div></div><div><h3>Support</h3><div className={s.footerLinks}><Link href="/contact">Contact</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Terms and conditions</Link></div></div></div>
+      <div className={s.footerBottom}><span>© {new Date().getFullYear()} Mock Buddy. All rights reserved.</span><span>Practice. Improve. Achieve.</span></div>
+    </div></footer>
+  </div>;
 }
