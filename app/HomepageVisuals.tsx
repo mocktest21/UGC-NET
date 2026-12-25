@@ -21,6 +21,25 @@ export function DeviceVisual() {
   return <figure className={v.deviceFigure} role="img" aria-label="Illustrative Mock Buddy previews on laptop, tablet and phone">
     <div className={v.deviceStage} aria-hidden="true">
       <div className={v.orbit}/>
+      <svg className={v.growthBackdrop} viewBox="0 0 600 500" preserveAspectRatio="xMidYMid meet" focusable="false">
+        <g className={v.growthGrid}><path d="M12 105H588 M12 185H588 M12 265H588 M12 345H588 M12 425H588"/></g>
+        <g className={v.growthColumns}>
+          <rect className={v.growthColumn} x="30" y="374" width="57" height="95" rx="8"/>
+          <rect className={v.growthColumn} x="122" y="325" width="57" height="144" rx="8"/>
+          <rect className={v.growthColumn} x="214" y="276" width="57" height="193" rx="8"/>
+          <rect className={v.growthColumn} x="306" y="218" width="57" height="251" rx="8"/>
+          <rect className={v.growthColumn} x="398" y="151" width="57" height="318" rx="8"/>
+          <rect className={v.growthColumn} x="490" y="85" width="57" height="384" rx="8"/>
+        </g>
+        <path className={v.growthTrace} pathLength="1" d="M18 396 C74 344 110 362 152 288 S221 258 261 179 S328 143 371 111 S445 110 478 71 L557 21"/>
+        <circle className={v.growthDot} cx="261" cy="179" r="5"/>
+        <circle className={v.growthDot} cx="371" cy="111" r="5"/>
+        <path className={v.growthArrow} d="M535 23 L557 21 L551 42"/>
+        <g className={v.growthFinish} transform="translate(574 51)">
+          <circle className={v.growthMilestone} r="15"/>
+          <path className={v.growthTick} d="M-6 0 L-2 4 L6 -5"/>
+        </g>
+      </svg>
       <div className={v.laptop}><MiniScreen kind="desktop"/><div className={v.laptopBase}/></div>
       <div className={v.tabletFrame}><MiniScreen kind="tablet"/></div>
       <div className={v.phoneFrame}><MiniScreen kind="phone"/></div>
