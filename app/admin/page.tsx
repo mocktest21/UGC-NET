@@ -125,7 +125,9 @@ export default function AdminDashboardPage(){
         <header className="aw-topbar"><div><span className="aw-breadcrumb">Mock Buddy / Admin</span><h1>Admin overview</h1></div><div className="aw-user"><span>{adminName.slice(0,1).toUpperCase()}</span><div><b>{adminName}</b><small>Administrator</small></div></div></header>
         <div className="aw-content">
           <section className="aw-welcome"><div><span>CONTROL CENTRE</span><h2>Welcome back, {adminName}.</h2><p>Manage your question content, imports and examination operations from one place.</p></div><a href="/admin/questions" className="aw-cta">＋ Add question</a></section>
-          <section className="aw-exam-schedule">
+          <details className="aw-schedule-disclosure">
+            <summary><span><b>Exam schedule settings</b><small>Manage Paper 2 subject dates and Excel uploads</small></span><i>＋</i></summary>
+            <section className="aw-exam-schedule">
             <div><span>EXAM OPERATIONS</span><h2>Paper 2 subject-wise exam dates</h2><p>Countdown is based only on the student's selected Paper 2 subject. Paper 1 has no role in the countdown. Manage dates manually or upload Excel.</p></div>
             <div className="aw-exam-schedule-form">
               <label>Exam cycle<input value={examCycle} onChange={e=>setExamCycle(e.target.value)} placeholder="December 2026"/></label>
@@ -138,6 +140,7 @@ export default function AdminDashboardPage(){
             {scheduleMessage&&<p className="aw-exam-schedule-message" role="status">{scheduleMessage}</p>}{scheduleImportSummary&&<p className="aw-exam-schedule-message" role="status">{scheduleImportSummary}</p>}
             {examSchedules.length>0&&<div className="aw-exam-schedule-list"><b>Saved Paper 2 dates</b>{examSchedules.map(row=><button type="button" key={row.exam_cycle+"-"+row.subject_id} onClick={()=>{setExamCycle(row.exam_cycle);setExamDate(row.exam_date);setScheduleSubjectId(row.subject_id);setScheduleMessage("");}}><span>{row.exam_cycle} · {row.subject_name}</span><strong>{new Date(row.exam_date+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}</strong></button>)}</div>}
           </section>
+          </details>
           {error&&<div className="aw-warning">Some dashboard counts could not be loaded: {error}</div>}
           <div className="aw-section-heading"><div><h2>Platform snapshot</h2><p>Live counts from your Mock Buddy database.</p></div><span>Updated just now</span></div>
           <section className="aw-stats">
