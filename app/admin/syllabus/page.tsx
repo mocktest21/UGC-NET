@@ -72,6 +72,8 @@ export default function AdminSyllabusPage(){
  }
  async function save(e:FormEvent<HTMLFormElement>){
   e.preventDefault();setError("");setMessage("");
+  const client=supabase;
+  if(!client){setError("Supabase is not ready. Please refresh and try again.");return;}
   if(!form.name.trim()){setError("Name is required.");return;}
   if(!canAdd()){setError("Select the parent level first.");return;}
   const payload:any={...parentData(),name:form.name.trim(),description:form.description.trim()||null,display_order:Number(form.display_order)||0};
@@ -79,15 +81,17 @@ export default function AdminSyllabusPage(){
   if(level==="units")payload.unit_number=Number(form.unit_number)||null;
   if(level==="papers")payload.is_compulsory=form.is_compulsory;
   setBusy(true);
-  const result=editing?await supabase.from(level as any).update(payload).eq("id",editing):await supabase.from(level as any).insert(payload);
+  const result=editing?await client.from(level as any).update(payload).eq("id",editing):await client.from(level as any).insert(payload);
   setBusy(false);if(result.error){setError(result.error.message);return;}
   setMessage(editing?"Record updated successfully.":"Record added successfully.");setShowForm(false);setEditing(null);
   try{await load();}catch(err:any){setError(err?.message||"Saved, but refresh failed.");}
  }
  async function toggle(r:Row){
+  const client=supabase;
+  if(!client){setError("Supabase is not ready. Please refresh and try again.");return;}
   if(r.is_active&&!window.confirm('Deactivate "'+r.name+'"? Existing question links and student history will be retained.'))return;
   setBusy(true);setError("");setMessage("");
-  const {error:e}=await supabase.from(level as any).update({is_active:!r.is_active}).eq("id",r.id);
+  const {error:e}=await client.from(level as any).update({is_active:!r.is_active}).eq("id",r.id);
   setBusy(false);if(e){setError(e.message);return;}
   setMessage(r.name+(r.is_active?" deactivated.":" activated."));
   try{await load();}catch(err:any){setError(err?.message||"Refresh failed.");}
@@ -132,6 +136,8 @@ export default function AdminSyllabusPage(){
   e.target.value="";
  }
  async function importSyllabus(){
+  const client=supabase;
+  if(!client){setError("Supabase is not ready. Please refresh and try again.");return;}
   if(!importRows.length||importRows.some(r=>r.error)||importing)return;
   if(!window.confirm("Import "+importRows.length+" syllabus row(s)? Existing matching records will be reused; only missing hierarchy records will be added. No existing syllabus record or student progress will be deleted."))return;
   setImporting(true);setError("");setImportSummary("");
@@ -142,7 +148,7 @@ export default function AdminSyllabusPage(){
   } as Record<Level,Row[]>;
   async function findOrCreate(table:Level,match:(x:Row)=>boolean,payload:Record<string,unknown>):Promise<Row>{
    const found=cache[table].find(match);if(found){reused[table]++;return found;}
-   const {data,error:e}=await supabase.from(table).insert(payload).select("*").single();
+   const {data,error:e}=await client.from(table).insert(payload).select("*").single();
    if(e)throw e;
    const created=data as Row;cache[table].push(created);added[table]++;return created;
   }
@@ -170,7 +176,7 @@ export default function AdminSyllabusPage(){
  if(checking)return <MockMasterLoading variant="admin" title="Loading syllabus manager"/>;
  if(!admin)return <main className="sy-state"><section><h1>Administrator access required</h1><p>This module is restricted to authorised administrators.</p><button onClick={()=>router.replace("/admin/login")}>Go to admin login</button></section></main>;
  return <main className="sy-shell">
-  <AdminNavigation onSignOut={async()=>{await supabase.auth.signOut();router.replace("/admin/login");}} />
+  <AdminNavigation onSignOut={async()=>{if(!supabase)return;await supabase.auth.signOut();router.replace("/admin/login");}} />
   <header className="sy-header"><div><span>CONTENT MANAGEMENT</span><h1>Syllabus Manager</h1><p>Manage the exam hierarchy used by Question Bank and student practice.</p></div><div className="sy-header-actions"><button className="sy-secondary" onClick={()=>{setShowImport(v=>!v);setShowForm(false);}}>⇧ Excel Import</button><button className="sy-primary" onClick={openCreate}>＋ Add {LEVELS.find(x=>x.key===level)!.singular}</button></div></header>
   {showImport&&<section className="sy-import"><div className="sy-import-head"><div><span>EXCEL BULK UPLOAD</span><h2>Import complete syllabus hierarchy</h2><p>One row per topic. Parent records are matched within their selected parent; existing records are reused, missing records are created.</p></div><button onClick={()=>setShowImport(false)}>×</button></div><div className="sy-import-format"><b>Required columns</b><code>exam_code, exam_name, paper_code, paper_name, subject_name, unit_number, unit_name</code><b>Optional columns</b><code>subject_code, unit_code, topic_name, description, display_order</code><small>Example: UGC_NET → PAPER_2 → Commerce → Unit 1 → Business Environment and International Business → Topic name</small></div><div className="sy-import-actions"><button className="sy-secondary" onClick={downloadTemplate}>↓ Download Excel template</button><label className="sy-file">Choose Excel file<input type="file" accept=".xlsx,.xls" onChange={parseImportFile}/></label></div>{importFile&&<p className="sy-file-name">Selected: {importFile}</p>}{importRows.length>0&&<><div className="sy-preview-head"><b>Import preview</b><span>{importRows.length} rows · {importRows.filter(r=>r.error).length} errors</span></div><div className="sy-preview-wrap"><table className="sy-preview"><thead><tr><th>Row</th><th>Exam</th><th>Paper</th><th>Subject</th><th>Unit</th><th>Topic</th><th>Validation</th></tr></thead><tbody>{importRows.slice(0,100).map(r=><tr key={r.row}><td>{r.row}</td><td>{r.exam_name}</td><td>{r.paper_name}</td><td>{r.subject_name}</td><td>{r.unit_number}: {r.unit_name}</td><td>{r.topic_name||"—"}</td><td className={r.error?"bad":"good"}>{r.error||"Ready"}</td></tr>)}</tbody></table></div>{importRows.length>100&&<small>Showing first 100 rows in preview. All {importRows.length} rows will be processed.</small>}<button className="sy-primary" disabled={importing||importRows.some(r=>r.error)} onClick={()=>void importSyllabus()}>{importing?"Importing…":"Import "+importRows.length+" rows"}</button></>}{importSummary&&<div className="sy-message">{importSummary}</div>}</section>}
   <section className="sy-summary"><article><small>Total {LEVELS.find(x=>x.key===level)!.label}</small><b>{rows[level].length}</b></article><article><small>Active</small><b>{active}</b></article><article><small>Inactive</small><b>{rows[level].length-active}</b></article><article><small>Questions mapped</small><b>{level==="units"?counts.filter(x=>x.unit_id).length:level==="topics"?counts.filter(x=>x.topic_id).length:"—"}</b></article></section>
