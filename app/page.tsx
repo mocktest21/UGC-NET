@@ -44,7 +44,7 @@ export default function Home() {
         <div className={`${s.wrap} ${s.heroGrid}`}>
           <div>
             <span className={s.eyebrow}><Target size={17} aria-hidden="true"/> YOUR PERSONALISED EXAM PREPARATION PARTNER</span>
-            <h1>Don’t just take tests.<br/><span>Learn from every one.</span></h1>
+            <h1>Don’t just take tests.<br/><span className={s.writtenText}>Learn from every one.</span></h1>
             <p className={s.lead}>Create tests around your needs, discover what holds you back and turn mistakes into focused revision. Prepare for your next exam with a clear plan, not guesswork.</p>
             <div className={s.actions}><Link className={`${s.button} ${s.primary}`} href="/signup">Start preparing for free <ArrowRight size={18} aria-hidden="true"/></Link><a className={`${s.button} ${s.secondary}`} href="#features">Try interactive demos <ArrowDown size={16} aria-hidden="true"/></a></div>
             <p className={s.note}><CheckCircle2 size={17} aria-hidden="true"/> Build confidence for exam day, one focused test at a time.</p>
@@ -59,8 +59,8 @@ export default function Home() {
         <div className={s.stripItem} data-mb-reveal><ChartNoAxesColumnIncreasing size={25} aria-hidden="true"/><div>Know what to practise next<small>Use performance insights</small></div></div>
       </div></div>
       <section id="how-it-works" className={s.section}><div className={s.wrap}>
-        <div className={s.sectionHead} data-mb-reveal><span className={s.eyebrow}>THE MOCK BUDDY APPROACH</span><h2>Practice is only the beginning.</h2><p>Follow one example from custom practice to focused revision. Watch the walkthrough or choose any step to explore.</p></div>
-        <div data-mb-reveal><PreparationJourney/></div>
+        <div className={s.sectionHead} data-mb-reveal><span className={s.eyebrow}>THE MOCK BUDDY APPROACH</span><h2>Practice is only the beginning.</h2><p>Every answer teaches you something. Every review gives you a clearer direction. Follow the walkthrough or explore each step yourself.</p></div>
+        <PreparationJourney/>
       </div></section>
       <section id="features" className={`${s.section} ${s.soft}`}><div className={s.wrap}>
         <div className={s.sectionHead} data-mb-reveal><span className={s.eyebrow}>YOUR PREPARATION TOOLKIT</span><h2>See how Mock Buddy works.</h2><p>Try the interactive examples below and see how each tool fits into your preparation.</p></div>
@@ -76,9 +76,9 @@ export default function Home() {
       </div></section>
       <section id="faq" className={`${s.section} ${s.soft}`}><div className={s.wrap}>
         <div className={s.sectionHead} data-mb-reveal><span className={s.eyebrow}>FREQUENTLY ASKED QUESTIONS</span><h2>Before you get started</h2></div>
-        <div className={s.faq} data-mb-reveal>{faqs.map(({question,answer})=><details key={question}><summary>{question}<Plus size={20} aria-hidden="true"/></summary><p>{answer}</p></details>)}</div>
+        <div className={s.faq}>{faqs.map(({question,answer},i)=><details key={question} data-mb-reveal data-mb-delay={i%3}><summary>{question}<Plus size={20} aria-hidden="true"/></summary><p>{answer}</p></details>)}</div>
       </div></section>
-      <section className={s.section}><div className={s.wrap}><div className={s.launch} data-mb-reveal><div><h2>Make your next practice session count.</h2><p>Explore all currently available preparation tools for free during launch. Start with your exam and build your own routine.</p></div><Link className={`${s.button} ${s.secondary}`} href="/signup">Create your free account <ArrowRight size={17} aria-hidden="true"/></Link></div></div></section>
+      <section className={s.section}><div className={s.wrap}><div className={s.launch} data-mb-reveal><div><h2>Give your ambition a plan.</h2><p>Start with one test today. Understand your performance, revisit your mistakes, and make the next session count.</p></div><Link className={`${s.button} ${s.secondary}`} href="/signup">Create your free account <ArrowRight size={17} aria-hidden="true"/></Link></div></div></section>
     </main>
     <footer className={s.footer}><div className={s.wrap}>
       <div className={s.footerGrid}><div className={s.footerIntro}><Brand/><p>Personalised competitive exam preparation. Practise with purpose, learn from mistakes and make informed decisions about what to study next.</p></div><div><h3>Explore</h3><div className={s.footerLinks}><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#exams">Examinations</a><Link href="/about">About us</Link></div></div><div><h3>Support</h3><div className={s.footerLinks}><Link href="/contact">Contact</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Terms and conditions</Link></div></div></div>
