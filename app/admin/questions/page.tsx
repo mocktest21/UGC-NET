@@ -11,7 +11,7 @@ import AdminNavigation from "../AdminNavigation";
 
 type Taxonomy = { id: string; code?: string | null; name: string; paper_id?: string; subject_id?: string; unit_id?: string; unit_number?: number | null };
 type QuestionRow = { id: string; status: string; question_type: string; difficulty: string | null; created_at: string; paper_id:string; unit_id:string|null; subject_id:string; question_text:string; paper_name:string; unit_name:string };
-type ImportRow = Record<string, unknown>;
+type ImportRow = Record<string, unknown> & { question?: unknown; correct_answer?: unknown; answer_key_json?: unknown; group_id?: unknown; group_order?: unknown; batch_id?: unknown; question_key?: unknown; exam_id?: unknown; paper_id?: unknown; subject_id?: unknown; unit_id?: unknown };
 type ImportedAsset = { path: string; where: string; role: string; option_id?: string | null; width?: number; height?: number; content_type?: string; data: Uint8Array };
 
 const QUESTION_TYPES = [
