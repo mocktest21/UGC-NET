@@ -26,7 +26,7 @@ const REQUIRED_MAP_COLUMNS = ["batch_id", "question_key", "question_number", "ro
 
 export default function AdminImageLibraryPage() {
   const router = useRouter();
-  const [supabase] = useState(() => createSupabaseBrowserClient());
+  const [supabase] = useState(() => typeof window === "undefined" ? null : createSupabaseBrowserClient());
   const [checking, setChecking] = useState(true);
   const [admin, setAdmin] = useState(false);
   const [workbookName, setWorkbookName] = useState("");
@@ -38,6 +38,7 @@ export default function AdminImageLibraryPage() {
 
   useEffect(() => {
     let alive = true;
+    if (!supabase) return () => { alive = false; };
     void (async () => {
       const { data, error } = await supabase.auth.getUser();
       if (!alive) return;
@@ -102,7 +103,7 @@ export default function AdminImageLibraryPage() {
   const extraFiles = useMemo(() => files.filter(file => !mapRows.some(row => row.filename === normalizeDownloadedName(file.name))), [files, mapRows]);
 
   async function uploadMappedImages() {
-    if (!admin || !batchId || !mapRows.length || busy) return;
+    if (!supabase || !admin || !batchId || !mapRows.length || busy) return;
     if (missingFiles.length) {
       setMessage("Upload se pehle missing images select karein. Missing: " + missingFiles.slice(0, 8).map(row => row.filename).join(", "));
       return;
@@ -154,7 +155,7 @@ export default function AdminImageLibraryPage() {
   if (!admin) return <main className="il-shell"><div className="il-card"><h1>Administrator access required</h1><p>This area is restricted to authorised MockMaster administrators.</p><button onClick={() => router.replace("/admin/login")}>Go to admin login</button></div></main>;
 
   return <main className="il-shell">
-    <AdminNavigation onSignOut={async () => { await supabase.auth.signOut(); router.replace("/admin/login"); }} />
+    <AdminNavigation onSignOut={async () => { if (supabase) await supabase.auth.signOut(); router.replace("/admin/login"); }} />
     <div className="il-content">
       <header className="il-header"><div><span>CONTENT MANAGEMENT</span><h1>Image Library</h1><p>Upload extracted images once and preserve their question-level mapping for later Excel imports.</p></div></header>
       <section className="il-card">
