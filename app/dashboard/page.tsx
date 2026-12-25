@@ -17,7 +17,6 @@ type Analytics={overall:Overall;papers:{paper_code:string;paper_name:string;subj
 type Coverage={papers:{paper_code:string;paper_name:string;subject_name:string;total_questions:number;attempted_questions:number}[]};
 type Profile={subject:string|null;goal:string|null;cycle:string|null};
 type Notice={id:number;title:string;source_url:string};
-type ActiveAttempt={id:string;test_id:string;expires_at:string;title:string};
 type Goals={questions:number;mocks:number};
 const nav=[{href:"/dashboard",label:"Study desk",Icon:House},{href:"/practice",label:"Practice",Icon:BookOpen},{href:"/analytics",label:"Performance",Icon:Activity},{href:"/personal-notebook",label:"Notebook",Icon:NotebookPen},{href:"/live-test",label:"Live tests",Icon:Radio}];
 const fmt=(n:number|null|undefined)=>n==null||!Number.isFinite(Number(n))?"—":Number(n).toLocaleString("en-IN",{maximumFractionDigits:1});
@@ -39,7 +38,6 @@ export default function StudyDesk(){
  const [analytics,setAnalytics]=useState<Analytics|null>(null);
  const [coverage,setCoverage]=useState<Coverage|null>(null);
  const [goals,setGoals]=useState<Goals|null>(null);
- const [active,setActive]=useState<ActiveAttempt|null>(null);
  const [examDate,setExamDate]=useState<string|null>(null);
  const [scheduleError,setScheduleError]=useState(false);
  const [notices,setNotices]=useState<Notice[]|null>(null);
@@ -75,12 +73,11 @@ export default function StudyDesk(){
    if(authError||!user){router.replace("/login");return;}
    if(user.user_metadata?.onboarding_completed!==true){router.replace("/onboarding");return;}
    setName(String(user.user_metadata?.full_name||user.user_metadata?.name||user.email?.split("@")[0]||"Student").trim()||"Student");
-   const [pref,stats,bank,targets,resume,news]=await Promise.all([
+   const [pref,stats,bank,targets,news]=await Promise.all([
     db.from("student_exam_preferences").select("selected_subject_id,qualification_goal,target_exam_cycle,subjects(name)").eq("student_id",user.id).limit(1).maybeSingle(),
     db.rpc("student_get_analytics_v2",{p_from:null,p_to:null}),
     db.rpc("student_get_syllabus_tracker"),
     db.from("student_daily_targets").select("daily_mock_target,daily_question_target").eq("student_id",user.id).maybeSingle(),
-    db.from("test_attempts").select("id,test_id,expires_at,tests!inner(title,mode)").eq("student_id",user.id).eq("status","in_progress").eq("tests.mode","practice").gt("expires_at",new Date().toISOString()).order("started_at",{ascending:false}).limit(1).maybeSingle(),
     db.from("nta_ugcnet_notices").select("id,title,source_url").eq("is_active",true).order("source_order",{ascending:true}).limit(6)
    ]);
    const p=pref.data as any;
@@ -91,10 +88,8 @@ export default function StudyDesk(){
    setCoverage(!bank.error&&Array.isArray(b?.papers)?b:null);
    const g=targets.error?null:{questions:Number(targets.data?.daily_question_target??50),mocks:Number(targets.data?.daily_mock_target??1)};
    setGoals(g);if(g)setDraft(g.questions);
-   const pending=resume.data as any;
-   setActive(!resume.error&&pending?.expires_at?{id:pending.id,test_id:pending.test_id,expires_at:pending.expires_at,title:(Array.isArray(pending.tests)?pending.tests[0]?.title:pending.tests?.title)||"Practice test"}:null);
    setNotices(news.error?null:(news.data||[]) as Notice[]);
-   if(pref.error||stats.error||bank.error||targets.error||resume.error||news.error)setError("Some information is unavailable. You can still practise or refresh your desk.");
+   if(pref.error||stats.error||bank.error||targets.error||news.error)setError("Some information is unavailable. You can still practise or refresh your desk.");
    setExamDate(null);setScheduleError(Boolean(pref.error));
    if(!pref.error&&p?.selected_subject_id&&p?.target_exam_cycle){
     const schedule=await db.from("subject_exam_schedules").select("exam_date").eq("exam_cycle",p.target_exam_cycle).eq("subject_id",p.selected_subject_id).maybeSingle();
@@ -134,7 +129,6 @@ export default function StudyDesk(){
  const hasHistory=Boolean(overall&&Number(overall.completed_tests)>0);
  const weak=(analytics?.units||[]).filter(u=>Number(u.attempted)>=5&&Number(u.incorrect)>0&&u.accuracy!=null&&Number.isFinite(Number(u.accuracy))&&Number(u.accuracy)<80).sort((a,b)=>Number(a.accuracy)-Number(b.accuracy)||Number(b.attempted)-Number(a.attempted))[0];
  const focusPaper=weak?analytics?.papers?.find(p=>p.paper_name===weak.paper_name)?.paper_code:undefined;
- const resumable=active&&Date.parse(active.expires_at)>Date.now()?active:null;
  const dayCount=examDate&&today&&/^\d{4}-\d{2}-\d{2}$/.test(examDate)?dayNum(examDate)-dayNum(today):null;
  const days=today?Array.from({length:7},(_,i)=>fromDay(dayNum(today)-6+i)):[];
  const daily=new Map((analytics?.consistency||[]).map(row=>[row.activity_date,Number(row.questions)||0]));
@@ -150,8 +144,8 @@ export default function StudyDesk(){
    {error&&<div className={s.error} role="alert">{error}<button className={s.secondary} type="button" disabled={refreshing||editing||saving||starting} onClick={()=>void load()}>Retry</button></div>}
    <div className={s.grid}>
     <section className={s.hero} aria-labelledby="next-heading"><div><span className={s.eyebrow}><Target size={17} aria-hidden="true"/> YOUR NEXT STEP</span>
-    {resumable?<><h2 id="next-heading">Continue your practice.</h2><p>{resumable.title} is still active. Your saved answers can be reopened while the attempt is valid.</p></>:weak&&focusPaper?<><h2 id="next-heading">Strengthen {weak.name}.</h2><p>You have {fmt(weak.accuracy)}% accuracy over {fmt(weak.attempted)} graded answers in this unit. A focused set can help you revisit it.</p></>:<><h2 id="next-heading">{analytics&&!hasHistory?"Take your first practice test.":"Practise with a purpose."}</h2><p>{analytics&&!hasHistory?"Choose a subject and topic, then answer a short set to start building your performance history.":"Choose a topic to practise today, at a pace that fits your schedule."}</p></>}</div>
-    <div className={s.heroActions}>{resumable?<Link href={"/practice/session?"+new URLSearchParams({test:resumable.test_id,attempt:resumable.id}).toString()} className={s.primary}>Resume test <ArrowRight size={17}/></Link>:weak&&focusPaper?<button type="button" className={s.primary} onClick={()=>void startFocus(weak,focusPaper)} disabled={starting||refreshing}>{starting?"Preparing test…":"Start focused practice"}<ArrowRight size={17}/></button>:<Link href="/practice/build-test" className={s.primary}>Build my test <ArrowRight size={17}/></Link>}{!resumable&&weak&&focusPaper?<span className={s.heroLink}>Up to 50 questions · 50 min</span>:<Link className={s.heroLink} href="/practice">All practice options <ChevronRight size={15}/></Link>}</div>{actionError&&<p className={s.heroError} role="alert">{actionError} <Link className={s.heroLink} href="/practice/build-test">Open test builder</Link></p>}
+    {weak&&focusPaper?<><h2 id="next-heading">Strengthen {weak.name}.</h2><p>You have {fmt(weak.accuracy)}% accuracy over {fmt(weak.attempted)} graded answers in this unit. A focused set can help you revisit it.</p></>:<><h2 id="next-heading">{analytics&&!hasHistory?"Take your first practice test.":"Practise with a purpose."}</h2><p>{analytics&&!hasHistory?"Choose a subject and topic, then answer a short set to start building your performance history.":"Choose a topic to practise today, at a pace that fits your schedule."}</p></>}</div>
+    <div className={s.heroActions}>{weak&&focusPaper?<button type="button" className={s.primary} onClick={()=>void startFocus(weak,focusPaper)} disabled={starting||refreshing}>{starting?"Preparing test…":"Start focused practice"}<ArrowRight size={17}/></button>:<Link href="/practice/build-test" className={s.primary}>Build my test <ArrowRight size={17}/></Link>}{weak&&focusPaper?<span className={s.heroLink}>Up to 50 questions · 50 min</span>:<Link className={s.heroLink} href="/practice">All practice options <ChevronRight size={15}/></Link>}</div>{actionError&&<p className={s.heroError} role="alert">{actionError} <Link className={s.heroLink} href="/practice/build-test">Open test builder</Link></p>}
     </section>
     <section className={`${s.panel} ${s.routine}`} aria-labelledby="routine-heading"><div className={s.panelHead}><h2 id="routine-heading">Today's practice</h2><button type="button" className={s.secondary} aria-expanded={editing} disabled={!goals||refreshing||saving} onClick={()=>{if(goals)setDraft(goals.questions);setGoalError("");setEditing(v=>!v);}}>{editing?"Close":"Edit goal"}</button></div>
      <div className={s.progressSummary}><strong>{fmt(questionsToday)}</strong><span>{goals&&goals.questions>0?"of "+fmt(goals.questions)+" questions":"questions in completed tests"}</span></div>
