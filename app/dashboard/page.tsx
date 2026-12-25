@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Inter } from "next/font/google";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Activity, ArrowRight, BookOpen, CalendarDays, Check, ChevronDown, ChevronRight, ClipboardCheck, Clock3, ExternalLink, GraduationCap, House, LifeBuoy, LogOut, NotebookPen, Radio, RefreshCw, SlidersHorizontal, Target, UserRound } from "lucide-react";
+import { Activity, ArrowRight, BookOpen, Bookmark, CalendarDays, ChevronDown, ChevronRight, ClipboardCheck, Clock3, ExternalLink, GraduationCap, House, LifeBuoy, LogOut, NotebookPen, Radio, RefreshCw, SlidersHorizontal, Target, UserRound } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import theme from "@/app/styles/design-system.module.css";
 import s from "./study-desk.module.css";
@@ -12,12 +12,13 @@ import s from "./study-desk.module.css";
 const inter=Inter({subsets:["latin"],display:"swap"});
 type Overall={completed_tests:number;unique_questions_attempted:number;answered_responses:number;accuracy:number|null};
 type Unit={id:string;name:string;paper_name:string;attempted:number;incorrect:number;accuracy:number|null};
-type Attempt={id:string;title:string;started_at:string;submitted_at:string|null;score:number|null;max_score:number|null};
+type Attempt={id:string;title:string;started_at:string;submitted_at:string|null;score:number|null;max_score:number|null;correct_count?:number|null;incorrect_count?:number|null};
 type Analytics={overall:Overall;papers:{paper_code:string;paper_name:string;subject_name:string}[];units:Unit[];consistency:{activity_date:string;questions:number}[];attempts:Attempt[]};
 type Coverage={papers:{paper_code:string;paper_name:string;subject_name:string;total_questions:number;attempted_questions:number}[]};
 type Profile={subject:string|null;goal:string|null;cycle:string|null};
 type Notice={id:number;title:string;source_url:string};
 type Goals={questions:number;mocks:number};
+type Revision={incorrect:number;bookmarks:number;unresolved:number};
 const nav=[{href:"/dashboard",label:"Study desk",Icon:House},{href:"/practice",label:"Practice",Icon:BookOpen},{href:"/analytics",label:"Performance",Icon:Activity},{href:"/personal-notebook",label:"Notebook",Icon:NotebookPen},{href:"/live-test",label:"Live tests",Icon:Radio}];
 const fmt=(n:number|null|undefined)=>n==null||!Number.isFinite(Number(n))?"—":Number(n).toLocaleString("en-IN",{maximumFractionDigits:1});
 const dateFormat=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"});
@@ -38,6 +39,9 @@ export default function StudyDesk(){
  const [analytics,setAnalytics]=useState<Analytics|null>(null);
  const [coverage,setCoverage]=useState<Coverage|null>(null);
  const [goals,setGoals]=useState<Goals|null>(null);
+ const [revision,setRevision]=useState<Revision|null>(null);
+ const [revisionLoading,setRevisionLoading]=useState(false);
+ const [revisionError,setRevisionError]=useState("");
  const [examDate,setExamDate]=useState<string|null>(null);
  const [scheduleError,setScheduleError]=useState(false);
  const [notices,setNotices]=useState<Notice[]|null>(null);
@@ -73,6 +77,12 @@ export default function StudyDesk(){
    if(authError||!user){router.replace("/login");return;}
    if(user.user_metadata?.onboarding_completed!==true){router.replace("/onboarding");return;}
    setName(String(user.user_metadata?.full_name||user.user_metadata?.name||user.email?.split("@")[0]||"Student").trim()||"Student");
+   setRevisionLoading(true);setRevisionError("");
+   void Promise.resolve(db.rpc("student_get_personal_notebook")).then(({data,error})=>{
+    const n=data as {incorrect?:{correctCount?:number}[];bookmarks?:unknown[]}|null;
+    if(error||!Array.isArray(n?.incorrect)||!Array.isArray(n?.bookmarks)){setRevision(null);return;}
+    setRevision({incorrect:n.incorrect.length,bookmarks:n.bookmarks.length,unresolved:n.incorrect.filter(q=>Number(q.correctCount??0)===0).length});
+   }).catch(()=>setRevision(null)).finally(()=>setRevisionLoading(false));
    const [pref,stats,bank,targets,news]=await Promise.all([
     db.from("student_exam_preferences").select("selected_subject_id,qualification_goal,target_exam_cycle,subjects(name)").eq("student_id",user.id).limit(1).maybeSingle(),
     db.rpc("student_get_analytics_v2",{p_from:null,p_to:null}),
@@ -118,6 +128,15 @@ export default function StudyDesk(){
    router.push("/practice/session?"+new URLSearchParams({test:data.test_id,attempt:data.attempt_id,minutes:String(Math.ceil(Number(data.duration_seconds||3000)/60))}).toString());
   }catch{setActionError("A focused set could not be started. Try again or build your own test.");actionBusy.current=false;setStarting(false);}
  }
+ async function startRevision(){
+  if(actionBusy.current||revisionLoading)return;actionBusy.current=true;setStarting(true);setRevisionError("");
+  try{
+   const db=createSupabaseBrowserClient();
+   const {data,error}=await db.rpc("student_start_smart_quiz");
+   if(error||!data?.test_id||!data?.attempt_id)throw new Error("No eligible questions");
+   router.push("/practice/session?"+new URLSearchParams({test:data.test_id,attempt:data.attempt_id,minutes:String(Math.ceil(Number(data.duration_seconds||60)/60))}).toString());
+  }catch{setRevisionError("A Smart Quiz could not be started. Review your notebook or try again.");actionBusy.current=false;setStarting(false);}
+ }
  async function signOut(){
   if(signingOut)return;setSigningOut(true);setAccountError("");
   try{const {error}=await createSupabaseBrowserClient().auth.signOut();if(error)throw error;window.location.assign("/login");}
@@ -137,6 +156,21 @@ export default function StudyDesk(){
  const weeklyMax=Math.max(1,...days.map(day=>daily.get(day)||0));
  const goalPercent=goals&&goals.questions>0&&questionsToday!==null?percent(questionsToday,goals.questions):null;
  const recent=(analytics?.attempts||[]).slice(0,3);
+ function weeklyAccuracy(offset:number){
+  if(!analytics||!today)return null;
+  const end=dayNum(today)-offset, start=end-6;
+  let correct=0,incorrect=0;
+  for(const attempt of analytics.attempts){
+   const date=attempt.submitted_at||attempt.started_at;
+   if(!date||attempt.correct_count==null||attempt.incorrect_count==null)continue;
+   const day=dayNum(istDate(date));
+   if(day>=start&&day<=end){correct+=Number(attempt.correct_count);incorrect+=Number(attempt.incorrect_count);}
+  }
+  const total=correct+incorrect;
+  return total>=20&&Number.isFinite(total)?Math.round(1000*correct/total)/10:null;
+ }
+ const thisWeek=weeklyAccuracy(0),lastWeek=weeklyAccuracy(7);
+ const change=thisWeek!==null&&lastWeek!==null?Math.round((thisWeek-lastWeek)*10)/10:null;
  const safeNotices=(notices||[]).filter(n=>/^https?:\/\//i.test(n.source_url));
  return <div className={`${theme.theme} ${inter.className} ${s.page}`}><div className={s.shell}>
   <aside className={s.sidebar}><Brand/><div><p className={s.navTitle}>YOUR WORKSPACE</p><nav className={s.nav} aria-label="Student navigation">{nav.map(({href,label,Icon})=><Link key={href} href={href} aria-current={href==="/dashboard"?"page":undefined}><Icon size={20} aria-hidden="true"/>{label}</Link>)}</nav></div><div className={s.sideBottom}><Link href="/profile"><UserRound size={18}/>My profile</Link><Link href="/contact"><LifeBuoy size={18}/>Help & support</Link></div></aside>
@@ -154,9 +188,13 @@ export default function StudyDesk(){
      {editing&&<form className={s.goalEdit} onSubmit={saveGoal}><label>Questions per day<input type="number" min={0} max={1000} step={1} required value={Number.isNaN(draft)?"":draft} onChange={e=>setDraft(e.target.valueAsNumber)}/></label><p className={s.note}>Use 0 to turn off the goal.</p>{goalError&&<p className={s.inlineError} role="alert">{goalError}</p>}<div className={s.goalButtons}><button type="submit" className={s.primary} disabled={saving}>{saving?"Saving…":"Save goal"}</button><button type="button" className={s.secondary} disabled={saving} onClick={()=>setEditing(false)}>Cancel</button></div></form>}
      {analytics&&<><div className={s.weekHeading}><strong>Last 7 days</strong><span>Unique questions</span></div><div className={s.weekBars} role="list" aria-label="Questions practised during the last seven days">{days.map(day=>{const n=daily.get(day)||0;return <div className={s.weekBar} role="listitem" key={day} data-today={day===today} aria-label={dateLabel(day)+": "+n+" questions"}><span className={s.barValue} aria-hidden="true">{fmt(n)}</span><div className={s.barWell} aria-hidden="true"><span style={{height:n>0?Math.max(5,n/weeklyMax*100)+"%":"3px"}} data-active={n>0}/></div><span className={s.barDay} aria-hidden="true">{day===today?"Today":new Intl.DateTimeFormat("en-IN",{weekday:"short",timeZone:"UTC"}).format(new Date(day+"T00:00:00Z"))}</span></div>})}</div><div className={s.weekSummary}><CalendarDays size={17} aria-hidden="true"/>{activeDays} of 7 days practised</div></>}
     </section>
-    <section className={`${s.panel} ${s.practicePanel}`} aria-labelledby="tools-heading"><div className={s.panelHead}><h2 id="tools-heading">Practice your way</h2></div><div className={s.tools}>{[{href:"/practice",label:"Practice centre",description:"Quick sets, Smart Quiz and published mocks",Icon:BookOpen,tone:"indigo"},{href:"/practice/build-test",label:"Build your own test",description:"Choose your paper, units and duration",Icon:SlidersHorizontal,tone:"teal"},{href:"/personal-notebook",label:"Revise previous questions",description:"Review mistakes and bookmarked questions",Icon:NotebookPen,tone:"violet"},{href:"/live-test",label:"Live tests",description:"Find published scheduled tests",Icon:Radio,tone:"amber"}].map(({href,label,description,Icon,tone})=><Link className={s.tool} key={href} href={href} data-tone={tone}><span className={s.toolIcon}><Icon size={21} aria-hidden="true"/></span><span className={s.toolText}><strong>{label}</strong><small>{description}</small></span><ChevronRight size={18} aria-hidden="true"/></Link>)}</div></section>
+    <section className={`${s.panel} ${s.practicePanel}`} aria-labelledby="tools-heading"><div className={s.panelHead}><h2 id="tools-heading">Practice your way</h2></div>
+     <div className={s.tools}>{[{href:"/practice",label:"Quick practice & mocks",description:"Short sets and published exam-style tests",Icon:BookOpen,tone:"indigo"},{href:"/practice/build-test",label:"Build your own test",description:"Choose your paper, units and duration",Icon:SlidersHorizontal,tone:"teal"},{href:"/personal-notebook",label:"Personal Notebook",description:"Review saved questions and solutions",Icon:NotebookPen,tone:"violet"},{href:"/live-test",label:"Live tests",description:"Find published scheduled tests",Icon:Radio,tone:"amber"}].map(({href,label,description,Icon,tone})=><Link className={s.tool} key={href} href={href} data-tone={tone}><span className={s.toolIcon}><Icon size={21} aria-hidden="true"/></span><span className={s.toolText}><strong>{label}</strong><small>{description}</small></span><ChevronRight size={18} aria-hidden="true"/></Link>)}</div>
+     <div className={s.revision}><div className={s.panelHead}><h3>Make mistakes useful</h3><Bookmark size={19} aria-hidden="true"/></div>{revisionLoading?<p className={s.note} role="status">Loading your revision material…</p>:revision?<><div className={s.revisionCounts}><div><strong>{fmt(revision.incorrect)}</strong><span>Previously incorrect</span></div><div><strong>{fmt(revision.bookmarks)}</strong><span>Bookmarked</span></div></div>{revision.unresolved>0||revision.bookmarks>0?<button className={s.primary} type="button" disabled={starting||refreshing} onClick={()=>void startRevision()}>{starting?"Preparing quiz…":"Start Smart Quiz"}<ArrowRight size={17}/></button>:<p className={s.note}>Attempt tests and save questions to build your revision material.</p>}</>:<p className={s.note}>Revision counts unavailable. <Link className={s.link} href="/personal-notebook">Open notebook</Link></p>}{revisionError&&<p className={s.inlineError} role="alert">{revisionError}</p>}</div>
+    </section>
     <section className={`${s.panel} ${s.progressPanel}`} aria-labelledby="progress-heading"><div className={s.panelHead}><h2 id="progress-heading">Your progress</h2><Link href="/analytics" className={s.link}>Details <ChevronRight size={16}/></Link></div>
      {hasHistory&&overall?<div className={s.metrics}>{[{value:fmt(overall.unique_questions_attempted),label:"Unique questions"},{value:overall.accuracy==null?"—":fmt(overall.accuracy)+"%",label:"Accuracy"},{value:fmt(overall.completed_tests),label:"Tests completed"}].map(m=><div className={s.metric} key={m.label}><strong>{m.value}</strong><small>{m.label}</small></div>)}</div>:<div className={s.empty}><p>{analytics?"Complete a test to unlock your accuracy and test statistics.":"Performance information unavailable."}</p></div>}
+     {change!==null&&<div className={s.weekCompare}><strong>Accuracy over two 7-day periods</strong><div className={s.compareRow}><span>Previous 7 days</span><b>{fmt(lastWeek)}%</b></div><div className={s.track} aria-hidden="true"><span style={{width:lastWeek+"%",background:"#94A3B8"}}/></div><div className={s.compareRow}><span>Last 7 days</span><b>{fmt(thisWeek)}%</b></div><div className={s.track} aria-hidden="true"><span style={{width:thisWeek+"%"}}/></div><p className={s.note}>{change>0?"Up "+fmt(change)+" percentage points.":change<0?"Down "+fmt(Math.abs(change))+" percentage points. Review your mistakes.":"Accuracy is steady."} Based on graded answers in completed UGC NET tests; question mix may differ.</p></div>}
      {coverage?<><div className={s.coverage}>{coverage.papers.map(p=><div className={s.coverageRow} key={p.paper_code}><div className={s.coverageLabel}><span>{p.paper_code==="PAPER_1"?"Paper 1":p.subject_name}</span><span>{fmt(p.attempted_questions)} / {fmt(p.total_questions)}</span></div>{p.total_questions>0&&<Track value={Number(p.attempted_questions)} total={Number(p.total_questions)} label={p.subject_name+" question coverage"}/>}</div>)}</div><p className={s.note}>Question-bank coverage, not syllabus mastery.</p></>:<p className={s.note}>Question coverage unavailable.</p>}
     </section>
     <section className={`${s.panel} ${s.historyPanel}`} aria-labelledby="history-heading"><div className={s.panelHead}><h2 id="history-heading">Recent results</h2><Link href="/analytics" className={s.link}>Analytics <ChevronRight size={16}/></Link></div>{recent.length?<div className={s.history}>{recent.map(a=><Link className={s.historyRow} key={a.id} href={"/practice/result?"+new URLSearchParams({attempt:a.id}).toString()}><ClipboardCheck size={20} aria-hidden="true"/><span className={s.historyCopy}><strong>{a.title||"Practice test"}</strong><small>{a.submitted_at||a.started_at?dateLabel(istDate(a.submitted_at||a.started_at)):"Completed"}</small></span><span className={s.historyScore}>{a.score!=null&&a.max_score!=null?fmt(a.score)+"/"+fmt(a.max_score):"View"}</span><ChevronRight size={16} aria-hidden="true"/></Link>)}</div>:<div className={s.empty}><strong>{analytics?"Your first result belongs here.":"Results unavailable."}</strong><p>{analytics?"Finish a test to revisit its score, solutions and mistakes.":"Refresh to load your history."}</p>{analytics&&<Link href="/practice" className={s.link}>Explore practice <ArrowRight size={16}/></Link>}</div>}</section>
