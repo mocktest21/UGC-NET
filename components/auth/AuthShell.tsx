@@ -21,16 +21,18 @@ export function AuthShell({mode,title,intro,children}:Props) {
           <span className={s.asideKicker}><Target size={17} aria-hidden="true"/> YOUR NEXT STEP MATTERS</span>
           <h2 className={s.asideTitle}>{mode==="signup"?"Big goals begin":"Keep moving"}<br/><span>{mode==="signup"?"with small steps.":"towards your goal."}</span></h2>
           <p>{mode==="signup"?"Your ambition deserves a plan. Build one practice session at a time.":"Every focused session is an opportunity to learn, improve and prepare with greater confidence."}</p>
-          <div className={s.progressArt} role="img" aria-label="Symbolic preparation milestones, not predicted results">
-            <svg viewBox="0 0 320 150" aria-hidden="true" focusable="false">
-              <g className={s.artGrid}><path d="M8 35H312 M8 75H312 M8 115H312 M8 145H312"/></g>
-              <g className={s.artBars}>{[28,53,80,115].map((h,i)=><rect key={i} x={22+i*76} y={145-h} width="44" height={h} rx="6" style={{animationDelay:i*120+"ms",opacity:.22+i*.17}}/>)}</g>
-              <path className={s.artLine} pathLength="1" d="M44 107 Q81 99 120 81 T196 54 T272 15 L297 7"/>
-              <g className={s.artFinish}><path d="M283 6L297 7L292 20" fill="none" stroke="#C4CDFB" strokeWidth="3" strokeLinecap="round"/><circle cx="293" cy="43" r="12" fill="#F0FDF4"/><path d="M287 43l4 4 7-8" fill="none" stroke="#166534" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></g>
+          <div className={s.goalArt} role="img" aria-label="Illustration of a student’s journey from daily practice to their exam goal">
+            <svg viewBox="0 0 340 220" focusable="false" aria-hidden="true">
+              <circle cx="280" cy="43" r="42" fill="#6478ED" opacity=".15"/><circle cx="280" cy="43" r="28" fill="#6478ED" opacity=".2"/>
+              <path d="M12 205H328M12 165H328M12 125H328M12 85H328" stroke="#B9C6FF" strokeDasharray="2 6" opacity=".16"/>
+              <path className={s.goalTrack} d="M32 190 C60 190 65 157 98 157 S148 118 176 118 S220 74 243 74 L280 43" fill="none" stroke="#A9B8FF" strokeWidth="3" strokeLinecap="round" pathLength="1"/>
+              {[{x:32,y:190},{x:98,y:157},{x:176,y:118},{x:243,y:74}].map((p,i)=><g key={i} className={s.goalPoint} style={{animationDelay:i*.25+"s"}}><circle cx={p.x} cy={p.y} r="7" fill="#17245F" stroke="#C4CDFB" strokeWidth="2"/><circle cx={p.x} cy={p.y} r="3" fill="#C4CDFB"/></g>)}
+              <g className={s.goalFlag}><circle cx="280" cy="43" r="20" fill="#F0FDF4"/><path d="M273 53V32 M273 33L289 33L285 38L289 43H273" fill="none" stroke="#166534" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/></g>
+              <g fill="#EEF1FF" fontSize="11" fontWeight="500"><text x="15" y="214">Start</text><text x="79" y="143">Practise</text><text x="149" y="102">Learn</text><text x="207" y="59">Improve</text><text x="247" y="15">Your goal</text></g>
             </svg>
-            <div className={s.artLabels}><span>Practise</span><span>Analyse</span><span>Revise</span><span>Refine</span></div>
+            <div className={s.goalTag}><Target size={17} aria-hidden="true"/><span>One purposeful session at a time.</span></div>
           </div>
-          <p className={s.artNote}>Progress begins with showing up.</p>
+          <p className={s.artNote}>Success is built in the sessions no one sees.</p>
         </div>
         <p className={s.asideFoot}>Practice. Improve. Achieve.</p>
       </aside>}
@@ -39,6 +41,7 @@ export function AuthShell({mode,title,intro,children}:Props) {
         <div className={s.formWrap}>
           <Link className={s.back} href={mode==="recovery"?"/login":"/"}><ArrowLeft size={17} aria-hidden="true"/>{mode==="recovery"?"Back to login":"Back to homepage"}</Link>
           {mode==="recovery"&&<div className={s.recoveryIcon}><KeyRound size={25} aria-hidden="true"/></div>}
+          {mode!=="recovery"&&<div className={s.mobileMotivation}><Target size={17} aria-hidden="true"/><span>{mode==="signup"?"Your ambition deserves a first step.":"Keep showing up for your future."}</span></div>}
           <span className={s.kicker}>{mode==="login"?"CONTINUE YOUR JOURNEY":mode==="signup"?"TAKE YOUR FIRST STEP":"ACCOUNT SUPPORT"}</span>
           <h1 className={s.heading}>{title}</h1>
           <p className={s.intro}>{intro}</p>
