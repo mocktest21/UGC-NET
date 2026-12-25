@@ -64,15 +64,32 @@ export function ScrollReveal() {
         if(!entry.isIntersecting) continue;
         const el=entry.target;
         if(el.hasAttribute("data-mb-growth")) el.setAttribute("data-mb-growth-play","true");
-        else if(!el.contains(document.activeElement)) el.setAttribute("data-mb-revealed","true");
+        else {
+          el.removeAttribute("data-mb-pending");
+          if(!el.contains(document.activeElement)) el.setAttribute("data-mb-revealed","true");
+        }
         observer.unobserve(el);
       }
-    },{threshold:0,rootMargin:"0px 0px -5% 0px"});
-    home.querySelectorAll("[data-mb-reveal], [data-mb-growth]").forEach(el=>{
+    },{threshold:0,rootMargin:"0px 0px 0px 0px"});
+    const elements=home.querySelectorAll("[data-mb-reveal], [data-mb-growth]");
+    elements.forEach(el=>{
       const rect=el.getBoundingClientRect();
-      if(el.hasAttribute("data-mb-growth")||rect.top>=window.innerHeight-12||rect.bottom<=0) observer.observe(el);
+      if(el.hasAttribute("data-mb-growth")) observer.observe(el);
+      else if(rect.top>=window.innerHeight){
+        el.setAttribute("data-mb-pending","true");
+        observer.observe(el);
+      } else if(rect.bottom>0) {
+        el.setAttribute("data-mb-revealed","true");
+      }
     });
-    return ()=>observer.disconnect();
+    // Keyboard navigation must always make off-screen controls visible.
+    function onFocus(event:FocusEvent){
+      if(!(event.target instanceof Element)) return;
+      let el=event.target.closest("[data-mb-pending]");
+      while(el){el.removeAttribute("data-mb-pending");observer.unobserve(el);el=el.parentElement?.closest("[data-mb-pending]")??null;}
+    }
+    home.addEventListener("focusin",onFocus);
+    return ()=>{observer.disconnect();home.removeEventListener("focusin",onFocus);elements.forEach(el=>{el.removeAttribute("data-mb-pending");el.removeAttribute("data-mb-revealed");el.removeAttribute("data-mb-growth-play");});};
   },[]);
   return null;
 }
@@ -148,5 +165,5 @@ const showcases=[
 ];
 
 export function FeatureShowcase() {
-  return <div className={v.showcases}>{showcases.map(({icon:Icon,kicker,title,copy,points,demo:Demo},i)=><article className={`${v.showcase} ${i%2===1?v.reverse:""}`} key={kicker} data-mb-reveal><div className={v.copy}><span className={v.kicker}><Icon size={20} aria-hidden="true"/>{kicker}</span><h3>{title}</h3><p>{copy}</p><ul>{points.map(p=><li key={p}><CheckCircle2 size={19} aria-hidden="true"/>{p}</li>)}</ul></div><Demo/></article>)}</div>;
+  return <div className={v.showcases}>{showcases.map(({icon:Icon,kicker,title,copy,points,demo:Demo},i)=><article className={`${v.showcase} ${i%2===1?v.reverse:""}`} key={kicker}><div className={v.copy} data-mb-reveal><span className={v.kicker}><Icon size={20} aria-hidden="true"/>{kicker}</span><h3>{title}</h3><p>{copy}</p><ul>{points.map(p=><li key={p}><CheckCircle2 size={19} aria-hidden="true"/>{p}</li>)}</ul></div><div data-mb-reveal data-mb-delay="1"><Demo/></div></article>)}</div>;
 }
