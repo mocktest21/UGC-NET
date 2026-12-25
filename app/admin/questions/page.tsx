@@ -449,7 +449,7 @@ export default function AdminQuestionsPage() {
       const selectedSheetName = uploadSheetName || workbook.SheetNames[0];
       const firstSheet = workbook.Sheets[selectedSheetName];
       const rawRows = XLSX.utils.sheet_to_json<ImportRow>(firstSheet, { defval: "", raw: false });
-      const rows = rawRows.map((row) => {
+      const rows: ImportRow[] = rawRows.map((row): ImportRow => {
         const normalized=Object.fromEntries(Object.entries(row).map(([key,value])=>[key.trim().toLowerCase().replace(/\\s+/g,"_"),value])) as ImportRow;
         return {...normalized,exam_id:normalized.exam_id||examId,paper_id:normalized.paper_id||paperId,subject_id:normalized.subject_id||subjectId,unit_id:normalized.unit_id||unitId};
       });
