@@ -44,10 +44,10 @@ export default function Home() {
           <div>
             <span className={s.eyebrow}><Target size={17} aria-hidden="true"/> YOUR PERSONALISED EXAM PREPARATION PARTNER</span>
             <h1>Don’t just take tests.<br/><span>Learn from every one.</span></h1>
-            <p className={s.lead}>Create your own practice tests, discover your weak areas and turn mistakes into focused revision. Everything you need to make practice more purposeful, in one workspace.</p>
-            <div className={s.actions}><Link className={`${s.button} ${s.primary}`} href="/signup">Start preparing for free <ArrowRight size={18} aria-hidden="true"/></Link><a className={`${s.button} ${s.secondary}`} href="#features">Explore features <ArrowDown size={16} aria-hidden="true"/></a></div>
-            <p className={s.note}><CheckCircle2 size={17} aria-hidden="true"/> All available features free during launch.</p>
-            <p className={s.note} style={{marginTop:8}}>Starting with <a href="#exams">UGC NET</a> · More exams planned.</p>
+            <p className={s.lead}>Create tests around your needs, discover what holds you back and turn mistakes into focused revision. Prepare for your next exam with a clear plan, not guesswork.</p>
+            <div className={s.actions}><Link className={`${s.button} ${s.primary}`} href="/signup">Start preparing for free <ArrowRight size={18} aria-hidden="true"/></Link><a className={`${s.button} ${s.secondary}`} href="#features">Try interactive demos <ArrowDown size={16} aria-hidden="true"/></a></div>
+            <p className={s.note}><CheckCircle2 size={17} aria-hidden="true"/> Build confidence for exam day, one focused test at a time.</p>
+            <p className={s.note} style={{marginTop:8}}>Explore the demos before you sign up.</p>
           </div>
           <DeviceVisual/>
         </div>
