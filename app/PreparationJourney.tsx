@@ -92,9 +92,9 @@ export default function PreparationJourney() {
   const running=playing&&visible&&pageVisible;
   return <div className={j.journey} ref={root} aria-label="Interactive Mock Buddy preparation walkthrough">
     <div className={j.stepList} role="group" aria-label="Choose a preparation step">
-      {steps.map(({icon:Icon,title,description},i)=><button type="button" key={title} onClick={()=>select(i)} className={active===i?j.activeStep:j.step} aria-pressed={active===i}><div className={j.stepIcon}><Icon size={23} aria-hidden="true"/></div><div className={j.stepText}><span>STEP 0{i+1}</span><strong>{title}</strong><small>{description}</small></div>{active===i&&<ArrowRight className={j.stepArrow} size={18} aria-hidden="true"/>}</button>)}
+      {steps.map(({icon:Icon,title,description},i)=><button type="button" key={title} data-mb-reveal data-mb-delay={i} onClick={()=>select(i)} className={active===i?j.activeStep:j.step} aria-pressed={active===i}><div className={j.stepIcon}><Icon size={23} aria-hidden="true"/></div><div className={j.stepText}><span>STEP 0{i+1}</span><strong>{title}</strong><small>{description}</small></div>{active===i&&<ArrowRight className={j.stepArrow} size={18} aria-hidden="true"/>}</button>)}
     </div>
-    <div className={j.preview}>
+    <div className={j.preview} data-mb-reveal data-mb-delay="1">
       <div className={j.previewTop}><div className={j.brand}><span>M</span><b>Preparation walkthrough</b></div><span className={j.demoTag}>Illustrative example</span></div>
       <div className={j.progress} aria-hidden="true">{steps.map((_,i)=><div className={j.segment} key={i}><div key={i===active?String(active)+String(running):String(i)} className={i<active?j.complete:i===active?running?j.filling:j.current:j.future}/></div>)}</div>
       <div className={j.stage} aria-live={playing?"off":"polite"} aria-atomic="true">
