@@ -11,7 +11,7 @@ import AdminNavigation from "../AdminNavigation";
 
 type Taxonomy = { id: string; code?: string | null; name: string; paper_id?: string; subject_id?: string; unit_id?: string; unit_number?: number | null };
 type QuestionRow = { id: string; status: string; question_type: string; difficulty: string | null; created_at: string; paper_id:string; unit_id:string|null; subject_id:string; question_text:string; paper_name:string; unit_name:string };
-type ImportRow = Record<string, unknown>;
+type ImportRow = Record<string, unknown> & { question?: unknown; correct_answer?: unknown; answer_key_json?: unknown; group_id?: unknown; group_order?: unknown; batch_id?: unknown; question_key?: unknown; exam_id?: unknown; paper_id?: unknown; subject_id?: unknown; unit_id?: unknown };
 type ImportedAsset = { path: string; where: string; role: string; option_id?: string | null; width?: number; height?: number; content_type?: string; data: Uint8Array };
 
 const QUESTION_TYPES = [
@@ -68,6 +68,7 @@ export default function AdminQuestionsPage() {
   const [fileName, setFileName] = useState("");
   const [importRows, setImportRows] = useState<ImportRow[]>([]);
   const [zipAssets, setZipAssets] = useState<Record<number, ImportedAsset[]>>({});
+  const [imageMapCount, setImageMapCount] = useState(0);
   const [importErrors, setImportErrors] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
 
@@ -372,6 +373,26 @@ export default function AdminQuestionsPage() {
         const latest=new Map<string,any>();(data||[]).forEach(v=>{if(!latest.has(v.question_id))latest.set(v.question_id,v);});
         chunk.forEach(q=>{const prompt=latest.get(q.id)?.prompt;const stem=prompt?.stem?.text||prompt?.text||"";const normal=(v:unknown)=>String(v??"").toLowerCase().replace(/\\s+/g," ").trim();existingFingerprints.add([q.exam_id,q.paper_id,q.subject_id,q.unit_id,stem].map(normal).join("|"));});
       }
+      const batchIds = [...new Set(importRows.map(row => String(row.batch_id || "").trim()).filter(Boolean))];
+      const persistentAssets = new Map<string, any[]>();
+      if (batchIds.length) {
+        const { data: mappedImages, error: mappingError } = await supabase
+          .from("question_image_assets")
+          .select("batch_id,question_key,role,option_id,filename,source_label,storage_bucket,storage_path,width,height")
+          .in("batch_id", batchIds);
+        if (mappingError) throw new Error("Image Library mapping read failed: " + mappingError.message);
+        (mappedImages || []).forEach((asset: any) => {
+          const key = String(asset.batch_id) + "|" + String(asset.question_key);
+          const list = persistentAssets.get(key) || [];
+          list.push(asset);
+          persistentAssets.set(key, list);
+        });
+        const expectedCount = imageMapCount;
+        const foundCount = (mappedImages || []).length;
+        if (expectedCount && foundCount < expectedCount) {
+          throw new Error("Image Library mein " + foundCount + "/" + expectedCount + " mapped images mili. Pehle Admin > Image Library mein is export ki saari images upload karein.");
+        }
+      }
       const pendingItems:any[]=[];
       for(let index=0;index<importRows.length;index++){
         const row=importRows[index], rowNo=index+2;
@@ -384,6 +405,23 @@ export default function AdminQuestionsPage() {
         const rowAssets=zipAssets[rowNo]||[];
         const uploadedByRole:Record<string,any[]>={prompt:[],stimulus:[],explanation:[]};
         const optionAssets=new Map<string,any[]>();
+        const questionKey = String(row.question_key || "").trim();
+        const batchId = String(row.batch_id || "").trim();
+        const registeredAssets = batchId && questionKey ? (persistentAssets.get(batchId + "|" + questionKey) || []) : [];
+        for (const asset of registeredAssets) {
+          const ref = {
+            type: "image", storage_bucket: asset.storage_bucket || "Question Image",
+            storage_path: asset.storage_path, alt_text: asset.source_label || asset.filename || "Question image",
+            width: asset.width || null, height: asset.height || null
+          };
+          if (String(asset.role).startsWith("option_")) {
+            const optionId = String(asset.option_id || asset.role.slice(-1)).toUpperCase();
+            const list = optionAssets.get(optionId) || [];
+            list.push(ref); optionAssets.set(optionId, list);
+          } else if (asset.role === "question") uploadedByRole.prompt.push(ref);
+          else if (asset.role === "explanation") uploadedByRole.explanation.push(ref);
+          else uploadedByRole.stimulus.push(ref);
+        }
         for(const asset of rowAssets){
           const path="questions/"+(typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2))+".png";
           const blob=new Blob([asset.data as any],{type:asset.content_type||"image/png"});
@@ -446,12 +484,32 @@ export default function AdminQuestionsPage() {
       }
       const workbook = XLSX.read(workbookInput, { type: "array" });
       const uploadSheetName = workbook.SheetNames.find((name) => name.trim().toLowerCase() === "final upload");
-      const selectedSheetName = uploadSheetName || workbook.SheetNames[0];
+      const selectedSheetName = uploadSheetName || workbook.SheetNames.find(name => name.trim().toLowerCase() === "questions") || workbook.SheetNames[0];
       const firstSheet = workbook.Sheets[selectedSheetName];
       const rawRows = XLSX.utils.sheet_to_json<ImportRow>(firstSheet, { defval: "", raw: false });
-      const rows = rawRows.map((row) => {
+      let nextImageMapCount = 0;
+      const mapByQuestion = new Map<number, { batch_id: string; question_key: string }>();
+      const imageMapSheetName = workbook.SheetNames.find(name => name.trim().toLowerCase() === "image_map");
+      if (imageMapSheetName) {
+        const mapRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets[imageMapSheetName], { defval: "" });
+        mapRows.forEach(mapRow => {
+          const normalized = Object.fromEntries(Object.entries(mapRow).map(([key,value]) => [key.trim().toLowerCase(), value])) as Record<string, unknown>;
+          const questionNumber = Number(normalized.question_number || 0);
+          const batchId = String(normalized.batch_id || "").trim();
+          const questionKey = String(normalized.question_key || "").trim();
+          if (questionNumber > 0 && batchId && questionKey) {
+            mapByQuestion.set(questionNumber, { batch_id: batchId, question_key: questionKey });
+            nextImageMapCount++;
+          }
+        });
+        setImageMapCount(nextImageMapCount);
+      } else {
+        setImageMapCount(0);
+      }
+      const rows = rawRows.map((row, index) => {
         const normalized=Object.fromEntries(Object.entries(row).map(([key,value])=>[key.trim().toLowerCase().replace(/\\s+/g,"_"),value])) as ImportRow;
-        return {...normalized,exam_id:normalized.exam_id||examId,paper_id:normalized.paper_id||paperId,subject_id:normalized.subject_id||subjectId,unit_id:normalized.unit_id||unitId};
+        const mappedIdentity = imageMapSheetName ? mapByQuestion.get(index + 1) : undefined;
+        return {...normalized, batch_id: normalized.batch_id || mappedIdentity?.batch_id || "", question_key: normalized.question_key || mappedIdentity?.question_key || "", exam_id:normalized.exam_id||examId,paper_id:normalized.paper_id||paperId,subject_id:normalized.subject_id||subjectId,unit_id:normalized.unit_id||unitId};
       });
       const required = ["question", "exam_id", "paper_id", "subject_id"];
       const headers = rows[0] ? Object.keys(rows[0]).map((h) => h.trim().toLowerCase()) : [];
@@ -548,7 +606,7 @@ export default function AdminQuestionsPage() {
               <label>Subject<select value={subjectId} onChange={e=>setSubjectId(e.target.value)} required><option value="">Select subject</option>{subjects.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
               <label>Unit (optional)<select value={unitId} onChange={e=>setUnitId(e.target.value)}><option value="">No unit selected</option>{units.map(x=><option key={x.id} value={x.id}>Unit {x.unit_number}: {x.name}</option>)}</select></label>
             </div>
-            <div className="aq-import-drop"><div className="aq-upload-icon">⇧</div><b>{fileName || "Choose an Excel workbook"}</b><p>Upload Excel or a Tampermonkey ZIP. ZIP images upload to the private Question Image bucket and are linked to their questions.</p><label className="aq-secondary aq-file-button">Browse files<input type="file" accept=".zip,.xlsx,.xls" onChange={readWorkbook} /></label></div>
+            <div className="aq-import-drop"><div className="aq-upload-icon">⇧</div><b>{fileName || "Choose an Excel workbook"}</b><p>Upload edited Excel. For separate image exports, first register images once in Admin → Image Library; this importer will reuse those saved mappings. Legacy ZIP imports are also supported.</p><label className="aq-secondary aq-file-button">Browse files<input type="file" accept=".zip,.xlsx,.xls" onChange={readWorkbook} /></label></div>
             <div className="aq-template"><b>Simple Excel rules</b><p><code>question</code> · <code>option_a</code>–<code>option_d</code> · <code>correct_answer</code> · <code>question_format</code></p><small>For matching, fill List I and List II plus four matching combinations. The correct answer is one letter (A–D). Imported questions enter Draft status.</small></div>
             {importErrors.length > 0 && <div className="aq-errors"><b>Validation issues ({importErrors.length})</b><ul>{importErrors.slice(0, 12).map((e) => <li key={e}>{e}</li>)}</ul></div>}
             {importRows.length > 0 && <><div className="aq-preview-head"><b>Preview · {importRows.length} rows</b><span>{importErrors.length ? "Fix the workbook and upload again" : "Basic validation passed"}</span></div><div className="aq-table-wrap"><table className="aq-table"><thead><tr>{Object.keys(importRows[0]).slice(0, 5).map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{importRows.slice(0, 5).map((row, i) => <tr key={i}>{Object.keys(importRows[0]).slice(0, 5).map((h) => <td key={h}>{String(row[h] ?? "").slice(0, 100)}</td>)}</tr>)}</tbody></table></div><div className="aq-form-footer"><p>Only new rows are created. Existing questions are not updated, deleted or automatically approved.</p><button className="aq-primary" disabled={!!importErrors.length || importing} onClick={() => void importMasterRows()}>{importing ? "Importing…" : "Import new questions"}</button></div></>}
