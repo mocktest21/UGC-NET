@@ -1,6 +1,10 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Link from "next/link";
+import { Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
+import { AuthShell, AuthFeedback, AuthSubmit } from "./AuthShell";
+import s from "./auth-redesign.module.css";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type AuthFormProps = { mode: "login" | "signup" };
@@ -64,91 +68,37 @@ export default function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <main className="auth-page">
-      <section className="auth-shell">
-        <div className="auth-aside">
-          <a className="brand auth-brand" href="/">
-            <span className="brand-mark">M</span>Mock Buddy
-          </a>
-          <div className="auth-aside-copy">
-            <span className="auth-kicker">YOUR PREPARATION, YOUR PACE</span>
-            <h1>Small steps.<br /><span>Big achievements.</span></h1>
-            <p>A focused space to practise, track your progress and move closer to your exam goals.</p>
-            <div className="auth-benefits">
-              <div><span>✓</span> Organised exam practice</div>
-              <div><span>✓</span> Track your learning journey</div>
-              <div><span>✓</span> Practise from your phone or desktop</div>
-            </div>
-          </div>
-          <p className="auth-aside-foot">Practice. Improve. Achieve.</p>
+    <AuthShell mode={mode}
+      title={isSignup ? "Create your account" : "Welcome back!"}
+      intro={isSignup ? "Start preparing for free. Choose your exam after creating your account." : "Pick up where you left off. Log in to continue your preparation."}>
+      <form className={s.form} onSubmit={handleSubmit} aria-busy={isSubmitting}>
+        {isSignup && <div className={s.field}>
+          <label className={s.label} htmlFor="auth-name">Full name</label>
+          <div className={s.inputGroup}><UserRound size={19} aria-hidden="true"/><input id="auth-name" name="fullName" type="text" placeholder="Enter your full name" autoComplete="name" required minLength={2}/></div>
+        </div>}
+        <div className={s.field}>
+          <label className={s.label} htmlFor="auth-email">Email address</label>
+          <div className={s.inputGroup}><Mail size={19} aria-hidden="true"/><input id="auth-email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required/></div>
         </div>
-
-        <div className="auth-form-side">
-          <div className="auth-mobile-brand">
-            <a className="brand" href="/"><span className="brand-mark">M</span>Mock Buddy</a>
+        {isSignup && <div className={s.field}>
+          <label className={s.label} htmlFor="auth-mobile">Mobile number <span className={s.optional}>(Optional)</span></label>
+          <div className={s.inputGroup}><span className={s.country}>+91</span><input id="auth-mobile" name="mobile" type="tel" inputMode="numeric" placeholder="10-digit mobile number" autoComplete="tel-national" pattern="[6-9][0-9]{9}" maxLength={10}/></div>
+        </div>}
+        <div className={s.field}>
+          <label className={s.label} htmlFor="auth-password">Password</label>
+          <div className={s.inputGroup}>
+            <LockKeyhole size={19} aria-hidden="true"/>
+            <input id="auth-password" name="password" type={showPassword ? "text" : "password"} placeholder={isSignup ? "Create a strong password" : "Enter your password"} autoComplete={isSignup ? "new-password" : "current-password"} minLength={isSignup ? 8 : undefined} aria-describedby={isSignup ? "auth-password-help" : undefined} required/>
+            <button type="button" className={s.toggle} onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>{showPassword?<EyeOff size={20} aria-hidden="true"/>:<Eye size={20} aria-hidden="true"/>}</button>
           </div>
-          <div className="auth-form-wrap">
-            <a className="auth-back" href="/">← Back to homepage</a>
-            <span className="auth-kicker">{isSignup ? "GET STARTED" : "WELCOME BACK"}</span>
-            <h2>{isSignup ? "Create your account" : "Log in to Mock Buddy"}</h2>
-            <p className="auth-intro">
-              {isSignup
-                ? "Create your account to get started. You’ll add your exam details after your first login."
-                : "Enter your registered email address and password to continue."}
-            </p>
-
-            <form className="auth-form" onSubmit={handleSubmit}>
-              {isSignup && (
-                <label className="auth-field">
-                  <span>Full name</span>
-                  <input name="fullName" type="text" placeholder="Enter your full name" autoComplete="name" required minLength={2} />
-                </label>
-              )}
-
-              <label className="auth-field">
-                <span>Email address</span>
-                <input name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
-              </label>
-
-              {isSignup && (
-                <label className="auth-field">
-                  <span>Mobile number <small>(Optional)</small></span>
-                  <div className="phone-input">
-                    <span className="country-code">+91</span>
-                    <input name="mobile" type="tel" inputMode="numeric" placeholder="10-digit mobile number" autoComplete="tel-national" pattern="[6-9][0-9]{9}" maxLength={10} />
-                  </div>
-                </label>
-              )}
-
-              <label className="auth-field">
-                <span>Password</span>
-                <div className="password-input">
-                  <input name="password" type={showPassword ? "text" : "password"} placeholder={isSignup ? "Create a strong password" : "Enter your password"} autoComplete={isSignup ? "new-password" : "current-password"} minLength={8} required />
-                  <button type="button" className="password-toggle" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
-                </div>
-                {isSignup && <small>Use at least 8 characters.</small>}
-              </label>
-
-              {!isSignup && <div className="auth-inline-row"><span /> <a href="/forgot-password">Forgot password?</a></div>}
-
-              {error && <div className="auth-error" role="alert">{error}</div>}
-              {notice && <div className="auth-notice" role="status">{notice}</div>}
-
-              <button className="btn btn-primary auth-submit" type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Please wait..." : isSignup ? "Create account" : "Log in"} <span>→</span>
-              </button>
-            </form>
-
-            <p className="auth-switch">
-              {isSignup ? "Already have an account?" : "New to Mock Buddy?"}{" "}
-              <a href={isSignup ? "/login" : "/signup"}>{isSignup ? "Log in" : "Create an account"}</a>
-            </p>
-            <p className="auth-legal">By continuing, you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
-          </div>
+          {isSignup && <p id="auth-password-help" className={s.help}>Use at least 8 characters.</p>}
         </div>
-      </section>
-    </main>
+        {!isSignup && <div className={s.forgot}><Link href="/forgot-password">Forgot password?</Link></div>}
+        <AuthFeedback error={error} notice={notice}/>
+        <AuthSubmit loading={isSubmitting} label={isSignup ? "Create free account" : "Log in"} loadingLabel={isSignup ? "Creating account…" : "Logging in…"}/>
+      </form>
+      <p className={s.switch}>{isSignup ? "Already have an account?" : "New to Mock Buddy?"}{" "}<Link href={isSignup ? "/login" : "/signup"}>{isSignup ? "Log in" : "Create your free account"}</Link></p>
+      <p className={s.legal}>By continuing, you agree to our <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.</p>
+    </AuthShell>
   );
 }
