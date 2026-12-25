@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Inter } from "next/font/google";
-import { ArrowRight, ArrowDown, BookOpen, Bookmark, ChartNoAxesColumnIncreasing, Check, CheckCircle2, CircleX, ClipboardList, Clock3, GraduationCap, Layers, Menu, Plus, RotateCcw, SlidersHorizontal, Target, Zap } from "lucide-react";
+import { ArrowRight, ArrowDown, BookOpen, Bookmark, ChartNoAxesColumnIncreasing, CheckCircle2, GraduationCap, Menu, Plus, RotateCcw, SlidersHorizontal, Target } from "lucide-react";
 import theme from "./styles/design-system.module.css";
 import s from "./homepage.module.css";
+import { DeviceVisual, FeatureShowcase } from "./HomepageVisuals";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });
 
@@ -19,47 +20,18 @@ const steps = [
   { icon: RotateCcw, title: "Practise with purpose", description: "Use focused revision to work on areas that need attention." },
 ];
 
-const features = [
-  { icon: SlidersHorizontal, title: "Build Your Own Test", description: "Choose papers, units, question count and duration. Make practice fit your preparation, not the other way around.", preview: ["Select units", "Set question count", "Choose duration"] },
-  { icon: Zap, title: "Smart Quiz", description: "Return to incorrect answers and weaker units instead of starting every practice session from scratch.", preview: ["Revisit incorrect answers", "Focus on weaker units"] },
-  { icon: Bookmark, title: "Personal Notebook", description: "Keep track of attempted questions, saved questions and past mistakes in one organised revision space.", preview: ["Incorrect questions", "Bookmarked questions", "Attempt history"] },
-  { icon: ChartNoAxesColumnIncreasing, title: "Performance Analytics", description: "Explore your accuracy and performance across papers, units and topics to decide what needs more practice.", preview: ["Paper-wise insights", "Unit-wise analysis", "Topic-wise performance"] },
-  { icon: Layers, title: "Question Coverage Tracker", description: "See which parts of the available question bank you have practised and discover areas you have not covered yet.", preview: ["Practised questions", "Unseen questions", "Unit coverage"] },
-  { icon: ClipboardList, title: "Exam-style Practice", description: "Choose quick practice or attempt full-length mock tests and scheduled live tests when published.", preview: ["Quick practice", "Full-length mocks", "Live tests"] },
-];
-
 const faqs = [
   { question: "Is Mock Buddy free?", answer: "Yes. All currently available student features are free during our launch. We may introduce paid plans in the future." },
   { question: "Which exams can I prepare for?", answer: "We are starting with UGC NET, including Paper 1 and the initial Paper 2 subjects Commerce and Management. We plan to expand to more competitive examinations over time." },
   { question: "Can I create my own practice test?", answer: "Yes. The custom test builder lets you select papers, units, question count and duration, subject to the questions available in the question bank." },
-  { question: "How does Smart Quiz work?", answer: "Smart Quiz uses your previous practice to help you revisit incorrect answers and weaker units. Start attempting questions to build your personal revision history." },
+  { question: "How does Smart Quiz work?", answer: "Smart Quiz helps you revisit incorrect and bookmarked questions from your practice history. Start attempting questions and saving useful ones to build your revision material." },
   { question: "Does question coverage mean I have mastered my syllabus?", answer: "No. Coverage shows how much of our available question bank you have practised. It is not a measure of complete syllabus mastery or a guarantee of exam readiness." },
+  { question: "Can I use Mock Buddy on a phone, tablet or PC?", answer: "Mock Buddy is a web platform designed for these screen sizes. Use it through your browser; no separate app download is required." },
   { question: "Are previous-year papers and live tests available?", answer: "Dedicated PYQ practice is planned. Live tests and full-length mocks depend on published schedules and available content in your practice centre." },
 ];
 
 function Brand() {
   return <Link className={s.brand} href="/" aria-label="Mock Buddy home"><span className={s.mark} aria-hidden="true">M</span>Mock Buddy</Link>;
-}
-
-function ProductPreview() {
-  return <div className={s.demo} aria-label="Illustrative preparation workflow, not live student data">
-    <div className={s.demoTop}><strong><Target size={18} aria-hidden="true"/> Your preparation workspace</strong><span className={s.demoLabel}>Product preview</span></div>
-    <div className={s.demoBody}>
-      <div className={s.demoPanel}>
-        <h3><SlidersHorizontal size={17} aria-hidden="true"/> Build a practice test</h3>
-        <div className={s.demoChips}><span className={s.demoChip}>Choose paper</span><span className={s.demoChip}>Select units</span><span className={s.demoChip}><Clock3 size={13} aria-hidden="true"/> Set duration</span></div>
-      </div>
-      <div className={s.demoPanel}>
-        <h3><Bookmark size={17} aria-hidden="true"/> Your revision notebook</h3>
-        <div className={s.demoRows}>
-          <div className={s.demoRow}><CircleX className={s.statusError} size={18} aria-hidden="true"/><strong>Incorrect answers</strong><small>Revisit</small></div>
-          <div className={s.demoRow}><Bookmark className={s.statusReview} size={18} aria-hidden="true"/><strong>Saved questions</strong><small>Review</small></div>
-        </div>
-      </div>
-      <div className={s.demoBottom}><Zap size={22} aria-hidden="true"/><div><strong>Ready for focused revision?</strong><span>Practise mistakes and weaker units with Smart Quiz.</span></div></div>
-    </div>
-    <p className={s.demoCaption}>Illustration of the preparation workflow, not live student data.</p>
-  </div>;
 }
 
 export default function Home() {
@@ -83,7 +55,7 @@ export default function Home() {
             <p className={s.note}><CheckCircle2 size={17} aria-hidden="true"/> All available features free during launch.</p>
             <p className={s.note} style={{marginTop:8}}>Starting with <a href="#exams">UGC NET</a> · More exams planned.</p>
           </div>
-          <ProductPreview/>
+          <DeviceVisual/>
         </div>
       </section>
       <div className={s.strip}><div className={`${s.wrap} ${s.stripGrid}`}>
@@ -96,8 +68,8 @@ export default function Home() {
         <div className={s.steps}>{steps.map(({icon:Icon,title,description},i)=><article className={s.step} key={title}><div className={s.stepTop}><Icon size={26} aria-hidden="true"/><span>STEP 0{i+1}</span></div><h3>{title}</h3><p>{description}</p></article>)}</div>
       </div></section>
       <section id="features" className={`${s.section} ${s.soft}`}><div className={s.wrap}>
-        <div className={s.sectionHead}><span className={s.eyebrow}>YOUR PREPARATION TOOLKIT</span><h2>One workspace. More ways to improve.</h2><p>From your first practice session to focused revision, each tool has a purpose.</p></div>
-        <div className={s.featureGrid}>{features.map(({icon:Icon,title,description,preview})=><article className={s.feature} key={title}><div className={s.featureIcon}><Icon size={23} aria-hidden="true"/></div><h3>{title}</h3><p>{description}</p><div className={s.featureVisual}>{preview.map(item=><div className={s.visualLine} key={item}><Check size={15} aria-hidden="true"/><span>{item}</span></div>)}</div></article>)}</div>
+        <div className={s.sectionHead}><span className={s.eyebrow}>YOUR PREPARATION TOOLKIT</span><h2>See how Mock Buddy works.</h2><p>Try the interactive examples below and see how each tool fits into your preparation.</p></div>
+        <FeatureShowcase/>
       </div></section>
       <section id="exams" className={s.section}><div className={`${s.wrap} ${s.split}`}>
         <div className={s.splitCopy}><span className={s.eyebrow}>FIND YOUR EXAM</span><h2>Different exams. One smarter way to prepare.</h2><p>Mock Buddy is being built for competitive exam aspirants. We are beginning with UGC NET and plan to add more examinations as our content grows.</p><Link className={`${s.button} ${s.primary}`} href="/signup">Start UGC NET preparation <ArrowRight size={17} aria-hidden="true"/></Link></div>
