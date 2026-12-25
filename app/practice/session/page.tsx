@@ -187,7 +187,7 @@ export default function PracticeSessionPage(){
  const options=useMemo<Option[]>(()=>Array.isArray(q?.options)?q.options:[],[q]);
  const optionId=(o:Option,i:number)=>String(o.id??o.value??i);
  const optionText=(o:Option)=>String(o.text??o.label??o.value??"");
- const renderAssets=(assets:any[])=>Array.isArray(assets)&&assets.length>0?<div className="ps-question-assets">{assets.map((asset:any,index:number)=>{const src=asset?.storage_path?assetUrls[asset.storage_path]:"";return src?<img key={asset.storage_path||index} src={src} alt={asset.alt_text||"Question image"} style={{display:"block",maxWidth:"100%",height:"auto",margin:"10px 0",borderRadius:8}}/>:null;})}</div>:null;
+ const renderAssets=(assets:unknown)=>Array.isArray(assets)&&assets.length>0?<div className="ps-question-assets">{assets.map((asset:any,index:number)=>{const src=asset?.storage_path?assetUrls[asset.storage_path]:"";return src?<img key={asset.storage_path||index} src={src} alt={asset.alt_text||"Question image"} style={{display:"block",maxWidth:"100%",height:"auto",margin:"10px 0",borderRadius:8}}/>:null;})}</div>:null;
  const selected=(id:string)=>answers[q.id];
  const isChoice=["single_choice","assertion_reason"].includes(q?.type)||(q?.type==="passage"&&options.length>0);
  const isMulti=q?.type==="multiple_choice";
