@@ -3,6 +3,30 @@ begin;
 alter table public.questions
   add column if not exists question_key text;
 
+create table if not exists public.question_image_assets (
+ id uuid primary key default gen_random_uuid(),
+ batch_id text,
+ question_key text not null,
+ question_number integer,
+ role text not null check (role in ('question','prompt','stimulus','option','explanation')),
+ option_id text,
+ filename text not null,
+ source_label text,
+ storage_bucket text not null default 'Question Image',
+ storage_path text not null,
+ width integer,
+ height integer,
+ content_type text default 'image/png',
+ uploaded_by uuid references auth.users(id) on delete set null,
+ created_at timestamptz not null default now()
+);
+
+create index if not exists question_image_assets_key_idx on public.question_image_assets(question_key);
+alter table public.question_image_assets enable row level security;
+drop policy if exists question_image_assets_admin_all on public.question_image_assets;
+create policy question_image_assets_admin_all on public.question_image_assets
+ for all to authenticated using (public.is_mockmaster_admin()) with check (public.is_mockmaster_admin());
+
 create unique index if not exists questions_question_key_uidx
   on public.questions(question_key)
   where question_key is not null;
