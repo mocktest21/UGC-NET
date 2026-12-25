@@ -112,3 +112,16 @@
 @keyframes mbAuthDraw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
 @keyframes mbAuthAppear { from { opacity:0; } to { opacity:1; } }
 @media(prefers-reduced-motion:reduce) { .progressArt * { animation:none!important; } }
+
+/* Goal trail: a distinctive, symbolic visual instead of another analytics chart. */
+.aside{background:radial-gradient(ellipse at 90% 25%,#3046B8 0%,#17245F 65%);gap:30px}
+.goalArt{position:relative;padding:12px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.17)}
+.goalArt svg{display:block;width:100%;height:auto}
+.goalTrack{stroke-dasharray:1;animation:mbAuthDraw 1.5s ease-out both}
+.goalPoint{animation:mbAuthAppear .45s ease-out both}
+.goalFlag{animation:mbAuthAppear .5s 1.35s both}
+.goalTag{display:flex;align-items:center;gap:8px;padding:10px 11px;border-radius:10px;color:#EEF1FF;background:rgba(255,255,255,.10);font-size:12px;font-weight:500}
+.goalTag svg{width:17px;height:17px;flex-shrink:0}
+.mobileMotivation{display:none}
+@media(max-width:760px){.mobileMotivation{display:flex;align-items:center;gap:9px;background:var(--mb-tint);color:var(--mb-primary);font-size:13px;font-weight:600;padding:11px 13px;border-radius:12px;margin:0 0 18px}.mobileMotivation svg{flex-shrink:0}}
+@media(prefers-reduced-motion:reduce){.goalArt *{animation:none!important}}
