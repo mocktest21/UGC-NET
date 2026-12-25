@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Inter } from "next/font/google";
-import { ArrowRight, ArrowDown, BookOpen, Bookmark, ChartNoAxesColumnIncreasing, CheckCircle2, GraduationCap, Menu, Plus, RotateCcw, SlidersHorizontal, Target } from "lucide-react";
+import { ArrowRight, ArrowDown, BookOpen, ChartNoAxesColumnIncreasing, CheckCircle2, GraduationCap, Menu, Plus, RotateCcw, SlidersHorizontal, Target } from "lucide-react";
 import theme from "./styles/design-system.module.css";
 import s from "./homepage.module.css";
 import { DeviceVisual, FeatureShowcase } from "./HomepageVisuals";
+import PreparationJourney from "./PreparationJourney";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });
 
@@ -12,13 +13,6 @@ export const metadata: Metadata = {
   title: "Mock Buddy | Personalised Competitive Exam Preparation",
   description: "Build your own practice tests, revise mistakes, track question coverage and prepare with exam-style mocks. Free access during launch, starting with UGC NET.",
 };
-
-const steps = [
-  { icon: SlidersHorizontal, title: "Practise your way", description: "Choose what to study and how much time to spend." },
-  { icon: ChartNoAxesColumnIncreasing, title: "Understand your results", description: "See performance across units and topics after practice." },
-  { icon: Bookmark, title: "Learn from mistakes", description: "Revisit incorrect answers and questions you saved." },
-  { icon: RotateCcw, title: "Practise with purpose", description: "Use focused revision to work on areas that need attention." },
-];
 
 const faqs = [
   { question: "Is Mock Buddy free?", answer: "Yes. All currently available student features are free during our launch. We may introduce paid plans in the future." },
@@ -64,8 +58,8 @@ export default function Home() {
         <div className={s.stripItem}><ChartNoAxesColumnIncreasing size={25} aria-hidden="true"/><div>Know what to practise next<small>Use performance insights</small></div></div>
       </div></div>
       <section id="how-it-works" className={s.section}><div className={s.wrap}>
-        <div className={s.sectionHead}><span className={s.eyebrow}>THE MOCK BUDDY APPROACH</span><h2>Practice is only the beginning.</h2><p>Build a preparation routine where every attempt helps inform your next one.</p></div>
-        <div className={s.steps}>{steps.map(({icon:Icon,title,description},i)=><article className={s.step} key={title}><div className={s.stepTop}><Icon size={26} aria-hidden="true"/><span>STEP 0{i+1}</span></div><h3>{title}</h3><p>{description}</p></article>)}</div>
+        <div className={s.sectionHead}><span className={s.eyebrow}>THE MOCK BUDDY APPROACH</span><h2>Practice is only the beginning.</h2><p>Follow one example from custom practice to focused revision. Watch the walkthrough or choose any step to explore.</p></div>
+        <PreparationJourney/>
       </div></section>
       <section id="features" className={`${s.section} ${s.soft}`}><div className={s.wrap}>
         <div className={s.sectionHead}><span className={s.eyebrow}>YOUR PREPARATION TOOLKIT</span><h2>See how Mock Buddy works.</h2><p>Try the interactive examples below and see how each tool fits into your preparation.</p></div>
