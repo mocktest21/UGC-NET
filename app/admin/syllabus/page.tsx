@@ -16,7 +16,7 @@ const EMPTY={name:"",code:"",description:"",display_order:"0",unit_number:"1",is
 
 export default function AdminSyllabusPage(){
  const router=useRouter();
- const [supabase]=useState(()=>createSupabaseBrowserClient());
+ const [supabase,setSupabase]=useState<ReturnType<typeof createSupabaseBrowserClient>|null>(null);
  const [checking,setChecking]=useState(true),[admin,setAdmin]=useState(false);
  const [level,setLevel]=useState<Level>("exams");
  const [rows,setRows]=useState<Record<Level,Row[]>>({exams:[],papers:[],subjects:[],units:[],topics:[]});
@@ -28,6 +28,7 @@ export default function AdminSyllabusPage(){
  const [showImport,setShowImport]=useState(false),[importRows,setImportRows]=useState<ImportRow[]>([]),[importFile,setImportFile]=useState(""),[importing,setImporting]=useState(false),[importSummary,setImportSummary]=useState("");
 
  const load=useCallback(async()=>{
+  if(!supabase)return;
   const keys:Level[]=["exams","papers","subjects","units","topics"];
   const res=await Promise.all(keys.map(k=>supabase.from(k).select("*").order("display_order").order("name")));
   const next={} as Record<Level,Row[]>;
@@ -43,7 +44,7 @@ export default function AdminSyllabusPage(){
   setSubject(v=>v||next.subjects[0]?.id||"");setUnit(v=>v||next.units[0]?.id||"");
  },[supabase]);
 
- useEffect(()=>{let alive=true;(async()=>{
+ useEffect(()=>{let alive=true;if(!supabase){setSupabase(createSupabaseBrowserClient());return()=>{alive=false;};}(async()=>{
   const {data,error:e}=await supabase.auth.getUser();if(!alive)return;
   if(e||!data.user){router.replace("/admin/login");return;}
   if(data.user.app_metadata?.role!=="admin"){setChecking(false);return;}
