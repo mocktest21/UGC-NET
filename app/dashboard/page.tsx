@@ -1,392 +1,181 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Activity, ArrowRight, Bell, BookOpen, CalendarDays, CheckCircle2,
-  CircleHelp, Clock3, Eye, Flame, ClipboardCheck, GraduationCap, House, LogOut, Menu, NotebookPen,
-  Radio, ShieldCheck, Sparkles, Target, TrendingUp, UserRound, X
-} from "lucide-react";
-import StudentWorkspaceHeader from "@/components/navigation/StudentWorkspaceHeader";
-import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
+import { Inter } from "next/font/google";
+import { Activity, ArrowRight, Bell, BookOpen, CalendarDays, ChevronDown, ChevronRight, ClipboardCheck, ExternalLink, Flame, GraduationCap, House, LogOut, NotebookPen, Radio, RefreshCw, SlidersHorizontal, Target, UserRound } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import "./home.css";
+import theme from "@/app/styles/design-system.module.css";
+import s from "./dashboard-redesign.module.css";
 
-type Preferences = {
-  category: string | null;
-  is_pwd: boolean;
-  qualification_goal: "Assistant Professor" | "JRF" | "Both" | null;
-  target_exam_cycle: string | null;
-  subject_name?: string | null;
-};
-type Attempt = {
-  id: string;
-  title?: string | null;
-  score: number | null;
-  max_score: number | null;
-  submitted_at?: string | null;
-  status?: string | null;
-  percentage?: number | null;
-};
-type ReadinessData = { full_length_mock_count?: number; attempts?: Attempt[] };
-type HomeData = {
-  overall?: {
-    attempts?: number;
-    completed_tests?: number;
-    total_questions?: number;
-    unique_questions?: number;
-    average_score?: number | null;
-    accuracy?: number | null;
-    average_time?: number | null;
-  };
-  attempts?: Attempt[];
-};
+const inter=Inter({subsets:["latin"],display:"swap"});
+type Preferences={category:string|null;is_pwd:boolean;qualification_goal:string|null;target_exam_cycle:string|null;subject_name:string|null};
+type Unit={id:string;name:string;paper_name:string;attempted:number;incorrect:number;accuracy:number|null};
+type HomeData={overall?:{completed_tests?:number;unique_questions_attempted?:number;answered_responses?:number;accuracy?:number|null;incorrect_answers?:number};units?:Unit[]};
+type Readiness={full_length_mock_count?:number;attempts?:{score:number|null;max_score:number|null;submitted_at?:string|null}[]};
+type Notice={id:number;title:string;source_url:string;new_until:string|null};
+type Goals={mocks:number;questions:number};
+type DailyActivity={streak:number;mocks:number;questions:number};
+const defaultGoals={mocks:1,questions:50};
+const nav=[{href:"/dashboard",label:"Home",Icon:House},{href:"/practice",label:"Practice",Icon:BookOpen},{href:"/analytics",label:"Analytics",Icon:Activity},{href:"/personal-notebook",label:"Notebook",Icon:NotebookPen},{href:"/live-test",label:"Live tests",Icon:Radio}];
+const shortcuts=[{href:"/practice/build-test",label:"Build a test",description:"Choose topics and time",Icon:SlidersHorizontal},{href:"/practice",label:"Practice centre",description:"Quick sets & smart quiz",Icon:BookOpen},{href:"/personal-notebook",label:"Personal notebook",description:"Review saved questions",Icon:NotebookPen},{href:"/live-test",label:"Live tests",description:"See published tests",Icon:Radio}];
+const fmt=(n:number|null|undefined)=>n===null||n===undefined||!Number.isFinite(Number(n))?"—":Number(n).toLocaleString("en-IN",{maximumFractionDigits:1});
+const istDate=(value:Date|string)=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));
+const dayNumber=(key:string)=>Date.parse(key+"T00:00:00Z")/86400000;
+const dateLabel=(key:string)=>new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(key+"T00:00:00Z"));
+const bounded=(n:number,max:number)=>Math.min(max,Math.max(0,Math.floor(Number.isFinite(n)?n:0)));
 
-const fmt = (value: number | null | undefined) =>
-  value === null || value === undefined ? "—" : Number(value).toLocaleString("en-IN", { maximumFractionDigits: 1 });
-function provisionalExamDate(cycle: string | null | undefined): string | null {
-  if (!cycle) return null;
-  const match = cycle.trim().match(/^([A-Za-z]+)\s+(\d{4})$/);
-  if (!match) return null;
-  const months: Record<string,string> = { january:"01", february:"02", march:"03", april:"04", may:"05", june:"06", july:"07", august:"08", september:"09", october:"10", november:"11", december:"12" };
-  const month = months[match[1].toLowerCase()];
-  return month ? `${match[2]}-${month}-15` : null;
+function GoalRow({label,value,target}:{label:string;value:number|null;target:number|null}){
+ const percent=value!==null&&target!==null&&target>0?Math.min(100,value/target*100):0;
+ return <div className={s.goalRow}><div className={s.goalLabel}><span>{label}</span><b>{value===null||target===null?"—":target===0?"Not set":fmt(value)+" / "+fmt(target)}</b></div>{target!==null&&target>0&&value!==null&&<div className={s.track} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.min(value,target)} aria-valuetext={value+" of "+target}><span data-done={value>=target} style={{width:percent+"%"}}/></div>}</div>;
 }
 
-const duration = (seconds: number | null | undefined) => {
-  if (seconds === null || seconds === undefined) return "—";
-  return seconds < 60 ? Math.round(seconds) + " sec" : Math.floor(seconds / 60) + "m " + Math.round(seconds % 60) + "s";
-};
+export default function HomePage(){
+ const router=useRouter();
+ const [name,setName]=useState("Student");
+ const [preferences,setPreferences]=useState<Preferences|null>(null);
+ const [data,setData]=useState<HomeData|null>(null);
+ const [readiness,setReadiness]=useState<Readiness|null>(null);
+ const [examDate,setExamDate]=useState<string|null>(null);
+ const [scheduleUnavailable,setScheduleUnavailable]=useState(false);
+ const [dailyTargets,setDailyTargets]=useState<Goals|null>(null);
+ const [draft,setDraft]=useState<Goals>(defaultGoals);
+ const [activity,setActivity]=useState<DailyActivity|null>(null);
+ const [notices,setNotices]=useState<Notice[]|null>(null);
+ const [loading,setLoading]=useState(true);
+ const [refreshing,setRefreshing]=useState(false);
+ const [error,setError]=useState("");
+ const [goalError,setGoalError]=useState("");
+ const [editor,setEditor]=useState(false);
+ const [saving,setSaving]=useState(false);
+ const [signingOut,setSigningOut]=useState(false);
+ const [accountError,setAccountError]=useState("");
+ const busy=useRef(false);
+ const saveBusy=useRef(false);
+ const accountRef=useRef<HTMLDetailsElement>(null);
+ useEffect(()=>{function close(e:PointerEvent){if(e.target instanceof Node&&!accountRef.current?.contains(e.target))accountRef.current?.removeAttribute("open");}function escape(e:KeyboardEvent){if(e.key==="Escape"&&accountRef.current?.open){accountRef.current.open=false;accountRef.current.querySelector("summary")?.focus();}}document.addEventListener("pointerdown",close);document.addEventListener("keydown",escape);return()=>{document.removeEventListener("pointerdown",close);document.removeEventListener("keydown",escape);};},[]);
 
-export default function HomePage() {
-  const router = useRouter();
-  const [student, setStudent] = useState({ name: "Student", email: "", phone: "" });
-  const [preferences, setPreferences] = useState<Preferences | null>(null);
-  const [data, setData] = useState<HomeData | null>(null);
-  const [readiness, setReadiness] = useState<ReadinessData | null>(null);
-  const [examScheduleDate, setExamScheduleDate] = useState<string | null>(null);
-  const [dailyTargets, setDailyTargets] = useState({mocks:1,questions:50});
-  const [targetDraft, setTargetDraft] = useState({mocks:1,questions:50});
-  const [targetEditorOpen, setTargetEditorOpen] = useState(false);
-  const [savingTargets, setSavingTargets] = useState(false);
-  const [dailyActivity, setDailyActivity] = useState({streak:0,mocks:0,questions:0});
-  const [notices, setNotices] = useState<{id:number;title:string;source_url:string;first_seen_at:string;new_until:string|null}[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [profileDialogOpen, setProfileDialogOpen] = useState(false);
-  const [editingProfile, setEditingProfile] = useState(false);
-  const [savingProfile, setSavingProfile] = useState(false);
-  const [profileError, setProfileError] = useState("");
-  const [profileSuccess, setProfileSuccess] = useState("");
-  const [subjectOptions, setSubjectOptions] = useState<{id:string;name:string}[]>([]);
-  const [editProfile, setEditProfile] = useState({name:"",phone:"",subjectId:"",category:"",isPwd:false,goal:"Both",cycle:"June 2027"});
-  const [signingOut, setSigningOut] = useState(false);
-
-  async function loadHome(initial = false) {
-    if (initial) setLoading(true); else setRefreshing(true);
-    setError("");
-    try {
-      const db = createSupabaseBrowserClient();
-      const { data: auth, error: authError } = await db.auth.getUser();
-      if (authError || !auth.user) { router.replace("/login"); return; }
-      const meta = auth.user.user_metadata || {};
-      setStudent({
-        name: meta.full_name || "Student",
-        email: auth.user.email || "",
-        phone: meta.phone_number || ""
-      });
-
-      const [prefResult, analyticsResult, readinessResult] = await Promise.all([
-        db.from("student_exam_preferences")
-          .select("selected_subject_id,category,is_pwd,qualification_goal,target_exam_cycle,subjects(name)")
-          .eq("student_id", auth.user.id)
-          .limit(1)
-          .maybeSingle(),
-        db.rpc("student_get_dashboard_analytics", { p_from: null, p_to: null }),
-        db.rpc("student_get_readiness_metrics")
-      ]);
-      if (prefResult.error) throw prefResult.error;
-      if (analyticsResult.error) throw analyticsResult.error;
-      if (readinessResult.error) throw readinessResult.error;
-      const pref = prefResult.data as any;
-      const examCycle = String(pref?.target_exam_cycle || "December 2026");
-      const selectedSubjectId=String(pref?.selected_subject_id||"");
-      const { data: scheduleRow, error: scheduleError } = selectedSubjectId
-        ? await db.from("subject_exam_schedules").select("exam_date").eq("exam_cycle",examCycle).eq("subject_id",selectedSubjectId).maybeSingle()
-        : {data:null,error:null};
-      if(scheduleError)throw scheduleError;
-      setExamScheduleDate(scheduleRow?.exam_date || provisionalExamDate(examCycle));
-      const { data: targetRow } = await db.from("student_daily_targets").select("daily_mock_target,daily_question_target").eq("student_id", auth.user.id).maybeSingle();
-      const loadedTargets = {mocks:Number(targetRow?.daily_mock_target ?? 1),questions:Number(targetRow?.daily_question_target ?? 50)};
-      setDailyTargets(loadedTargets); setTargetDraft(loadedTargets);
-      const activitySince = new Date(Date.now()-120*86400000).toISOString();
-      const { data: activityAttempts } = await db.from("test_attempts").select("id,started_at").eq("student_id",auth.user.id).gte("started_at",activitySince).limit(1000);
-      const attemptIds = (activityAttempts||[]).map((a:any)=>a.id);
-      let activityRows:any[] = [];
-      if(attemptIds.length){
-        const {data:rows} = await db.from("student_responses").select("attempt_id,test_question_id,first_seen_at,last_saved_at,response").in("attempt_id",attemptIds).limit(10000);
-        activityRows=rows||[];
-      }
-      const dateKey=(value:string)=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));
-      const todayKey=dateKey(new Date().toISOString());
-      const activeDays=new Set<string>();
-      const responseQuestionIds=[...new Set(activityRows.map((row:any)=>row.test_question_id).filter(Boolean))];
-      let canonicalQuestionByTestQuestion=new Map<string,string>();
-      if(responseQuestionIds.length){
-        const {data:mappedQuestions}=await db.from("test_questions").select("id,question_id").in("id",responseQuestionIds).limit(10000);
-        canonicalQuestionByTestQuestion=new Map((mappedQuestions||[]).map((row:any)=>[row.id,row.question_id||row.id]));
-      }
-      const todayQuestionIds=new Set<string>();
-      activityRows.forEach((row:any)=>{
-        const answered=row.response!==null&&row.response!==undefined&&row.response!==""&&(typeof row.response!=="object"||Object.keys(row.response).length>0);
-        if(!answered)return;
-        const activityDate=row.last_saved_at||row.first_seen_at;
-        if(activityDate){const key=dateKey(activityDate);activeDays.add(key);if(key===todayKey)todayQuestionIds.add(canonicalQuestionByTestQuestion.get(row.test_question_id)||row.test_question_id);}
-      });
-      let streak=0;
-      const cursor=new Date();cursor.setHours(0,0,0,0);
-      // A current streak may include yesterday when today's activity has not started yet.
-      if(!activeDays.has(todayKey)){cursor.setDate(cursor.getDate()-1);}
-      for(let i=0;i<120;i++){const key=dateKey(cursor.toISOString());if(!activeDays.has(key))break;streak++;cursor.setDate(cursor.getDate()-1);}
-      const todayMocks=(readinessResult.data?.attempts||[]).filter((a:any)=>a.submitted_at&&dateKey(a.submitted_at)===todayKey).length;
-      setDailyActivity({streak,mocks:todayMocks,questions:todayQuestionIds.size});
-      setPreferences(pref ? {
-        category: pref.category,
-        is_pwd: Boolean(pref.is_pwd),
-        qualification_goal: pref.qualification_goal,
-        target_exam_cycle: pref.target_exam_cycle,
-        subject_name: Array.isArray(pref.subjects) ? pref.subjects[0]?.name : pref.subjects?.name
-      } : null);
-      const { data: exam } = await db.from("exams").select("id").eq("code", "UGC_NET").maybeSingle();
-      const { data: paper } = exam ? await db.from("papers").select("id").eq("exam_id", exam.id).eq("code", "PAPER_2").maybeSingle() : { data: null };
-      const { data: subjectRows } = paper ? await db.from("subjects").select("id,name").eq("paper_id", paper.id).eq("is_active", true).order("display_order") : { data: [] };
-      setSubjectOptions(subjectRows || []);
-      setEditProfile({ name: meta.full_name || "Student", phone: meta.phone_number || "", subjectId: pref?.selected_subject_id || "", category: pref?.category || "", isPwd: Boolean(pref?.is_pwd), goal: pref?.qualification_goal || "Both", cycle: pref?.target_exam_cycle || "June 2027" });
-      setData((analyticsResult.data || {}) as HomeData);
-      setReadiness((readinessResult.data || {}) as ReadinessData);
-      const { data: noticeRows } = await db.from("nta_ugcnet_notices")
-        .select("id,title,source_url,first_seen_at,new_until")
-        .eq("is_active", true)
-        .order("source_order", { ascending: true })
-        .limit(6);
-      setNotices(noticeRows || []);
-    } catch (e: any) {
-      setError(e?.message || "Home could not be loaded. Please retry.");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+ async function loadHome(initial=false){
+  if(busy.current)return;busy.current=true;
+  if(initial)setLoading(true);else setRefreshing(true);setError("");
+  try{
+   const db=createSupabaseBrowserClient();
+   const {data:auth,error:authError}=await db.auth.getUser();
+   if(authError||!auth.user){router.replace("/login");return;}
+   const user=auth.user;const meta=user.user_metadata||{};
+   setName(String(meta.full_name||meta.name||user.email?.split("@")[0]||"Student").trim()||"Student");
+   if(meta.onboarding_completed!==true){router.replace("/onboarding");return;}
+   const [pref,analytics,ready,targets,updates]=await Promise.all([
+    db.from("student_exam_preferences").select("selected_subject_id,category,is_pwd,qualification_goal,target_exam_cycle,subjects(name)").eq("student_id",user.id).limit(1).maybeSingle(),
+    db.rpc("student_get_dashboard_analytics",{p_from:null,p_to:null}),
+    db.rpc("student_get_readiness_metrics"),
+    db.from("student_daily_targets").select("daily_mock_target,daily_question_target").eq("student_id",user.id).maybeSingle(),
+    db.from("nta_ugcnet_notices").select("id,title,source_url,first_seen_at,new_until").eq("is_active",true).order("source_order",{ascending:true}).limit(6)
+   ]);
+   const p=pref.data as any;
+   setPreferences(pref.error||!p?null:{category:p.category,is_pwd:Boolean(p.is_pwd),qualification_goal:p.qualification_goal,target_exam_cycle:p.target_exam_cycle,subject_name:Array.isArray(p.subjects)?p.subjects[0]?.name??null:p.subjects?.name??null});
+   setData(analytics.error?null:(analytics.data||{}) as HomeData);
+   setReadiness(ready.error?null:(ready.data||{}) as Readiness);
+   setNotices(updates.error?null:(updates.data||[]) as Notice[]);
+   const loaded=targets.error?null:{mocks:Number(targets.data?.daily_mock_target??defaultGoals.mocks),questions:Number(targets.data?.daily_question_target??defaultGoals.questions)};
+   setDailyTargets(loaded);if(loaded)setDraft(loaded);
+   if(pref.error||analytics.error||ready.error||targets.error||updates.error)setError("Some information could not be loaded. Refresh to try again.");
+   setScheduleUnavailable(Boolean(pref.error));setExamDate(null);
+   if(!pref.error&&p?.selected_subject_id&&p?.target_exam_cycle){
+    const schedule=await db.from("subject_exam_schedules").select("exam_date").eq("exam_cycle",p.target_exam_cycle).eq("subject_id",p.selected_subject_id).maybeSingle();
+    setScheduleUnavailable(Boolean(schedule.error));if(!schedule.error)setExamDate(schedule.data?.exam_date||null);
+   }
+   // Preserve the existing unique-question daily activity definition. Do not show
+   // incomplete or failed queries as a zero. The scan remains bounded to 120 days.
+   try{
+    const since=new Date(Date.now()-120*86400000).toISOString();
+    const attempts=await db.from("test_attempts").select("id,started_at").eq("student_id",user.id).gte("started_at",since).limit(1000);
+    if(attempts.error||(attempts.data||[]).length>=1000)throw new Error("Activity unavailable");
+    const ids=(attempts.data||[]).map(a=>a.id);
+    let rows:any[]=[];
+    if(ids.length){
+     const responses=await db.from("student_responses").select("attempt_id,test_question_id,first_seen_at,last_saved_at,response").in("attempt_id",ids).limit(10000);
+     if(responses.error||(responses.data||[]).length>=10000)throw new Error("Activity unavailable");
+     rows=responses.data||[];
     }
-  }
-
-  useEffect(() => { void loadHome(true); }, []);
-
-  const initials = student.name.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join("").toUpperCase();
-  const firstName = student.name.trim().split(/\s+/)[0] || "Student";
-  const overall = data?.overall || {};
-  const fullLengthAttempts = readiness?.attempts || [];
-  const scoredAttempts = fullLengthAttempts.filter(a => a.score !== null && Number(a.max_score) > 0);
-  const latestFive = scoredAttempts.slice(0, 5);
-  const fullLengthCount = Number(readiness?.full_length_mock_count || 0);
-  const averageRecent = latestFive.length
-    ? latestFive.reduce((sum, a) => sum + (Number(a.score) / Number(a.max_score) * 100), 0) / latestFive.length
-    : null;
-  const profileComplete = Boolean(preferences?.category && preferences?.qualification_goal && preferences?.target_exam_cycle && preferences?.subject_name);
-  const readinessStatus = !profileComplete || scoredAttempts.length < 5
-    ? "Insufficient Data"
-    : "Benchmark Pending";
-  const recentTrend = useMemo(() => {
-    if (latestFive.length < 2) return null;
-    const chronological = [...latestFive].reverse();
-    const first = Number(chronological[0].score) / Number(chronological[0].max_score) * 100;
-    const last = Number(chronological[chronological.length - 1].score) / Number(chronological[chronological.length - 1].max_score) * 100;
-    return last - first;
-  }, [data]);
-
-  function beginEditProfile() {
-    setEditProfile(v => ({...v, name: student.name, phone: student.phone}));
-    setProfileError(""); setProfileSuccess(""); setEditingProfile(true);
-  }
-
-  async function saveProfile() {
-    setSavingProfile(true); setProfileError(""); setProfileSuccess("");
-    try {
-      const db = createSupabaseBrowserClient();
-      const { data: { user }, error: authError } = await db.auth.getUser();
-      if (authError || !user) throw authError || new Error("Please log in again.");
-      const { data: exam, error: examError } = await db.from("exams").select("id").eq("code", "UGC_NET").maybeSingle();
-      if (examError || !exam) throw examError || new Error("UGC NET setup not found.");
-      const { error: prefError } = await db.from("student_exam_preferences").upsert({ student_id:user.id, exam_id:exam.id, selected_subject_id:editProfile.subjectId || null, category:editProfile.category || null, is_pwd:editProfile.isPwd, qualification_goal:editProfile.goal || null, target_exam_cycle:editProfile.cycle || null }, { onConflict:"student_id,exam_id" });
-      if (prefError) throw prefError;
-
-      // Countdown is based only on the selected Paper 2 subject and target cycle.
-      const { data: scheduleRow, error: scheduleError } = editProfile.subjectId
-        ? await db.from("subject_exam_schedules").select("exam_date").eq("exam_cycle",editProfile.cycle).eq("subject_id",editProfile.subjectId).maybeSingle()
-        : {data:null,error:null};
-      if(scheduleError)throw scheduleError;
-      setExamScheduleDate(scheduleRow?.exam_date || provisionalExamDate(editProfile.cycle));
-
-      const { error: updateError } = await db.auth.updateUser({ data:{ full_name:editProfile.name.trim(), phone_number:editProfile.phone.trim(), paper2_subject_id:editProfile.subjectId, category:editProfile.category, is_pwd:editProfile.isPwd, qualification_goal:editProfile.goal, target_attempt:editProfile.cycle } });
-      if (updateError) throw updateError;
-      setStudent(v => ({...v, name:editProfile.name.trim(), phone:editProfile.phone.trim()}));
-      setPreferences({category:editProfile.category, is_pwd:editProfile.isPwd, qualification_goal:editProfile.goal as Preferences["qualification_goal"], target_exam_cycle:editProfile.cycle, subject_name:subjectOptions.find(x=>x.id===editProfile.subjectId)?.name || null});
-      setProfileSuccess("Profile updated successfully."); setEditingProfile(false);
-    } catch (e:any) { setProfileError(e?.message || "Profile could not be updated."); }
-    finally { setSavingProfile(false); }
-  }
-
-  async function saveDailyTargets(){
-    setSavingTargets(true);
-    try{
-      const db=createSupabaseBrowserClient();
-      const {data:{user},error:authError}=await db.auth.getUser();
-      if(authError||!user)throw authError||new Error("Please log in again.");
-      const {error:saveError}=await db.from("student_daily_targets").upsert({student_id:user.id,daily_mock_target:Math.max(0,Math.min(10,Math.floor(targetDraft.mocks))),daily_question_target:Math.max(0,Math.min(1000,Math.floor(targetDraft.questions))),updated_at:new Date().toISOString()},{onConflict:"student_id"});
-      if(saveError)throw saveError;
-      const next={mocks:Math.max(0,Math.min(10,Math.floor(targetDraft.mocks))),questions:Math.max(0,Math.min(1000,Math.floor(targetDraft.questions)))};
-      setDailyTargets(next);setTargetDraft(next);setTargetEditorOpen(false);
-    }catch(e:any){setError(e?.message||"Daily targets could not be saved.");}
-    finally{setSavingTargets(false);}
-  }
-
-  async function signOut() {
-    setSigningOut(true);
-    const db = createSupabaseBrowserClient();
-    await db.auth.signOut();
-    router.replace("/login");
-  }
-
-  if (loading) return <MockMasterLoading variant="workspace" title="Preparing your Home" message="Loading your exam profile and progress." />;
-
-  return (
-    <div className="mm-home-page">
-      <div className="mm-home-main">
-        <StudentWorkspaceHeader
-          showNav={true}
-          rightSlot={
-            <div className="mm-home-header-actions">
-              <div className="mm-home-profile-wrap">
-                <button className="mm-home-name-trigger" type="button" onClick={() => setProfileOpen(v => !v)} aria-label="Open account menu"><span className="mm-home-trigger-avatar"><UserRound size={16}/></span><span className="mm-home-trigger-name">{student.name}</span><span className="mm-home-trigger-chevron" aria-hidden="true">⌄</span></button>
-                {profileOpen && <div className="mm-home-profile-menu">
-                  <Link href="/profile" onClick={() => setProfileOpen(false)}><UserRound size={15}/>View profile</Link>
-                  <button type="button" disabled={signingOut} onClick={() => void signOut()}><LogOut size={15}/>{signingOut ? "Logging out…" : "Log out"}</button>
-                </div>}
-              </div>
-            </div>
-          }
-          mobileMenuExtra={
-            <div className="mm-home-mobile-account">
-              <strong>{student.name}</strong>
-              <Link href="/profile"><UserRound size={15}/>View profile</Link>
-              <button type="button" disabled={signingOut} onClick={() => void signOut()}><LogOut size={15}/>{signingOut ? "Logging out…" : "Log out"}</button>
-            </div>
-          }
-        />
-        <main className="mm-home-content">
-          <section className="mm-home-welcome">
-            <div className="mm-home-welcome-main">
-              <span className="mm-home-greeting">{new Date().getHours()<12?"Good morning,":new Date().getHours()<17?"Good afternoon,":"Good evening,"}</span>
-              <h1>{firstName}</h1>
-              <div className="mm-home-welcome-meta">
-                <div><small>EXAM</small><strong>UGC-NET</strong></div>
-                <div><small>SUBJECT</small><strong>{preferences?.subject_name || "Not selected"}</strong></div>
-                <div><small>PAPERS</small><strong>1 + 2</strong></div>
-              </div>
-            </div>
-            <div className="mm-home-welcome-icon"><GraduationCap size={28}/></div>
-          </section>
-
-          {error && <div className="mm-home-error" role="alert">{error}<button type="button" onClick={() => void loadHome(false)}>Retry</button></div>}
-
-          <section className="mm-home-grid-top">
-            <article className="mm-home-card mm-home-countdown">
-              {(() => {
-                const target = examScheduleDate ? new Date(examScheduleDate + "T00:00:00") : null;
-                const today = new Date(); today.setHours(0,0,0,0);
-                const days = target ? Math.ceil((target.getTime()-today.getTime())/86400000) : null;
-                const weeks = days !== null && days > 0 ? Math.floor(days/7) : 0;
-                const rest = days !== null && days > 0 ? days%7 : 0;
-                return <>
-                  <div className="mm-home-countdown-top"><div className="mm-home-countdown-label"><span>◷</span> EXAM COUNTDOWN</div>{days !== null && days <= 30 && days > 0 && <span className="mm-home-countdown-badge">Final stretch</span>}</div>
-                  <div className="mm-home-countdown-hero"><strong>{days===null?"—":days>0?days:days===0?"Today":Math.abs(days)}</strong><div><b>{days===null?"Date not announced":days===0?"Exam day":days<0?"days overdue":"days to go"}</b><span>UGC-NET · {preferences?.subject_name || "Paper 2 subject"} · {preferences?.target_exam_cycle || "December 2026"}</span></div></div>
-                  <div className="mm-home-urgency-grid">
-                    <div className="mm-home-urgency-stat"><Flame size={18}/><strong>{dailyActivity.streak}</strong><span>Day streak</span></div>
-                    <div className="mm-home-urgency-stat"><ClipboardCheck size={18}/><strong>{dailyActivity.mocks}/{dailyTargets.mocks}</strong><span>Daily mocks</span></div>
-                    <div className="mm-home-urgency-stat"><Target size={18}/><strong>{dailyActivity.questions}/{dailyTargets.questions}</strong><span>Practice Qs</span></div>
-                  </div>
-                  <div className="mm-home-target-edit-row"><span>Daily goals</span><button type="button" onClick={()=>{setTargetDraft(dailyTargets);setTargetEditorOpen(v=>!v)}}>{targetEditorOpen?"Close":"Edit targets"}</button></div>
-                  {targetEditorOpen&&<div className="mm-home-target-editor">
-                    <label>Mocks per day<input type="number" min="0" max="10" value={targetDraft.mocks} onChange={e=>setTargetDraft(v=>({...v,mocks:Number(e.target.value)}))}/></label>
-                    <label>Practice questions per day<input type="number" min="0" max="1000" value={targetDraft.questions} onChange={e=>setTargetDraft(v=>({...v,questions:Number(e.target.value)}))}/></label>
-                    <button type="button" disabled={savingTargets} onClick={()=>void saveDailyTargets()}>{savingTargets?"Saving…":"Save daily goals"}</button>
-                  </div>}
-                  <Link className="mm-home-countdown-cta" href="/practice">Start today's practice <ArrowRight size={17}/></Link>
-                </>;
-              })()}
-            </article>
-            <article className="mm-home-card mm-home-readiness">
-              <div className="mm-home-card-title"><span className="mm-home-icon"><Target size={18}/></span><span>EXAM READINESS</span></div>
-              <div className="mm-home-readiness-status"><span className="mm-home-status-dot"/>{readinessStatus}</div>
-              <p>{!profileComplete ? "Complete your exam profile to identify the relevant qualification benchmark." : scoredAttempts.length < 5 ? "Complete at least five eligible full-length UGC-NET mocks to establish a more reliable baseline." : "Your mock-test baseline is available. An official, matching cutoff benchmark is still required before readiness can be classified."}</p>
-              <div className="mm-home-readiness-foot"><span>{fullLengthCount} eligible full-length mocks</span><span>{profileComplete ? "Profile complete" : "Profile incomplete"}</span></div>
-            </article>
-          </section>
-
-          <section className="mm-home-grid-bottom">
-            <article className="mm-home-card mm-home-pace">
-              <div className="mm-home-card-title"><span className="mm-home-icon"><TrendingUp size={18}/></span><span>REQUIRED PACE</span></div>
-              <h2>{recentTrend === null ? "Baseline building" : recentTrend > 0.5 ? "Positive score movement" : recentTrend < -0.5 ? "Review your recent trend" : "Score trend is steady"}</h2>
-              <p>{latestFive.length < 5 ? "Complete five eligible full-length UGC-NET mocks first. Then we can calculate a realistic weekly improvement target against the correct subject, category and qualification benchmark." : "Your recent mock trend is available. A precise required pace will be shown after the relevant official cutoff benchmark and exam date are verified."}</p>
-              {recentTrend !== null && <div className="mm-home-trend-chip">{recentTrend > 0 ? "+" : ""}{recentTrend.toFixed(1)} percentage points across recent mocks</div>}
-              <Link href="/practice">Go to Practice <ArrowRight size={15}/></Link>
-            </article>
-            <article className="mm-home-card mm-home-updates">
-              <div className="mm-home-card-title"><span className="mm-home-icon"><Bell size={18}/></span><span>OFFICIAL UGC-NET UPDATES</span></div>
-              <div className="mm-home-notice-heading"><div><h2>Latest notices</h2><p>Latest 6 notices from the official NTA website</p></div><span className="mm-home-verified"><ShieldCheck size={13}/> Verified</span></div>
-              {notices.length ? <div className="mm-home-notice-list">
-                {notices.map(notice => {
-                  const isNew = Boolean(notice.new_until && Date.now() < new Date(notice.new_until).getTime());
-                  return <article className="mm-home-notice-item" key={notice.id}>
-                    <div className="mm-home-notice-meta">{isNew && <span className="mm-home-new-badge">LATEST</span>}</div>
-                    <span className="mm-home-notice-title">{notice.title}</span>
-                    <a className="mm-home-notice-view" href={notice.source_url} target="_blank" rel="noopener noreferrer" aria-label={`View notice: ${notice.title}`} title="View official notice"><Eye size={17}/></a>
-                  </article>;
-                })}
-              </div> : <div className="mm-home-empty-update"><ShieldCheck size={22}/><strong>No notices loaded yet</strong><p>Notices will appear here after the first successful NTA check.</p></div>}
-              <a className="mm-home-notice-source" href="https://ugcnet.nta.nic.in/" target="_blank" rel="noreferrer">Visit official UGC-NET website <ArrowRight size={14}/></a>
-            </article>
-          </section>
-
-          <footer className="mm-home-footer"><span>© {new Date().getFullYear()} Mock Buddy</span><span>Practice. Improve. Achieve.</span></footer>
-        </main>
-      </div>
-
-      {profileDialogOpen && <div className="mm-home-modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setProfileDialogOpen(false); }}>
-        <section className="mm-home-modal" role="dialog" aria-modal="true" aria-labelledby="mm-home-profile-title">
-          <div className="mm-home-modal-head"><div><span className="mm-home-eyebrow">ACCOUNT DETAILS</span><h2 id="mm-home-profile-title">My profile</h2></div><button type="button" aria-label="Close profile" onClick={() => setProfileDialogOpen(false)}><X size={18}/></button></div>
-          <div className="mm-home-modal-identity"><span className="mm-home-avatar">{initials || "S"}</span><div><strong>{student.name}</strong><small>{student.email}</small></div></div>
-          {profileSuccess && <p className="mm-home-profile-success" role="status">{profileSuccess}</p>}
-          {profileError && <p className="mm-home-profile-error" role="alert">{profileError}</p>}
-          {editingProfile ? <div className="mm-home-edit-form">
-            <label>Full name<input value={editProfile.name} onChange={e=>setEditProfile(v=>({...v,name:e.target.value}))} required /></label>
-            <label>Mobile number<input value={editProfile.phone} onChange={e=>setEditProfile(v=>({...v,phone:e.target.value}))} inputMode="tel" /></label>
-            <label>Paper 2 subject<select value={editProfile.subjectId} onChange={e=>setEditProfile(v=>({...v,subjectId:e.target.value}))}><option value="">Select subject</option>{subjectOptions.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-            <label>Category<select value={editProfile.category} onChange={e=>setEditProfile(v=>({...v,category:e.target.value}))}><option value="">Select category</option>{["General","EWS","OBC-NCL","SC","ST"].map(x=><option key={x}>{x}</option>)}</select></label>
-            <label>PwBD<select value={editProfile.isPwd?"yes":"no"} onChange={e=>setEditProfile(v=>({...v,isPwd:e.target.value==="yes"}))}><option value="no">No</option><option value="yes">Yes</option></select></label>
-            <label>Qualification goal<select value={editProfile.goal} onChange={e=>setEditProfile(v=>({...v,goal:e.target.value}))}>{["Assistant Professor","JRF","Both"].map(x=><option key={x}>{x}</option>)}</select></label>
-            <label>Target exam cycle<select value={editProfile.cycle} onChange={e=>setEditProfile(v=>({...v,cycle:e.target.value}))}>{["December 2026","June 2027","December 2027","June 2028"].map(x=><option key={x}>{x}</option>)}</select></label>
-            <div className="mm-home-edit-actions"><button type="button" onClick={()=>setEditingProfile(false)}>Cancel</button><button type="button" disabled={savingProfile || !editProfile.name.trim()} onClick={()=>void saveProfile()}>{savingProfile?"Saving…":"Save changes"}</button></div>
-          </div> : <><dl><div><dt>Full name</dt><dd>{student.name}</dd></div><div><dt>Email address</dt><dd>{student.email}</dd></div><div><dt>Mobile number</dt><dd>{student.phone || "Not provided"}</dd></div><div><dt>Paper 2 subject</dt><dd>{preferences?.subject_name || "Not selected"}</dd></div><div><dt>Category</dt><dd>{preferences?.category || "Not provided"}</dd></div><div><dt>PwBD</dt><dd>{preferences?.is_pwd ? "Yes" : "No"}</dd></div><div><dt>Qualification goal</dt><dd>{preferences?.qualification_goal || "Not provided"}</dd></div><div><dt>Target exam cycle</dt><dd>{preferences?.target_exam_cycle || "Not provided"}</dd></div></dl><button className="mm-home-modal-close" type="button" onClick={beginEditProfile}>Edit profile</button></>}
-          <button className="mm-home-modal-secondary" type="button" onClick={() => setProfileDialogOpen(false)}>Close</button>
-        </section>
-      </div>}
-    </div>
-  );
-}
-
-function ClipboardIcon() {
-  return <BookOpen size={18}/>;
+    const today=istDate(new Date());const activeDays=new Set<string>();const todayIds=new Set<string>();
+    rows.forEach(row=>{
+     const answered=row.response!==null&&row.response!==undefined&&row.response!==""&&(typeof row.response!=="object"||Object.keys(row.response).length>0);
+     const timestamp=row.last_saved_at||row.first_seen_at;
+     if(!answered||!timestamp)return;
+     const key=istDate(timestamp);activeDays.add(key);
+     if(key===today&&row.test_question_id)todayIds.add(row.test_question_id);
+    });
+    let unique=0;
+    if(todayIds.size){
+     const ids=[...todayIds];const canonical=new Set<string>();
+     for(let i=0;i<ids.length;i+=150){
+      const mapped=await db.from("test_questions").select("id,question_id").in("id",ids.slice(i,i+150));
+      if(mapped.error||mapped.data?.length!==ids.slice(i,i+150).length)throw new Error("Activity unavailable");
+      (mapped.data||[]).forEach(row=>canonical.add(row.question_id||row.id));
+     }
+     unique=canonical.size;
+    }
+    let streak=0;let cursor=dayNumber(today)-(activeDays.has(today)?0:1);
+    for(let i=0;i<120;i++,cursor--){if(!activeDays.has(new Date(cursor*86400000).toISOString().slice(0,10)))break;streak++;}
+    if(ready.error)throw new Error("Activity unavailable");
+    const todayMocks=((ready.data as Readiness|null)?.attempts||[]).filter(a=>a.submitted_at&&istDate(a.submitted_at)===today).length;
+    setActivity({streak,mocks:todayMocks,questions:unique});
+   }catch{setActivity(null);}
+  }catch{setError("Your dashboard could not be loaded. Please try again.");}
+  finally{busy.current=false;setLoading(false);setRefreshing(false);}
+ }
+ useEffect(()=>{void loadHome(true);},[]);
+ async function saveGoals(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();if(saveBusy.current)return;saveBusy.current=true;setSaving(true);setGoalError("");
+  try{
+   const db=createSupabaseBrowserClient();const {data:{user},error:authError}=await db.auth.getUser();
+   if(authError||!user)throw new Error("Please log in again.");
+   const next={mocks:bounded(draft.mocks,10),questions:bounded(draft.questions,1000)};
+   const {error}=await db.from("student_daily_targets").upsert({student_id:user.id,daily_mock_target:next.mocks,daily_question_target:next.questions,updated_at:new Date().toISOString()},{onConflict:"student_id"});
+   if(error)throw error;setDailyTargets(next);setDraft(next);setEditor(false);
+  }catch{setGoalError("Your goals could not be saved. Please try again.");}
+  finally{saveBusy.current=false;setSaving(false);}
+ }
+ async function signOut(){
+  if(signingOut)return;setSigningOut(true);setAccountError("");
+  try{const {error}=await createSupabaseBrowserClient().auth.signOut();if(error)throw error;window.location.assign("/login");}catch{setAccountError("Could not log out. Try again.");setSigningOut(false);}
+ }
+ const first=name.split(/\s+/)[0]||"Student";
+ const initials=name.split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
+ const overall=data?.overall;
+ const hasAttempts=Number(overall?.answered_responses??overall?.unique_questions_attempted??0)>0;
+ const weak=(data?.units||[]).filter(u=>Number(u.attempted)>=5&&Number(u.incorrect)>0&&u.accuracy!==null&&Number.isFinite(Number(u.accuracy))).sort((a,b)=>Number(a.accuracy)-Number(b.accuracy))[0];
+ const focus=weak?{title:"Review "+weak.name,description:fmt(weak.accuracy)+"% accuracy across "+fmt(weak.attempted)+" attempts in this unit. Revisit the questions you found challenging.",href:"/analytics",label:"Review performance"}:hasAttempts?{title:"Keep your practice moving",description:"Build a test around a topic you want to improve, or revisit your previous answers.",href:"/practice",label:"Start practice"}:{title:data?"Start with one focused test":"Make today count",description:data?"Choose a short practice set to begin building your performance history.":"Explore your practice options while your performance information is unavailable.",href:"/practice",label:"Start practice"};
+ const days=examDate&&/^\d{4}-\d{2}-\d{2}$/.test(examDate)?dayNumber(examDate)-dayNumber(istDate(new Date())):null;
+ const count=readiness?.full_length_mock_count;
+ const scored=(readiness?.attempts||[]).filter(a=>a.score!==null&&Number(a.max_score)>0);
+ const profileComplete=Boolean(preferences?.category&&preferences?.qualification_goal&&preferences?.target_exam_cycle&&preferences?.subject_name);
+ const safeNotices=(notices||[]).filter(n=>/^https?:\/\//i.test(n.source_url));
+ function noticeList(items:Notice[]){return <ul className={s.noticeList}>{items.map(n=><li key={n.id}><a href={n.source_url} target="_blank" rel="noopener noreferrer"><span>{n.new_until&&Date.now()<new Date(n.new_until).getTime()&&<small className={s.noticeLabel}>New notice</small>}{n.title}</span><ExternalLink size={16} aria-hidden="true"/></a></li>)}</ul>;}
+ return <div className={`${theme.theme} ${inter.className} ${s.page}`}>
+  <header className={s.header}><div className={s.headerInner}>
+   <Link href="/dashboard" className={s.brand}><span className={s.mark} aria-hidden="true">M</span>Mock Buddy</Link>
+   <nav className={s.nav} aria-label="Student navigation">{nav.map(({href,label,Icon})=><Link key={href} href={href} aria-current={href==="/dashboard"?"page":undefined}><Icon size={17} aria-hidden="true"/>{label}</Link>)}</nav>
+   <details className={s.account} ref={accountRef}><summary aria-label="Account menu"><span className={s.avatar}>{initials||"S"}</span><span className={s.accountName}>{first}</span><ChevronDown size={16} aria-hidden="true"/></summary><div className={s.accountMenu}><Link href="/profile"><UserRound size={17}/>My profile</Link><Link href="/mentorship"><GraduationCap size={17}/>Mentorship</Link><button type="button" onClick={()=>void signOut()} disabled={signingOut}><LogOut size={17}/>{signingOut?"Logging out…":"Log out"}</button>{accountError&&<p className={s.inlineError} role="alert">{accountError}</p>}</div></details>
+  </div></header>
+  {loading?<main className={s.loading} role="status"><RefreshCw className={s.spin} size={22} aria-hidden="true"/> Loading your dashboard…</main>:<main className={s.content}>
+   <section className={s.welcome}><div><h1>Welcome back, {first}.</h1><p>One focused session can make today count.</p><div className={s.profileMeta}><GraduationCap size={17} aria-hidden="true"/><span>UGC NET{preferences?.subject_name?" · "+preferences.subject_name:""}{preferences?.qualification_goal?" · "+preferences.qualification_goal:""}</span><Link href="/profile">Edit profile</Link></div></div><button type="button" className={s.refresh} disabled={refreshing||saving||editor} onClick={()=>void loadHome()} aria-label="Refresh dashboard"><RefreshCw size={17} className={refreshing?s.spin:undefined} aria-hidden="true"/><span>{refreshing?"Refreshing…":"Refresh"}</span></button></section>
+   {error&&<div className={s.error} role="alert">{error}<button type="button" className={s.secondary} disabled={refreshing||saving||editor} onClick={()=>void loadHome()}>Retry</button></div>}
+   <section className={s.top} aria-label="Your next action and daily goals">
+    <article className={`${s.card} ${s.focus}`}><div><span className={s.kicker}><Target size={17} aria-hidden="true"/> YOUR NEXT STEP</span><h2>{focus.title}</h2><p>{focus.description}</p></div><div className={s.focusFoot}><Link className={s.primary} href={focus.href}>{focus.label}<ArrowRight size={17} aria-hidden="true"/></Link>{weak&&<Link className={s.textLink} href="/practice">Practice centre</Link>}</div></article>
+    <article className={s.card}><div className={s.cardHeader}><h2>Today's goals</h2><button type="button" className={s.secondary} disabled={saving||refreshing||dailyTargets===null} onClick={()=>{if(dailyTargets)setDraft(dailyTargets);setGoalError("");setEditor(v=>!v);}} aria-expanded={editor}>{editor?"Close":"Edit goals"}</button></div><div className={s.goalRows}><GoalRow label="Practice questions" value={activity?.questions??null} target={dailyTargets?.questions??null}/><GoalRow label="Full-length mocks" value={activity?.mocks??null} target={dailyTargets?.mocks??null}/></div><div className={s.streak}><Flame size={19} aria-hidden="true"/>{activity? <span><b>{activity.streak}{activity.streak>=120?"+":""}</b> day practice streak</span>:<span>Activity information unavailable</span>}</div>{editor&&<form className={s.goalEditor} onSubmit={saveGoals}><div className={s.editorFields}><label>Questions per day<input type="number" min={0} max={1000} step={1} value={draft.questions} required onChange={e=>setDraft(v=>({...v,questions:e.target.valueAsNumber}))}/></label><label>Mocks per day<input type="number" min={0} max={10} step={1} value={draft.mocks} required onChange={e=>setDraft(v=>({...v,mocks:e.target.valueAsNumber}))}/></label></div><p>Set a realistic goal for your routine. Use 0 to turn a goal off.</p>{goalError&&<p role="alert" className={s.inlineError}>{goalError}</p>}<div className={s.editorButtons}><button type="submit" className={s.primary} disabled={saving}>{saving?"Saving…":"Save goals"}</button><button type="button" className={s.secondary} disabled={saving} onClick={()=>setEditor(false)}>Cancel</button></div></form>}</article>
+   </section>
+   <section aria-labelledby="progress-heading"><div className={s.sectionHeader}><h2 id="progress-heading">Your progress</h2><Link className={s.textLink} href="/analytics">View analytics <ChevronRight size={17}/></Link></div><div className={s.stats}>
+    {[{label:"Unique questions attempted",value:fmt(overall?.unique_questions_attempted),Icon:BookOpen},{label:"Overall accuracy",value:overall?.accuracy==null?"—":fmt(overall.accuracy)+"%",Icon:Target},{label:"Completed tests",value:fmt(overall?.completed_tests),Icon:ClipboardCheck}].map(({label,value,Icon})=><article key={label} className={s.stat}><Icon size={20} aria-hidden="true"/><strong>{value}</strong><span>{label}</span></article>)}
+   </div>{data&&!hasAttempts&&<p style={{fontSize:14,color:"#475569",margin:"10px 0 0"}}>Your results will appear here as you practise.</p>}</section>
+   <section aria-labelledby="tools-heading"><div className={s.sectionHeader}><h2 id="tools-heading">Quick access</h2></div><div className={s.quick}>{shortcuts.map(({href,label,description,Icon})=><Link key={href} href={href}><span className={s.quickIcon}><Icon size={21} aria-hidden="true"/></span><span className={s.quickText}><strong>{label}</strong><small>{description}</small></span><ChevronRight className={s.quickArrow} size={17} aria-hidden="true"/></Link>)}</div></section>
+   <section className={s.lower} aria-label="Exam information and notices">
+    <article className={s.card}><div className={s.cardHeader}><h2>Your exam</h2><CalendarDays size={21} aria-hidden="true"/></div><div className={s.examDate}><strong>{days===null?(preferences?.target_exam_cycle||"Not set"):days>0?days:days===0?"Today":"Date passed"}</strong>{days!==null&&days>0&&<span>days to go</span>}</div><p>{scheduleUnavailable?"Exam schedule is temporarily unavailable.":examDate&&days!==null?dateLabel(examDate)+" · "+(preferences?.subject_name||"Paper 2"):"Exact exam date not available. Countdown begins when the subject schedule is recorded."}</p><Link className={s.textLink} href="/profile">Manage exam preferences <ChevronRight size={16}/></Link><div className={s.readiness}><h3>Full-length mock baseline</h3>{readiness&&count!==undefined?<><GoalRow label="Scored eligible mocks (baseline)" value={scored.length} target={5}/><p>{fmt(count)} eligible full-length mocks recorded. {profileComplete&&scored.length>=5?"Baseline collected; matching cutoff benchmark still pending.":"Five scored mocks help establish a baseline. This is not a qualification prediction."}</p></>:<p>Baseline information unavailable.</p>}</div></article>
+    <article className={s.card}><div className={s.cardHeader}><h2>Official exam updates</h2><Bell size={21} aria-hidden="true"/></div>{safeNotices.length? <>{noticeList(safeNotices.slice(0,3))}{safeNotices.length>3&&<details className={s.moreNotices}><summary>More notices <ChevronDown size={16}/></summary>{noticeList(safeNotices.slice(3))}</details>}</>:<p>{notices===null?"Notices could not be loaded.":"No notices loaded yet."} You can check the NTA website directly.</p>}<a className={s.textLink} href="https://ugcnet.nta.nic.in/" target="_blank" rel="noopener noreferrer">Official UGC NET website <ExternalLink size={15}/></a></article>
+   </section>
+   <footer className={s.footer}><span>Practice. Improve. Achieve.</span><div><Link href="/about">About</Link><Link href="/contact">Support</Link><Link href="/privacy">Privacy</Link></div></footer>
+  </main>}
+ </div>;
 }
