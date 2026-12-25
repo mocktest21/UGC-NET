@@ -180,3 +180,20 @@
 @media(max-width:700px){.hero{min-height:0}.dailyVisual{gap:16px}.goalRing{width:88px;height:88px;flex-basis:88px}.tools{gap:9px}.tool,.tool:last-child{padding:12px;min-height:135px}.toolText small{font-size:12px}}
 @media(max-width:360px){.tools{grid-template-columns:1fr}.tool,.tool:last-child{display:flex;align-items:center;min-height:68px;padding:10px}.weekBar{font-size:10px}.barValue{font-size:10px}.weekBars{gap:3px}}
 @media(prefers-reduced-motion:reduce){.ringFill,.barWell span{animation:none!important}}
+
+/* Keep revision within the practice surface, not an additional dashboard card. */
+.revision{border-top:1px solid var(--mb-border);padding-top:16px;margin-top:17px;display:grid;gap:10px}
+.revision .panelHead{margin:0}
+.revision h3{margin:0;font-size:16px;font-weight:650}
+.revisionCounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.revisionCounts>div{display:grid;gap:3px;background:var(--mb-soft);border-radius:10px;padding:11px 12px;min-width:0}
+.revisionCounts strong{font-size:25px;line-height:1.2;letter-spacing:-.03em;font-weight:700;overflow-wrap:anywhere}
+.revisionCounts span{font-size:12px;color:var(--mb-muted)}
+.revision .primary{justify-self:start}
+.revision .note{margin:0}
+.weekCompare{display:grid;gap:7px;border-bottom:1px solid var(--mb-border);padding:4px 0 16px;margin-bottom:12px}
+.weekCompare>strong{font-size:14px;font-weight:650}
+.compareRow{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mb-muted);font-size:13px}
+.compareRow b{font-weight:650;color:var(--mb-ink);font-variant-numeric:tabular-nums}
+.weekCompare .note{margin:3px 0 0}
+@media(max-width:700px){.revision .primary{justify-self:stretch}.revisionCounts>div{padding:10px}}
