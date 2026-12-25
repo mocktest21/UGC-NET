@@ -115,36 +115,39 @@
 @media(max-width:420px) { .deviceLabels { gap:5px; margin-top:14px; } .deviceLabels span { font-size:12px; padding:6px 8px; } .deviceLabels svg { width:16px; } .deviceStage { min-height:0; } .frameContent { padding:12px; gap:12px; } .frameTop { padding:12px; } .fieldGrid,.examGrid { grid-template-columns:1fr; } .numbers { grid-template-columns:repeat(4,1fr); } .question { padding:10px; } .choice,.chosen { font-size:13px; padding:8px 10px; } }
 @media(prefers-reduced-motion:reduce) { .choice,.chosen,.option,.iconButton { transition:none; } }
 
-/* Hero: a symbolic upward preparation trajectory, not a score chart.
-   Finite entrance motion keeps the page calm and avoids ongoing distractions. */
-.deviceStage { aspect-ratio:1.2; }
-.growthBackdrop { position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; overflow:visible; }
-.growthGrid { stroke:var(--mb-accent); stroke-width:1; opacity:.13; fill:none; }
-.growthColumns { fill:var(--mb-accent); opacity:.18; }
-.growthColumn { transform-box:fill-box; transform-origin:center bottom; animation:mbGrowthRise 1.15s cubic-bezier(.2,.7,.2,1) both; }
-.growthColumn:nth-child(2) { animation-delay:.12s; }
-.growthColumn:nth-child(3) { animation-delay:.24s; }
-.growthColumn:nth-child(4) { animation-delay:.36s; }
-.growthColumn:nth-child(5) { animation-delay:.48s; }
-.growthColumn:nth-child(6) { animation-delay:.60s; }
-.growthTrace { fill:none; stroke:var(--mb-accent); stroke-width:4; stroke-linecap:round; stroke-linejoin:round; opacity:.7; stroke-dasharray:1; stroke-dashoffset:0; animation:mbGrowthDraw 2.25s .15s ease-out both; }
-.growthDot { fill:var(--mb-surface); stroke:var(--mb-accent); stroke-width:3; opacity:.8; animation:mbGrowthReveal .45s 1.4s both; }
-.growthArrow { fill:none; stroke:var(--mb-accent); stroke-width:4; stroke-linecap:round; stroke-linejoin:round; animation:mbGrowthReveal .45s 2.15s both; }
-.growthMilestone { fill:var(--mb-success-bg); stroke:var(--mb-success); stroke-width:1.5; }
-.growthTick { fill:none; stroke:var(--mb-success); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
-.growthFinish { animation:mbGrowthReveal .55s 2.45s both; }
-.deviceStage .laptop { z-index:1; top:17%; left:4%; width:76%; animation:mbDeviceEnter .8s .15s ease-out both; }
-.deviceStage .tabletFrame { z-index:2; bottom:5%; right:0; width:36%; animation:mbDeviceEnter .8s .32s ease-out both; }
-.deviceStage .phoneFrame { z-index:3; bottom:1%; left:4%; width:22%; animation:mbDeviceEnter .8s .48s ease-out both; }
-@keyframes mbGrowthRise { from { transform:scaleY(.08); opacity:0; } to { transform:scaleY(1); opacity:1; } }
+
+/* Standalone hero growth illustration: the chart is never obscured by devices. */
+.growthCard { min-width:0; width:100%; margin:0; padding:clamp(18px,3vw,34px); background:var(--mb-surface); border:1px solid var(--mb-border); border-radius:var(--mb-radius-xl); box-shadow:var(--mb-shadow); }
+.growthHeader { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.growthHeading { min-width:0; display:grid; gap:4px; }
+.growthHeading strong { color:var(--mb-ink); font-size:var(--mb-h3); font-weight:700; line-height:1.3; }
+.growthHeading span { color:var(--mb-muted); font-size:14px; }
+.growthIcon { display:grid; place-items:center; width:46px; height:46px; flex-shrink:0; border-radius:var(--mb-radius-md); background:var(--mb-success-bg); color:var(--mb-success); }
+.growthGraph { width:100%; height:auto; display:block; margin-top:22px; overflow:visible; }
+.growthGrid { stroke:var(--mb-border); stroke-width:1; fill:none; }
+.growthColumns { fill:var(--mb-accent); }
+.growthColumn { transform-box:fill-box; transform-origin:center bottom; opacity:.44; }
+.growthColumn:nth-child(2) { opacity:.62; }
+.growthColumn:nth-child(3) { opacity:.8; }
+.growthColumn:nth-child(4) { fill:var(--mb-primary); opacity:1; }
+.growthTrace { fill:none; stroke:var(--mb-primary); stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:0; }
+.growthDot { fill:var(--mb-surface); stroke:var(--mb-primary); stroke-width:2.5; }
+.growthArrow { fill:none; stroke:var(--mb-primary); stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round; }
+.growthMilestone { fill:var(--mb-success-bg); stroke:var(--mb-success); stroke-width:1.7; }
+.growthTick { fill:none; stroke:var(--mb-success); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+.growthLabels { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin:0 0 18px; color:var(--mb-muted); font-size:13px; font-weight:500; text-align:center; }
+.growthCard figcaption { border-top:1px solid var(--mb-border); padding-top:12px; color:var(--mb-meta); font-size:12px; text-align:center; line-height:1.5; }
+.growthCard[data-mb-growth-play="true"] .growthColumn { animation:mbGrowthRise 1s cubic-bezier(.2,.7,.2,1) both; }
+.growthCard[data-mb-growth-play="true"] .growthColumn:nth-child(2) { animation-delay:.15s; }
+.growthCard[data-mb-growth-play="true"] .growthColumn:nth-child(3) { animation-delay:.3s; }
+.growthCard[data-mb-growth-play="true"] .growthColumn:nth-child(4) { animation-delay:.45s; }
+.growthCard[data-mb-growth-play="true"] .growthTrace { animation:mbGrowthDraw 1.8s .2s ease-out both; }
+.growthCard[data-mb-growth-play="true"] .growthDot { animation:mbGrowthReveal .35s 1.45s both; }
+.growthCard[data-mb-growth-play="true"] .growthArrow { animation:mbGrowthReveal .35s 1.8s both; }
+.growthCard[data-mb-growth-play="true"] .growthFinish { animation:mbGrowthReveal .4s 2s both; }
+@keyframes mbGrowthRise { from { transform:scaleY(.06); } to { transform:scaleY(1); } }
 @keyframes mbGrowthDraw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
 @keyframes mbGrowthReveal { from { opacity:0; } to { opacity:1; } }
-@keyframes mbDeviceEnter { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:translateY(0); } }
-@media(max-width:420px) {
-  .deviceStage { aspect-ratio:1.2; min-height:0; }
-  .growthTrace,.growthArrow { stroke-width:4.5; }
-  .growthColumns { opacity:.15; }
-}
-@media(prefers-reduced-motion:reduce) {
-  .growthBackdrop *, .deviceStage .laptop,.deviceStage .tabletFrame,.deviceStage .phoneFrame { animation:none!important; transform:none!important; }
-}
+@media(max-width:760px) { .growthCard { max-width:560px; margin-inline:auto; } }
+@media(max-width:420px) { .growthLabels { font-size:12px; } .growthGraph { margin-top:14px; } .growthIcon { width:38px; height:38px; } .growthHeading span { font-size:13px; } }
+@media(prefers-reduced-motion:reduce) { .growthCard * { animation:none!important; } }
