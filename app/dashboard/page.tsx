@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Inter, Manrope } from "next/font/google";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Activity, ArrowRight, Bell, BookOpen, Bookmark, Check, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, Compass, ExternalLink, GraduationCap, House, LifeBuoy, LogOut, Megaphone, Minus, NotebookPen, Radio, RefreshCw, SlidersHorizontal, Target, TrendingUp, UserRound, X, Zap } from "lucide-react";
+import { Activity, ArrowRight, Bell, BookOpen, Bookmark, Check, ChevronDown, ChevronRight, ClipboardList, Compass, ExternalLink, GraduationCap, House, LifeBuoy, LogOut, Megaphone, Minus, NotebookPen, Radio, RefreshCw, SlidersHorizontal, Target, TrendingUp, UserRound, X, Zap } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import theme from "@/app/styles/design-system.module.css";
 import s from "./dashboard-home.module.css";
@@ -49,7 +49,6 @@ export default function StudyDesk(){
  const [goals,setGoals]=useState<Goals|null>(null);
  const [revision,setRevision]=useState<Revision|null>(null);
  const [revisionLoading,setRevisionLoading]=useState(false);
- const [recentResults,setRecentResults]=useState<Attempt[]|null>(null);
  const [revisionError,setRevisionError]=useState("");
  const [examDate,setExamDate]=useState<string|null>(null);
  const [notices,setNotices]=useState<Notice[]|null>(null);
@@ -94,12 +93,11 @@ export default function StudyDesk(){
     setRevision({incorrect:n.incorrect.length,bookmarks:n.bookmarks.length,eligible:new Set([...n.incorrect.filter(q=>Number(q.correctCount??0)===0),...n.bookmarks].map(q=>q.id)).size});
    }).catch(()=>setRevision(null)).finally(()=>setRevisionLoading(false));
    const {data:exam,error:examError}=await db.from("exams").select("id").eq("code","UGC_NET").maybeSingle();
-   const [pref,stats,targets,news,results,bank,live]=await Promise.all([
+   const [pref,stats,targets,news,bank,live]=await Promise.all([
     db.from("student_exam_preferences").select("selected_subject_id,qualification_goal,target_exam_cycle,subjects(name)").eq("student_id",user.id).eq("exam_id",exam?.id||"").maybeSingle(),
     db.rpc("student_get_analytics_v2",{p_from:null,p_to:null}),
     db.from("student_daily_targets").select("daily_mock_target,daily_question_target").eq("student_id",user.id).maybeSingle(),
     db.from("nta_ugcnet_notices").select("id,title,source_url").eq("is_active",true).order("source_order",{ascending:true}).limit(6),
-    db.from("test_attempts").select("id,started_at,submitted_at,score,max_score,tests(title)").eq("student_id",user.id).in("status",["submitted","auto_submitted"]).not("submitted_at","is",null).order("submitted_at",{ascending:false}).limit(3),
     db.rpc("student_get_syllabus_tracker"),
     exam?.id?db.from("tests").select("id,title,starts_at,ends_at").eq("exam_id",exam.id).eq("mode","live").eq("status","published").gt("starts_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(10):Promise.resolve({data:[],error:null})
    ]);
@@ -111,7 +109,6 @@ export default function StudyDesk(){
     const {data:counts,error:countError}=await db.rpc("student_get_live_test_question_counts",{p_test_ids:candidates.map(t=>t.id)});
     if(!countError){const match=candidates.find(t=>(counts||[]).some((row:any)=>row.test_id===t.id&&Number(row.question_count)>0));if(match){const count=(counts||[]).find((row:any)=>row.test_id===match.id);setUpcoming({...match,question_count:Number(count.question_count)});}}
    }
-   setRecentResults(results.error?null:(results.data||[]).map((row:any)=>({id:row.id,title:(Array.isArray(row.tests)?row.tests[0]?.title:row.tests?.title)||"Completed test",started_at:row.started_at,submitted_at:row.submitted_at,score:row.score,max_score:row.max_score})));
    const p=pref.data as any;
    const meta=user.user_metadata||{};
    const validGoal=(value:unknown)=>{if(typeof value!=="string")return null;const normalized=value.trim().toLowerCase();return ["JRF","Assistant Professor","Both"].find(item=>item.toLowerCase()===normalized)||null;};
@@ -190,7 +187,6 @@ export default function StudyDesk(){
  const daily=new Map((analytics?.consistency||[]).map(row=>[row.activity_date,Number(row.questions)||0]));
  const questionsToday=analytics?daily.get(today)||0:null;
  const activeDays=analytics?days.filter(day=>(daily.get(day)||0)>0).length:null;
- const recent=recentResults??[];
  const dailyPercent=goals&&goals.questions>0&&questionsToday!==null?percent(questionsToday,goals.questions):null;
  const safeNotices=(notices||[]).filter(n=>/^https?:\/\//i.test(n.source_url));
  const goal=profile?.goal==="Both"?"JRF":profile?.goal;
@@ -214,11 +210,11 @@ export default function StudyDesk(){
    <details ref={account} className={s.account}><summary aria-label="Account menu"><span className={s.avatar}>{initials||"S"}</span><span className={s.accountName}>{first}</span><ChevronDown size={16} aria-hidden="true"/></summary><div className={s.menu}><Link href="/profile"><UserRound size={18}/> My profile</Link><Link href="/mentorship"><GraduationCap size={18}/> Mentorship</Link><Link href="/contact"><LifeBuoy size={18}/> Help & support</Link><button type="button" disabled={signingOut} onClick={()=>void signOut()}><LogOut size={18}/>{signingOut?"Logging out…":"Log out"}</button>{accountError&&<p className={s.inlineError} role="alert">{accountError}</p>}</div></details></div>
   </div>
    {!loading&&<div className={s.mobileHero}>
-    <h1>Hello, {first}</h1><p>Ready for today's practice?</p>
+    <h1>Hello, {first}!</h1>
     <Link href="/profile" className={s.mobileExam} aria-label="View or edit your exam and goal">
-     <div className={s.mobileExamCopy}><small>My exam</small><strong>UGC NET <span><ChevronDown size={15} aria-hidden="true"/></span></strong><span className={s.mobileExamMeta}>{[profile?.subject,profile?.cycle].filter(Boolean).join(" · ")||"Set your exam goal"}</span>
+     <div className={s.mobileExamCopy}><strong><small>My exam</small><span className={s.mobileExamName}>UGC NET</span><ChevronRight size={15} aria-hidden="true"/></strong><span className={s.mobileExamMeta}>{[profile?.subject,profile?.cycle].filter(Boolean).join(" · ")||"Set your exam goal"}</span>
       {(profile?.goal||showCountdown)&&<span className={s.mobileExamExtra}>{[profile?.goal==="Both"?"JRF & Assistant Professor":profile?.goal,showCountdown?(countdown===0?"Exam today":countdown+" days to go"):null].filter(Boolean).join(" · ")}</span>}
-     </div><span className={s.mobileExamIcon}><GraduationCap size={26} aria-hidden="true"/></span>
+     </div><span className={s.mobileExamIcon}><GraduationCap size={21} aria-hidden="true"/></span>
     </Link>
    </div>}
   </header>
@@ -254,9 +250,6 @@ export default function StudyDesk(){
       {!revisionLoading&&revision&&revision.eligible>0?<button type="button" className={`${s.mobileCard} ${s.mobileTile}`} disabled={busy} onClick={()=>void startRevision()}><span className={s.mobileTileIcon}><Bookmark size={20} aria-hidden="true"/></span><span><strong>Smart Quiz</strong><small className={s.mobileSub}>{fmt(revision.eligible)} to revise</small></span></button>:<Link href="/personal-notebook" className={`${s.mobileCard} ${s.mobileTile}`}><span className={s.mobileTileIcon}><Bookmark size={20} aria-hidden="true"/></span><span><strong>Smart Quiz</strong><small className={s.mobileSub}>{revisionLoading?"Checking questions…":revision?"No questions to revise":"Open notebook"}</small></span></Link>}
       {[{href:"/practice/build-test",label:"Build a test",desc:"Your units and time",Icon:SlidersHorizontal},{href:"/practice#full-length-mocks",label:"Full mocks",desc:"Full-length tests",Icon:ClipboardList},{href:"/live-test",label:"Live tests",desc:upcoming&&upcomingLabel?upcomingLabel+" IST":"Test with others",Icon:Radio}].map(({href,label,desc,Icon})=><Link key={href} href={href} className={`${s.mobileCard} ${s.mobileTile}`}><span className={s.mobileTileIcon}><Icon size={20} aria-hidden="true"/></span><span><strong>{label}</strong><small className={s.mobileSub}>{desc}</small></span></Link>)}
      </div>{revisionError&&<p className={s.inlineError} role="alert">{revisionError}</p>}
-    </section>
-    <section className={s.mobileSection} aria-labelledby="mobile-results-heading"><div className={s.mobileSectionHead}><h2 id="mobile-results-heading">Recent results</h2><Link href="/analytics" className={s.link}>Analytics <ChevronRight size={15}/></Link></div>
-     <div className={`${s.mobileCard} ${s.mobileResults}`}>{recent.length?recent.slice(0,2).map(a=>{const scorePercent=a.score!=null&&a.max_score!=null&&Number(a.max_score)>0?Math.round(Number(a.score)/Number(a.max_score)*100):null;return <Link key={a.id} href={"/practice/result?"+new URLSearchParams({attempt:a.id}).toString()} className={s.mobileResult}><span className={s.mobileResultBadge} aria-label={scorePercent===null?"Score unavailable":scorePercent+" percent of maximum marks"}>{scorePercent===null?"—":scorePercent+"%"}</span><span className={s.mobileResultCopy}><strong>{a.title}</strong><small className={s.mobileSub}>{a.submitted_at?new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"}).format(new Date(a.submitted_at)):"Completed"}</small></span><b className={s.mobileResultScore}>{a.score!=null&&a.max_score!=null?fmt(a.score)+"/"+fmt(a.max_score):"View"} <ChevronRight size={15}/></b></Link>}):<p className={s.note}>{recentResults===null?"Results unavailable.":"Complete a test to review your results here."}</p>}</div>
     </section>
     {safeNotices.length>0&&<a href={safeNotices[0].source_url} target="_blank" rel="noopener noreferrer" className={`${s.mobileCard} ${s.mobileNotice}`}><strong>NTA update <ExternalLink size={13} aria-hidden="true"/></strong>{safeNotices[0].title}</a>}
     <footer className={s.footer}><button className={s.textButton} type="button" disabled={busy||saving||editing} onClick={()=>void load()}><RefreshCw size={15} className={refreshing?s.spin:undefined}/>{refreshing?"Refreshing…":"Refresh dashboard"}</button></footer>
@@ -294,7 +287,6 @@ export default function StudyDesk(){
      {unexplored&&<div className={s.recRowV4}><span className={s.recommendIcon} data-tone="teal"><Compass size={22} aria-hidden="true"/></span><div className={s.recommendCopy}><h3>{unexplored.name}</h3><p>Not practised yet</p></div><button className={s.recLinkV4} type="button" disabled={busy} onClick={()=>void startFocus(unexplored,unexplored.paperCode)}>Explore <ArrowRight size={15}/></button></div>}
     </div>{actionError&&<p className={s.inlineError} role="alert">{actionError}</p>}{revisionError&&<p className={s.inlineError} role="alert">{revisionError}</p>}</section>
    </div>
-   <section aria-labelledby="results-heading"><div className={s.sectionHead}><h2 id="results-heading">Recent results</h2><Link href="/analytics" className={s.link}>View analytics <ChevronRight size={16}/></Link></div><div className={`${s.panel} ${s.resultsPanel}`}>{recent.length?recent.map(a=><Link className={s.resultRow} key={a.id} href={"/practice/result?"+new URLSearchParams({attempt:a.id}).toString()}><ClipboardCheck size={20} aria-hidden="true"/><span><strong>{a.title}</strong><small>{a.submitted_at?dateLabel(istDate(a.submitted_at)):"Completed"}</small></span><b>{a.score!=null&&a.max_score!=null?fmt(a.score)+"/"+fmt(a.max_score):"View"}</b><ChevronRight size={16} aria-hidden="true"/></Link>):<p className={s.note}>{recentResults===null?"Results unavailable.":"Complete a test to review your results here."}</p>}</div></section>
    <footer className={s.footer}><span>Mock Buddy · Practice. Improve. Achieve.</span><button className={s.textButton} type="button" disabled={busy||saving||editing} onClick={()=>void load()}><RefreshCw size={15} className={refreshing?s.spin:undefined}/>{refreshing?"Refreshing…":"Refresh dashboard"}</button></footer>
    </div>
    <dialog ref={quickDialog} className={s.quickDialog} aria-labelledby="quick-dialog-title" onCancel={e=>{if(starting)e.preventDefault()}} onClose={()=>setDistribution(null)}><div className={s.dialogHead}><h2 id="quick-dialog-title">20-question practice</h2><button type="button" className={s.dialogClose} disabled={starting} aria-label="Close practice preview" onClick={()=>quickDialog.current?.close()}><X size={20}/></button></div>{distribution&&<><p className={s.note}>Sample distribution from the eligible bank ({fmt(distribution.selected)} questions). The actual random set may differ.</p><div className={s.dialogGroups}>{[{title:"Papers",items:distribution.papers},{title:"Units",items:distribution.units},{title:"Sources",items:distribution.sources}].map(({title,items})=>Array.isArray(items)&&items.length>0?<div key={title}><h3>{title}</h3>{items.map((item,i)=><div key={i}><span>{item.name}</span><b>{item.count}</b></div>)}</div>:null)}</div>{quickError&&<p className={s.inlineError} role="alert">{quickError}</p>}<button className={s.primary} type="button" disabled={busy} onClick={()=>void startQuick("twenty")}>{starting?"Preparing test…":"Start practice"} <ArrowRight size={17}/></button></>}</dialog>
