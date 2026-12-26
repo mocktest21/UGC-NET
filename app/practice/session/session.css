@@ -759,3 +759,127 @@
 .ps-launch-back{position:absolute;top:max(18px,env(safe-area-inset-top));left:18px;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border:1px solid #ffffff70;border-radius:10px;background:#ffffff18;color:#fff;font:700 12px var(--font-poppins),Arial,sans-serif;cursor:pointer}
 .ps-launch-back:active{background:#ffffff30}
 @media(max-width:560px){.ps-launch-back{top:max(14px,env(safe-area-inset-top));left:14px;min-height:38px;padding:0 11px}.ps-launch-brand{margin-top:38px}}
+
+
+/* Focus Mode V2: isolated workspace, independent of legacy practice CSS. */
+body:has(.ps2-shell) nav.mm-bottom-nav,body:has(.ps2-ready) nav.mm-bottom-nav{display:none!important}
+.ps2-shell,.ps2-ready{font-family:var(--font-inter),Inter,system-ui,sans-serif;color:#17213b;background:#f6f8fc;box-sizing:border-box}
+.ps2-shell *,.ps2-ready *{box-sizing:border-box}
+.ps2-shell{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;--ps2-question-size:20px;--ps2-option-size:16px}
+.ps2-shell[data-font=small]{--ps2-question-size:18px;--ps2-option-size:14px}
+.ps2-shell[data-font=large]{--ps2-question-size:23px;--ps2-option-size:18px}
+.ps2-shell button,.ps2-shell input,.ps2-shell textarea,.ps2-ready button{font:inherit}
+.ps2-shell button,.ps2-ready button{cursor:pointer}
+.ps2-shell button:disabled,.ps2-ready button:disabled{opacity:.5;cursor:not-allowed}
+.ps2-shell :is(button,input,textarea):focus-visible,.ps2-ready button:focus-visible{outline:3px solid #6478ed;outline-offset:2px}
+.ps2-header{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 24px;min-height:66px;background:#fff;border-bottom:1px solid #e2e8f0}
+.ps2-brand{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:750;letter-spacing:-.04em;white-space:nowrap}
+.ps2-logo{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#3046b8;color:white;font-size:22px;flex-shrink:0}
+.ps2-title{min-width:0;text-align:center;display:grid;gap:2px}
+.ps2-title strong{font-size:14px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps2-title small{font-size:11px;color:#64748b}
+.ps2-head-actions{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.ps2-timer{display:flex;align-items:center;gap:8px;background:#eef1ff;color:#3046b8;border:1px solid #dce3ff;border-radius:9px;padding:6px 10px;min-height:44px;white-space:nowrap}
+.ps2-timer>div{display:grid;gap:1px}
+.ps2-timer small{font-size:9px;font-weight:650;letter-spacing:.05em}
+.ps2-timer strong{font-size:19px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1}
+.ps2-timer[data-tone=warn]{background:#fffbeb;color:#92400e;border-color:#fde68a}
+.ps2-timer[data-tone=danger]{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+.ps2-progress{height:4px;background:#e2e8f0;flex-shrink:0}
+.ps2-progress span{display:block;background:#3046b8;height:100%}
+.ps2-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding:17px 24px;flex:1;min-height:0;width:100%;max-width:1500px;margin:auto}
+.ps2-main,.ps2-palette{min-width:0;min-height:0;border:1px solid #e2e8f0;border-radius:13px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.ps2-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 18px;border-bottom:1px solid #e2e8f0;flex-shrink:0}
+.ps2-meta-copy{display:grid;gap:3px;min-width:0}
+.ps2-meta-copy strong{font-size:15px;font-weight:650}
+.ps2-meta-copy small{font-size:11px;color:#64748b;text-transform:capitalize}
+.ps2-meta-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.ps2-marks{font-size:11px;color:#166534;background:#f0fdf4;border-radius:5px;padding:5px 7px;white-space:nowrap}
+.ps2-negative{font-size:11px;color:#64748b;white-space:nowrap}
+.ps2-outline,.ps2-icon,.ps2-primary,.ps2-review,.ps2-submit,.ps2-clear{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1px solid #cbd5e1;border-radius:8px;background:white;color:#475569;padding:8px 12px;font-size:13px!important;font-weight:600!important}
+.ps2-icon{width:44px;padding:0;color:#3046b8}
+.ps2-icon[data-active=true]{background:#eef1ff;border-color:#3046b8}
+.ps2-icon[data-active=true] svg{fill:#3046b8}
+.ps2-primary{background:#3046b8;color:white;border-color:#3046b8}
+.ps2-submit{background:#17245f;color:white;border-color:#17245f}
+.ps2-review{background:#f5f3ff;color:#6d28d9;border-color:#ddd6fe}
+.ps2-review[aria-pressed=true]{background:#6d28d9;color:white;border-color:#6d28d9}
+.ps2-clear{border-color:transparent;padding-inline:5px}
+.ps2-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px;scrollbar-width:thin}
+.ps2-content h1{font-size:var(--ps2-question-size);line-height:1.6;font-weight:650;letter-spacing:-.015em;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 20px;color:#17213b}
+.ps2-stimulus{background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:13px;margin-bottom:15px;line-height:1.65;font-size:var(--ps2-option-size);white-space:pre-wrap;overflow-wrap:anywhere}
+.ps2-stimulus summary{cursor:pointer;font-weight:650;font-size:14px;color:#3046b8;min-height:44px;display:list-item;align-content:center}
+.ps2-options{display:grid;gap:10px}
+.ps2-option{width:100%;display:flex;align-items:flex-start;gap:12px;min-height:54px;text-align:left;padding:12px;border:1px solid #cbd5e1;border-radius:9px;background:white;color:#17213b;font-size:var(--ps2-option-size)!important;line-height:1.55}
+.ps2-option[aria-pressed=true]{background:#eef1ff;border-color:#3046b8}
+.ps2-letter{display:grid;place-items:center;width:29px;height:29px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:50%;font-size:13px;font-weight:650;flex:0 0 29px}
+.ps2-option[aria-pressed=true] .ps2-letter{background:#3046b8;border-color:#3046b8;color:white}
+.ps2-option-copy{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ps2-option-check{color:#3046b8;margin-top:5px;flex-shrink:0}
+.ps2-assets{display:grid;gap:9px;margin:10px 0;max-width:100%}
+.ps2-assets img{display:block;max-width:100%;height:auto;max-height:440px;object-fit:contain;border-radius:6px}
+.ps2-image-action{border:1px solid #e2e8f0;background:white;color:#3046b8;border-radius:8px;min-height:44px;padding:7px 10px;display:inline-flex;align-items:center;gap:6px;justify-self:start;font-size:12px!important}
+.ps2-answer-field{display:grid;gap:7px;color:#475569;font-size:13px}
+.ps2-answer-field input,.ps2-answer-field textarea{min-width:0;width:100%;border:1px solid #cbd5e1;background:white;border-radius:9px;padding:12px;color:#17213b;font-size:16px}
+.ps2-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ps2-tools-left{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ps2-save{font-size:12px;color:#475569}
+.ps2-save[data-state=saved]{color:#166534}
+.ps2-save[data-state=error]{color:#b91c1c}
+.ps2-alert{padding:10px 12px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:8px;font-size:13px;line-height:1.5;margin-bottom:12px}
+.ps2-alert button{margin-top:6px}
+.ps2-palette{padding:14px;gap:13px}
+.ps2-palette-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ps2-palette-head h2{font-size:17px;font-weight:700;margin:0}
+.ps2-palette-close,.ps2-shade{display:none}
+.ps2-legend{display:grid;grid-template-columns:1fr 1fr;gap:9px;font-size:11px;color:#475569}
+.ps2-legend>span{display:flex;align-items:center;gap:5px;min-width:0}
+.ps2-legend b{margin-left:auto;font-size:11px;color:#17213b}
+.ps2-dot{display:block;width:11px;height:11px;flex:0 0 11px;border-radius:3px;border:1px solid #e2e8f0}
+.ps2-grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;align-content:start;padding:4px 3px;scrollbar-width:thin}
+.ps2-grid button{position:relative;min-width:0;min-height:39px;border:1px solid #e2e8f0;border-radius:7px;color:#475569;background:#f1f5f9;font-size:13px;font-weight:650}
+.ps2-grid button[data-state=answered],.ps2-dot[data-state=answered]{background:#15803d;color:white;border-color:#15803d}
+.ps2-grid button[data-state=unanswered],.ps2-dot[data-state=unanswered]{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}
+.ps2-grid button[data-state=review],.ps2-dot[data-state=review]{background:#6d28d9;color:white;border-color:#6d28d9}
+.ps2-dot[data-state=unvisited]{background:#f1f5f9}
+.ps2-grid button[aria-current=true]{outline:2px solid #3046b8;outline-offset:2px}
+.ps2-review-dot{position:absolute;right:3px;bottom:3px;width:7px;height:7px;border-radius:50%;background:#bbf7d0;border:1px solid #166534}
+.ps2-palette-foot{padding-top:9px;border-top:1px solid #e2e8f0}
+.ps2-palette-foot button{width:100%}
+.ps2-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0;min-height:66px;padding:9px 24px max(9px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e2e8f0}
+.ps2-footer-center{font-size:12px;color:#64748b;text-align:center}
+.ps2-open-palette{display:none}
+.ps2-footer .ps2-primary{min-width:150px}
+.ps2-overlay{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#17213b99;padding:16px}
+.ps2-dialog{width:min(100%,440px);max-height:90dvh;overflow:auto;background:#fff;border-radius:16px;padding:22px;color:#17213b;box-shadow:0 20px 60px #17213b33}
+.ps2-dialog h2{font-size:22px;font-weight:700;line-height:1.3;margin:0 0 8px}
+.ps2-dialog p{font-size:13px;color:#475569;line-height:1.6;margin:0 0 12px}
+.ps2-dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.ps2-submit-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.ps2-submit-stats>div{border-radius:9px;background:#f1f5f9;padding:10px;display:grid;gap:4px}
+.ps2-submit-stats strong{font-size:24px;font-weight:750}
+.ps2-submit-stats span{font-size:12px}
+.ps2-submit-stats [data-state=answered]{background:#f0fdf4;color:#166534}
+.ps2-submit-stats [data-state=unanswered]{background:#fef2f2;color:#b91c1c}
+.ps2-submit-stats [data-state=review]{background:#f5f3ff;color:#6d28d9}
+.ps2-stacked{display:flex;height:7px;overflow:hidden;border-radius:7px;background:#e2e8f0}
+.ps2-stacked span{height:100%}
+.ps2-image-modal{width:min(1100px,100%);max-height:90dvh;overflow:auto;background:white;border-radius:12px;padding:13px;display:grid;gap:10px}
+.ps2-image-modal img{max-width:none;min-width:100%;height:auto;display:block}
+.ps2-image-modal .ps2-outline{justify-self:end}
+.ps2-ready{min-height:100dvh;display:grid;place-items:center;padding:18px;background:linear-gradient(135deg,#17245f,#3046b8);color:white}
+.ps2-ready-card{width:min(100%,490px);display:grid;justify-items:center;gap:17px;text-align:center}
+.ps2-ready-brand{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:750}
+.ps2-ready-label{font-size:11px;letter-spacing:.12em;color:#dce3ff;font-weight:650}
+.ps2-ready h1{font-size:32px;font-weight:750;margin:0;color:white;line-height:1.25}
+.ps2-ready-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:100%}
+.ps2-ready-stats>div{display:grid;gap:5px;background:#ffffff16;border-radius:12px;padding:16px 8px}
+.ps2-ready-stats strong{font-size:27px;font-weight:750;color:white}
+.ps2-ready-stats small,.ps2-ready p{font-size:13px;color:#dce3ff;margin:0;line-height:1.6}
+.ps2-ready .ps2-primary{background:white;color:#3046b8;border-color:white;min-width:200px}
+.ps2-ready .ps2-outline{background:transparent;color:white;border-color:#ffffff66}
+.ps2-countdown{display:grid;place-items:center;width:100px;height:100px;border:3px solid #ffffff7a;border-radius:50%;font-size:44px;font-weight:750}
+@media(max-width:1000px){.ps2-body{grid-template-columns:minmax(0,1fr) 255px;gap:10px;padding:12px 16px}.ps2-header{padding-inline:16px}.ps2-palette{padding:12px}.ps2-legend{font-size:10px}.ps2-meta{padding:11px 13px}.ps2-content{padding:15px}.ps2-footer{padding-inline:16px}}
+@media(max-width:900px) and (orientation:portrait),(max-width:760px){.ps2-body{display:flex;padding:10px 14px;gap:0}.ps2-main{width:100%}.ps2-brand{display:none}.ps2-title{text-align:left}.ps2-palette{display:none;position:fixed;inset:auto 0 0;z-index:91;max-height:85dvh;border-radius:17px 17px 0 0;padding:15px max(16px,env(safe-area-inset-right)) max(15px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));box-shadow:0 -10px 40px #17213b22}.ps2-palette[data-open=true]{display:flex}.ps2-palette-close{display:inline-flex}.ps2-shade[data-open=true]{display:block;position:fixed;inset:0;z-index:90;background:#17213b88;border:0}.ps2-grid{grid-template-columns:repeat(8,minmax(0,1fr));max-height:47dvh;min-height:70px}.ps2-grid button{min-height:44px}.ps2-open-palette{display:inline-flex}.ps2-footer-center{display:none}.ps2-footer{justify-content:stretch}.ps2-footer .ps2-primary{flex:1}.ps2-legend{font-size:12px}}
+@media(max-width:600px){.ps2-shell{--ps2-question-size:17px;--ps2-option-size:15px}.ps2-shell[data-font=small]{--ps2-question-size:15px;--ps2-option-size:14px}.ps2-shell[data-font=large]{--ps2-question-size:20px;--ps2-option-size:17px}.ps2-header{min-height:61px;gap:8px;padding:8px 12px}.ps2-title strong{font-size:13px}.ps2-title small{font-size:10px}.ps2-head-actions{gap:6px}.ps2-timer{min-height:42px;padding:5px 8px;gap:4px}.ps2-timer strong{font-size:17px}.ps2-timer small{display:none}.ps2-exit-text{display:none}.ps2-exit{width:40px;min-height:44px;padding:0}.ps2-body{padding:9px 10px}.ps2-meta{padding:10px;align-items:flex-start}.ps2-meta-copy strong{font-size:13px}.ps2-meta-copy small{font-size:10px}.ps2-meta-tools{gap:5px}.ps2-marks,.ps2-negative{font-size:10px}.ps2-meta-tools .ps2-icon{width:36px;min-height:36px}.ps2-content{padding:12px}.ps2-content h1{margin-bottom:15px}.ps2-option{min-height:49px;padding:10px;gap:9px}.ps2-letter{width:26px;height:26px;flex-basis:26px}.ps2-options{gap:8px}.ps2-tools{gap:6px}.ps2-tools-left{gap:5px}.ps2-review,.ps2-clear{font-size:12px!important;padding:7px}.ps2-footer{min-height:65px;padding:8px 10px max(8px,env(safe-area-inset-bottom));gap:7px}.ps2-prev-text{display:none}.ps2-prev{width:44px;padding:0}.ps2-open-palette{padding:8px;min-width:88px}.ps2-footer .ps2-primary{min-width:0;padding:8px;font-size:12px!important}.ps2-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.ps2-dialog{padding:17px}.ps2-ready h1{font-size:26px}.ps2-ready-stats strong{font-size:23px}}
+@media(max-width:350px){.ps2-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.ps2-meta-tools{max-width:55%}.ps2-head-actions{gap:4px}.ps2-timer strong{font-size:15px}}
