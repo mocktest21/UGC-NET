@@ -1,8 +1,8 @@
 import type {Metadata} from "next";
-import StudentSectionPage from "@/app/components/StudentSectionPage";
+import PracticeCentre from "./PracticeCentre";
 
-export const metadata:Metadata={title:"Practice Centre | Mock Buddy",description:"Build custom tests, revise incorrect questions and practise with Mock Buddy."};
+export const metadata:Metadata={title:"Practice Centre | Mock Buddy",description:"Build your test, attempt fixed mocks and practise previous year questions."};
 
-export default function PracticePage() {
-  return <StudentSectionPage section="practice" />;
+export default function PracticePage(){
+ return <PracticeCentre/>;
 }
