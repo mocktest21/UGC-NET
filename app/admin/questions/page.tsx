@@ -385,7 +385,10 @@ export default function AdminQuestionsPage() {
         const uploadedByRole:Record<string,any[]>={prompt:[],stimulus:[],explanation:[]};
         const optionAssets=new Map<string,any[]>();
         for(const asset of rowAssets){
-          const path="questions/"+(typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2))+".png";
+          const originalName=String(asset.path||"image.png").split(/[\\/]/).pop()||"image.png";
+          const safeName=originalName.replace(/[^a-zA-Z0-9._-]/g,"_");
+          const uniquePrefix=typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2);
+          const path=uniquePrefix+"-"+safeName;
           const blob=new Blob([asset.data as any],{type:asset.content_type||"image/png"});
           const {error:uploadError}=await supabase.storage.from("Question Image").upload(path,blob,{contentType:asset.content_type||"image/png",upsert:false});
           if(uploadError)throw new Error("Image upload failed for Excel row "+rowNo+": "+uploadError.message);
