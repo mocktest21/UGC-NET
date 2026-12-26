@@ -324,3 +324,44 @@ a.prepTile:hover{box-shadow:0 4px 14px #17213b0b;border-color:currentColor}
 @media(max-width:950px){.page .signature{gap:12px;padding-inline:17px}.workspaceV4{grid-template-columns:minmax(0,1fr);grid-template-areas:"practice" "stats" "recommend";gap:18px}.workspaceStats{grid-template-columns:1fr 1fr;gap:12px}.page .signature h2{font-size:28px}}
 @media(max-width:700px){.page .content{padding-top:16px;gap:16px}.page .welcome .date{display:none}.page .signature{grid-template-columns:minmax(0,1fr) auto auto;gap:8px;min-height:96px;padding:11px 12px}.page .signature h2{font-size:25px}.page .signatureLabel{font-size:10px}.page .signatureMeta{font-size:12px;line-height:1.4}.ambitionTarget,.examCountdown{min-width:55px;padding-left:8px;gap:2px}.ambitionTarget strong,.examCountdown strong{font-size:27px}.ambitionTarget small,.examCountdown small{font-size:10px}.ambitionTarget[data-long=true] strong{font-size:14px;max-width:96px}.ambitionTarget .targetExtra{font-size:10px}.page .signatureEdit{grid-column:1/-1;justify-self:end;min-height:36px;padding:3px 7px;font-size:12px}.page .signature[data-countdown=false]{grid-template-columns:minmax(0,1fr) auto auto}.page .signature[data-countdown=false] .signatureEdit{grid-column:auto;min-height:44px}.officialLink{font-size:0}.officialLink svg{width:17px;height:17px}.practiceV4{grid-template-columns:1fr;gap:8px}.quickV4{padding:11px;gap:9px}.quickHeadingV4 h3{font-size:16px}.quickV4 .quickChoices button{display:flex;gap:8px;align-items:baseline;justify-content:center;min-height:44px}.quickV4 .quickChoices b{font-size:16px}.shortcutsV4{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.shortcutV4{flex-direction:column;justify-content:center;gap:7px;min-height:76px;padding:9px 5px;text-align:center}.shortcutV4 strong{font-size:12px;flex:none}.shortcutV4>svg:last-child{display:none}.workspaceStats{grid-template-columns:1fr;gap:8px}.statPanelV4{padding:12px}.statPanelV4 .goalCount{font-size:21px}.statPanelV4 .daysRow{display:none}.statPanelV4 .metrics strong{font-size:25px}.recRowV4{min-height:57px;gap:9px}.recRowV4 .recommendCopy h3{font-size:14px}.recRowV4 .recommendCopy p{font-size:12px}.recLinkV4{font-size:12px}.upcomingV4{padding:10px;gap:8px}.upcomingV4 .recommendCopy h3{font-size:14px}}
 @media(max-width:360px){.page .signature h2{font-size:22px}.page .signature{gap:6px}.ambitionTarget,.examCountdown{min-width:48px;padding-left:6px}.ambitionTarget strong,.examCountdown strong{font-size:24px}.page .signatureMeta{font-size:11px}.recRowV4 .recommendIcon{width:32px;height:32px;flex-basis:32px}}
+
+/* V4 visual alignment: shared columns and matched card edges, including empty states. */
+.page .headerInner{max-width:1240px}
+.page .content{max-width:1240px;gap:22px;padding-top:24px}
+.page .signature{min-height:110px}
+.page .signature[data-countdown=false]{grid-template-columns:minmax(0,1fr) auto auto}
+.workspaceV4{grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);grid-template-areas:"practice stats" "recommend recommend";gap:22px 20px;align-items:stretch}
+.workspaceV4 .sectionHead{min-height:44px;margin-bottom:9px;align-items:center}
+.workspaceV4 .sectionHead h2{font-size:20px;line-height:1.3;font-weight:700}
+.practiceAreaV4{display:flex;flex-direction:column;min-width:0}
+.practiceV4{flex:1;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:10px;align-items:stretch}
+.quickV4{justify-content:center;padding:18px;gap:18px;min-height:158px}
+.quickHeadingV4 h3{font-size:18px}
+.quickV4 .quickChoices{gap:9px}
+.quickV4 .quickChoices button{min-height:64px}
+.shortcutsV4{grid-template-rows:repeat(3,minmax(51px,1fr));gap:10px}
+.shortcutV4{padding:12px 15px}
+.shortcutV4 strong{font-size:15px}
+.workspaceStats{display:grid;grid-template-rows:auto 1fr;align-content:start;gap:10px}
+.statSectionV5{display:flex;flex-direction:column;min-width:0}
+.statSectionV5 .statPanelV4{flex:1}
+.statPanelV4{padding:15px 16px;border-radius:13px}
+.goalPanelV5{display:flex;flex-direction:column;justify-content:center}
+.goalVisualV5{display:flex;align-items:center;justify-content:center;gap:16px;min-width:0}
+.goalRingV5{position:relative;display:grid;place-items:center;width:76px;height:76px;flex:0 0 76px}
+.goalRingV5 svg{position:absolute;inset:0;width:100%;height:100%}
+.goalRingV5 strong{font-size:18px;font-weight:750;line-height:1;color:var(--mb-ink)}
+.goalPanelV5 .goalCount{margin:0;font-size:26px;line-height:1.2;font-weight:750;min-width:0;overflow-wrap:anywhere}
+.goalPanelV5 .goalCount small{display:block;margin-top:4px;font-size:12px;letter-spacing:0}
+.goalTrackV5{display:none}
+.goalPanelV5 .daysRow{border-top:1px solid var(--mb-border);padding-top:10px;margin-top:10px}
+.progressPanelV5{display:flex;flex-direction:column;justify-content:center;min-height:94px}
+.progressPanelV5 .metrics strong{font-size:28px}
+.progressPanelV5 .metrics small{font-size:12px}
+.progressPanelV5 .note{margin:0}
+.recsV4{border-radius:13px}
+.recRowV4{min-height:64px}
+.upcomingV4{margin-top:10px}
+@media(min-width:951px){.workspaceStats[data-editing=true]{align-self:start}.practiceAreaV4:has(+.workspaceStats[data-editing=true]) .practiceV4{flex:0 0 auto}}
+@media(max-width:950px){.workspaceV4{grid-template-columns:minmax(0,1fr);grid-template-areas:"practice" "stats" "recommend";gap:18px}.workspaceStats{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:12px;align-items:stretch}.practiceV4{flex:none}.quickV4{min-height:156px}.workspaceV4 .sectionHead h2{font-size:19px}}
+@media(max-width:700px){.page .content{padding-top:16px;gap:16px}.page .signature{min-height:96px}.workspaceV4{gap:16px}.workspaceV4 .sectionHead{min-height:34px;margin-bottom:7px}.workspaceV4 .sectionHead h2{font-size:18px}.practiceV4{grid-template-columns:1fr;gap:8px}.quickV4{padding:12px;gap:9px;min-height:0}.quickHeadingV4 h3{font-size:16px}.quickV4 .quickChoices button{min-height:44px}.shortcutsV4{grid-template-rows:none;gap:7px}.shortcutV4{min-height:76px;padding:9px 5px}.shortcutV4 strong{font-size:12px}.workspaceStats{grid-template-columns:1fr;gap:10px}.statPanelV4{padding:12px}.goalRingV5{display:none}.goalVisualV5{justify-content:flex-start}.goalPanelV5 .goalCount{font-size:23px}.goalPanelV5 .goalCount small{display:inline;margin:0 0 0 3px}.goalTrackV5{display:block;margin-top:8px}.progressPanelV5{min-height:0}.progressPanelV5 .metrics strong{font-size:25px}.recRowV4{min-height:57px}}
