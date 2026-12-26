@@ -72,6 +72,7 @@ export default function StudentSectionPage({section}:{section:Section}){
   if(active)setLoading(false);
  })().catch(e=>{if(active){setError(e instanceof Error?e.message:"Unable to load your workspace.");setLoading(false);}});
  return()=>{active=false;};},[router,section]);
+ useEffect(()=>{if(loading||section!=="practice"||window.location.hash!=="#full-length-mocks")return;const frame=window.requestAnimationFrame(()=>document.getElementById("full-length-mocks")?.scrollIntoView({block:"start",behavior:"instant"}));return()=>window.cancelAnimationFrame(frame);},[loading,section]);
  if(loading)return <MockMasterLoading variant={section==="practice"?"builder":section==="personal-notebook"?"notebook":"workspace"} title={section==="practice"?"Preparing your practice centre":section==="live-test"?"Loading scheduled tests":"Opening your personal notebook"}/>;
  const page=content[section];
  return <main className="mm-workspace-page">
@@ -124,7 +125,7 @@ export default function StudentSectionPage({section}:{section:Section}){
       </Link>
      </section>
     </section>
-    <section className="mm-practice-v2-premium mm-full-length-section">
+    <section id="full-length-mocks" style={{scrollMarginTop:100}} className="mm-practice-v2-premium mm-full-length-section">
      <div><span>UGC NET MOCK EXAMS</span><small> Paper 1 + Paper 2 · 180 minutes</small></div>
      <h2>Full-Length Mock Tests</h2><p>Attempt the complete exam with 50 Paper 1 and 100 Paper 2 questions.</p>
      {fullLengthTests.length===0?<div className="mm-live-empty-inline">No Full-Length Tests published yet.</div>:<div className="mm-completed-live-grid mm-full-length-grid">{fullLengthTests.map(test=><article className="mm-completed-live-card" key={test.id}>
