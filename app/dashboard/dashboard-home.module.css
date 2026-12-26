@@ -373,9 +373,9 @@ a.prepTile:hover{box-shadow:0 4px 14px #17213b0b;border-color:currentColor}
 @media(max-width:700px){
  .page.mobilePremiumPage{background:#f5f6fb;color:#101736;font-family:var(--mb-mobile-font),Inter,system-ui,sans-serif}
  .mobilePremiumPage .desktopHome{display:none}
- .mobilePremiumPage .header{position:relative;top:auto;z-index:auto;border:0;background:radial-gradient(circle at 0% 100%,rgba(120,130,255,.35),transparent 45%),repeating-radial-gradient(circle at 100% 0%,transparent 0,transparent 26px,rgba(255,255,255,.09) 26px,rgba(255,255,255,.09) 28px),linear-gradient(160deg,#15193f,#2b2f8f);color:white;padding-bottom:64px}
+ .mobilePremiumPage .header{position:relative;top:auto;z-index:auto;border:0;background:radial-gradient(circle at 0% 100%,rgba(120,130,255,.35),transparent 45%),repeating-radial-gradient(circle at 100% 0%,transparent 0,transparent 26px,rgba(255,255,255,.09) 26px,rgba(255,255,255,.09) 28px),linear-gradient(160deg,#15193f,#2b2f8f);color:white;padding-bottom:12px}
  .mobilePremiumPage .header[data-loading=true]{padding-bottom:0}
- .mobilePremiumPage .headerInner{padding:10px 20px 0;min-height:58px;gap:8px}
+ .mobilePremiumPage .headerInner{padding:5px 16px 0;min-height:54px;gap:8px}
  .mobilePremiumPage .brand{color:white;font-size:16px;font-weight:800;letter-spacing:0;gap:10px}
  .mobilePremiumPage .mark{width:34px;height:34px;border-radius:10px;background:white;color:#2b2f8f;font-size:20px;font-weight:800}
  .mobilePremiumPage .headerActions{gap:6px}
@@ -388,23 +388,23 @@ a.prepTile:hover{box-shadow:0 4px 14px #17213b0b;border-color:currentColor}
  .mobilePremiumPage .nav{background:white;border-color:#e4e7f2}
  .mobilePremiumPage .nav a{font-weight:700;border-radius:12px;color:#545c7a;min-height:51px}
  .mobilePremiumPage .nav a[aria-current=page]{color:#3538cd;background:#eeefff}
- .mobilePremiumPage .mobileHero{display:block;padding:14px 20px 0}
- .mobileHero h1{font-size:26px;font-weight:800;line-height:1.3;margin:0;letter-spacing:-.025em;overflow-wrap:anywhere;color:white}
+ .mobilePremiumPage .mobileHero{display:block;padding:4px 16px 0}
+ .mobileHero h1{font-size:22px;font-weight:800;line-height:1.25;margin:0 0 8px;letter-spacing:-.025em;overflow-wrap:anywhere;color:white}
  .mobileHero>p{font-size:13px;font-weight:600;color:#cfd2ff;margin:3px 0 16px}
- .mobileExam{display:flex;align-items:center;gap:12px;padding:13px 15px;border-radius:16px;border:1px solid #ffffff33;background:#ffffff1a;color:white;min-width:0}
- .mobileExamCopy{display:grid;gap:3px;flex:1;min-width:0}
+ .mobileExam{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:12px;border:1px solid #ffffff33;background:#ffffff1a;color:white;min-width:0}
+ .mobileExamCopy{display:grid;gap:2px;flex:1;min-width:0}
  .mobileExamCopy>small{font-size:11px;font-weight:700;color:#cfd2ff}
- .mobileExamCopy>strong{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:800;line-height:1.3;color:white}
- .mobileExamCopy>strong span{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#ffffff2e;flex-shrink:0}
- .mobileExamMeta{font-size:12px;font-weight:600;color:#cfd2ff;overflow-wrap:anywhere}
- .mobileExamExtra{font-size:11px;color:#e3e5ff;line-height:1.4}
- .mobileExamIcon{width:48px;height:48px;flex:0 0 48px;border-radius:14px;background:#ffd36b;color:#1c1f4a;display:grid;place-items:center}
- .mobilePremiumPage .content{display:block;position:relative;max-width:none;padding:0 16px calc(90px + env(safe-area-inset-bottom));margin-top:-44px}
- .mobileHome{display:flex;flex-direction:column;gap:22px}
+ .mobileExamCopy>strong{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:16px;font-weight:800;line-height:1.25;color:white}.mobileExamCopy>strong small{font-size:11px;font-weight:650;color:#cfd2ff;margin-right:3px}
+ .mobileExamName{font-size:16px;font-weight:800;line-height:1.25}
+ .mobileExamMeta{font-size:11px;line-height:1.35;font-weight:600;color:#cfd2ff;overflow-wrap:anywhere}
+ .mobileExamExtra{font-size:10px;color:#e3e5ff;line-height:1.4}
+ .mobileExamIcon{width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#ffd36b;color:#1c1f4a;display:grid;place-items:center}
+ .mobilePremiumPage .content{display:block;position:relative;max-width:none;padding:12px 14px calc(90px + env(safe-area-inset-bottom));margin-top:0}
+ .mobileHome{display:flex;flex-direction:column;gap:16px}
  .mobileCard{min-width:0;background:white;border:1px solid #e4e7f2;border-radius:18px;box-shadow:0 4px 14px rgba(16,23,54,.06)}
- .mobileGoal{display:flex;flex-direction:column;gap:15px;padding:17px}
- .mobileGoalRow{display:flex;align-items:center;gap:15px}
- .mobileRing{position:relative;width:92px;height:92px;flex:0 0 92px;display:grid;place-items:center}
+ .mobileGoal{display:flex;flex-direction:column;gap:10px;padding:13px}
+ .mobileGoalRow{display:flex;align-items:center;gap:12px}
+ .mobileRing{position:relative;width:80px;height:80px;flex:0 0 80px;display:grid;place-items:center}
  .mobileRing svg{position:absolute;inset:0;width:100%;height:100%}
  .mobileRingText{display:grid;justify-items:center;line-height:1.2;z-index:1}
  .mobileRingText strong{font-size:20px;font-weight:800;color:#101736;font-variant-numeric:tabular-nums}
@@ -419,7 +419,7 @@ a.prepTile:hover{box-shadow:0 4px 14px #17213b0b;border-color:currentColor}
  .mobileStats strong{font-size:18px;font-weight:800;line-height:1.2;color:#101736}
  .mobileStats small{font-size:11px;color:#545c7a;font-weight:600}
  .mobileQuick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- .mobileQuick button{min-height:50px;border:1px solid #3538cd;border-radius:12px;background:#3538cd;color:white;font-size:13px;font-weight:800;padding:7px;cursor:pointer;line-height:1.4}
+ .mobileQuick button{min-height:46px;border:1px solid #3538cd;border-radius:12px;background:#3538cd;color:white;font-size:13px;font-weight:800;padding:7px;cursor:pointer;line-height:1.4}
  .mobileQuick button+button{background:white;color:#3538cd;border-color:#c9cbf3}
  .mobileHome button:disabled{opacity:.5;cursor:not-allowed}
  .mobileSection{display:grid;gap:10px;min-width:0}
@@ -455,3 +455,5 @@ a.prepTile:hover{box-shadow:0 4px 14px #17213b0b;border-color:currentColor}
 @media(max-width:350px){.mobilePremiumPage .content{padding-inline:12px}.mobilePremiumPage .mobileHero,.mobilePremiumPage .headerInner{padding-inline:14px}.mobileGoal{padding:13px}.mobileGoalRow{gap:10px}.mobileRing{width:80px;height:80px;flex-basis:80px}.mobileStats{gap:12px}.mobileQuick{gap:7px}.mobileQuick button{font-size:12px}.mobileTile{padding:11px}}
 
 @media(max-width:700px){.mobilePremiumPage .headerActions{position:relative;z-index:42}.mobilePremiumPage .content{z-index:auto}.mobileRingText strong{max-width:80px;overflow-wrap:anywhere;text-align:center}.mobileGoalTitle h2{min-width:0}.mobilePremiumPage .mobileExam:focus-visible,.mobilePremiumPage .header :is(summary,a):focus-visible{outline-color:#ffd36b}}
+
+@media(max-width:700px){.mobilePremiumPage .header{height:auto;min-height:0;max-height:none;overflow:visible}.mobilePremiumPage .content{margin-top:0;min-height:0}.mobilePremiumPage .nav{z-index:50}.mobilePremiumPage .mobileHero{height:auto;min-height:0}.mobileExamCopy>strong svg{flex-shrink:0}.mobileGoalInfo{line-height:1.35}.mobileGoalTitle button{min-height:36px}.mobileStats{margin-top:6px}.mobilePremiumPage .mobileExamName{white-space:nowrap}}
