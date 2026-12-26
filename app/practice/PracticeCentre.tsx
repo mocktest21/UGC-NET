@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useEffect,useRef,useState} from "react";
-import {ArrowLeft,ArrowRight,BookOpen,CalendarDays,ChevronRight,ClipboardList,GraduationCap,SlidersHorizontal} from "lucide-react";
+import {ArrowLeft,ArrowRight,BookOpen,CalendarDays,ChevronRight,ClipboardList,GraduationCap,History,SlidersHorizontal} from "lucide-react";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import PracticeShell from "./PracticeShell";
 import s from "./practice-centre.module.css";
@@ -14,14 +14,44 @@ type Context={examId:string;studentId:string;papers:Paper[];subjects:Subject[];p
 type Mock={id:string;title:string;description:string|null;duration_seconds:number;total_marks:number;previous?:{score:number|null;max_score:number|null}};
 type Group={id:string;name:string;count:number};
 const features=[
- {tone:"build",title:"Build Your Test",description:"Your topics. Your pace.",detail:"Paper · Units · Source · Time",action:"Create test",href:"/practice/build-test",Icon:SlidersHorizontal},
- {tone:"mocks",title:"Mock Tests",description:"Prepare for the real exam.",detail:"Full-length · Paper 1 · Paper 2",action:"Explore mocks",href:"#full-length-mocks",Icon:ClipboardList},
- {tone:"pyq",title:"PYQs",description:"Practise previous year questions.",detail:"Paper-wise · Unit-wise · Year-wise",action:"Practise PYQs",href:"#pyqs",Icon:BookOpen}
+ {tone:"build",title:"Build Your Test",description:"Practise what you need.",detail:"Paper · Units · Source · Time",action:"Create test",href:"/practice/build-test",Icon:SlidersHorizontal},
+ {tone:"mocks",title:"Mock Tests",description:"Experience exam-style tests.",detail:"Full-length · Paper 1 · Paper 2",action:"Explore mocks",href:"#full-length-mocks",Icon:ClipboardList},
+ {tone:"pyq",title:"PYQs",description:"Learn from past examinations.",detail:"Paper-wise · Unit-wise · Year-wise",action:"Practise PYQs",href:"#pyqs",Icon:BookOpen}
 ];
-function Art({tone}:{tone:string}){
- if(tone==="build")return <svg viewBox="0 0 150 105" aria-hidden="true"><rect x="26" y="17" width="92" height="76" rx="13" fill="#3046B8" opacity=".08" transform="rotate(-9 72 55)"/><rect x="33" y="8" width="90" height="80" rx="12" fill="white" stroke="#D3DCF9" transform="rotate(5 78 48)"/><g stroke="#3046B8" strokeWidth="2.5" strokeLinecap="round"><path d="M48 30H108M48 49H108M48 68H108"/></g><g fill="#3046B8" stroke="white" strokeWidth="3"><circle cx="68" cy="30" r="7"/><circle cx="94" cy="49" r="7"/><circle cx="61" cy="68" r="7"/></g></svg>;
- if(tone==="mocks")return <svg viewBox="0 0 150 105" aria-hidden="true"><rect x="29" y="14" width="86" height="78" rx="10" fill="#B45309" opacity=".1" transform="rotate(-8 72 53)"/><rect x="43" y="12" width="68" height="78" rx="9" fill="white" stroke="#EAD5AE" transform="rotate(5 77 51)"/><rect x="61" y="8" width="32" height="13" rx="4" fill="#C38B34"/><g stroke="#B45309" strokeWidth="2" strokeLinecap="round" fill="none"><path d="M55 34l4 4 7-8M73 35h24M55 52l4 4 7-8M73 53h24M55 70l4 4 7-8M73 71h24"/></g></svg>;
- return <svg viewBox="0 0 150 105" aria-hidden="true"><rect x="27" y="18" width="96" height="72" rx="12" fill="#0F766E" opacity=".08"/><rect x="36" y="10" width="80" height="72" rx="10" fill="white" stroke="#B9DDD0"/><path d="M36 31H116V20Q116 10 106 10H46Q36 10 36 20Z" fill="#0F766E"/><path d="M55 5v13M97 5v13" stroke="#D2EBE3" strokeWidth="5" strokeLinecap="round"/><g fill="#D5EDE6"><rect x="48" y="42" width="12" height="10" rx="2"/><rect x="69" y="42" width="12" height="10" rx="2"/><rect x="90" y="42" width="12" height="10" rx="2"/><rect x="48" y="60" width="12" height="10" rx="2"/><rect x="90" y="60" width="12" height="10" rx="2"/></g><rect x="69" y="60" width="12" height="10" rx="2" fill="#0F766E"/></svg>;
+function PreparationBanner(){
+ return <section className={s.preparationBanner} aria-labelledby="preparation-heading">
+  <div className={s.bannerCopy}><small>YOUR PREPARATION SPACE</small><h2 id="preparation-heading"><span className={s.bannerDesktop}>Prepare with purpose.</span><span className={s.bannerMobile}>Every question counts.</span></h2><p>Build confidence. Test your knowledge. Improve with every attempt.</p></div>
+  <svg className={s.bannerArt} viewBox="0 0 300 128" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="none" stroke="#b9c8ff" strokeWidth="1" opacity=".15">{Array.from({length:13},(_,i)=><ellipse key={i} cx="270" cy="110" rx={30+i*12} ry={25+i*8} transform="rotate(-38 270 110)"/>)}</g><g transform="translate(165 15)" fill="none" stroke="#e4ebff" strokeWidth="2.2"><circle cx="55" cy="49" r="40" opacity=".4"/><circle cx="55" cy="49" r="28" opacity=".6"/><circle cx="55" cy="49" r="15" opacity=".8"/><circle cx="55" cy="49" r="4" fill="#e4ebff"/><path d="M55 49L99 5M82 5H99V22" strokeLinecap="round" strokeLinejoin="round"/></g></svg>
+ </section>;
+}
+type PracticeHistoryItem={id:string;title:string;type:string;mock:boolean;date:string;score:number|null;maxScore:number|null};
+function PracticeHistory({ctx}:{ctx:Context}){
+ const [expanded,setExpanded]=useState(false),[page,setPage]=useState(0),[rows,setRows]=useState<PracticeHistoryItem[]>([]),[more,setMore]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(false),[retry,setRetry]=useState(0);
+ useEffect(()=>{let active=true;setLoading(true);setError(false);const size=expanded?10:2,offset=expanded?page*size:0;
+  void(async()=>{const db=createSupabaseBrowserClient();
+   const {data,error}=await db.from("test_attempts").select("id,submitted_at,score,max_score,tests!inner(title,mode,exam_id,test_category)").eq("student_id",ctx.studentId).eq("tests.mode","practice").eq("tests.exam_id",ctx.examId).in("status",["submitted","auto_submitted"]).not("submitted_at","is",null).order("submitted_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+size);
+   if(error)throw error;
+   if(!active)return;
+   const items=data||[];setMore(items.length>size);
+   setRows(items.slice(0,size).map((a:any)=>{const test=Array.isArray(a.tests)?a.tests[0]:a.tests;const mock=test?.test_category==="full_length";return {id:a.id,title:test?.title||"Completed practice",type:mock?"Full-length mock":"Practice test",mock,date:a.submitted_at,score:a.score,maxScore:a.max_score};}));
+  })().catch(()=>{if(active){setError(true);setRows([]);setMore(false);}}).finally(()=>{if(active)setLoading(false)});
+  return()=>{active=false};
+ },[ctx.studentId,ctx.examId,expanded,page,retry]);
+ const toggle=()=>{setLoading(true);setPage(0);setExpanded(v=>!v)};
+ const formatDate=(date:string)=>{const value=new Date(date);return Number.isFinite(value.getTime())?new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"}).format(value):"—"};
+ return <section className={s.history} aria-labelledby="practice-history-heading">
+  <div className={s.sectionHeading}><h2 id="practice-history-heading"><span className={s.bannerDesktop}>{expanded?"Practice history":"Recent practice"}</span><span className={s.bannerMobile}>Practice history</span></h2>{(expanded||more)&&<button type="button" className={s.historyLink} onClick={toggle} disabled={loading} aria-expanded={expanded}>{expanded?"Show recent":"View all results"}<ChevronRight size={15} aria-hidden="true"/></button>}</div>
+  <div className={s.historyPanel} aria-busy={loading}>
+   {loading?<div className={s.historyEmpty} role="status"><span className={s.historyEmptyIcon}><History size={24} aria-hidden="true"/></span><div className={s.historyEmptyCopy}><p>Loading practice history…</p></div></div>:error?<div className={s.historyEmpty} role="alert"><div className={s.historyEmptyCopy}><p>Practice history is temporarily unavailable.</p></div><button type="button" className={s.historyLink} onClick={()=>setRetry(n=>n+1)}>Retry</button></div>:rows.length===0?<div className={s.historyEmpty}><span className={s.historyEmptyIcon}><History size={24} aria-hidden="true"/></span><div className={s.historyEmptyCopy}><strong>{expanded&&page>0?"No more results.":"Your preparation journey starts here."}</strong><p>{expanded&&page>0?"Go back to the previous page.":"Your completed tests and scores will appear here."}</p></div>{!expanded&&<Link className={s.primary} href="/practice/build-test">Create first test <ArrowRight size={16}/></Link>}</div>:<>
+    <div className={s.historyHeader} aria-hidden="true"><span>TEST</span><span>TYPE</span><span>DATE</span><span>SCORE</span><span/></div>
+    {rows.map(row=><Link key={row.id} href={"/practice/result?"+new URLSearchParams({attempt:row.id}).toString()} className={s.historyRow} aria-label={"View result for "+row.title+(row.score!==null&&row.maxScore!==null?", score "+row.score+" out of "+row.maxScore:"")}>
+     <span className={s.historyName}><span className={s.historyIcon} data-mock={row.mock}><ClipboardList size={18} aria-hidden="true"/></span><span className={s.historyText}><strong>{row.title}</strong><small className={s.historyMobileType}>{row.type} · {formatDate(row.date)}</small></span></span>
+     <span className={s.historyType}>{row.type}</span><span className={s.historyDate}>{formatDate(row.date)}</span><strong className={s.historyScore}>{row.score!==null&&row.maxScore!==null?row.score+"/"+row.maxScore:"—"}</strong><span className={s.historyResult}><span>View result</span><ChevronRight size={16} aria-hidden="true"/></span>
+    </Link>)}
+   </>}
+   {expanded&&!loading&&!error&&(page>0||more)&&<div className={s.historyPager}><button type="button" disabled={page===0} onClick={()=>{setLoading(true);setPage(p=>Math.max(0,p-1))}}>Previous</button><span>Page {page+1}</span><button type="button" disabled={!more} onClick={()=>{setLoading(true);setPage(p=>p+1)}}>Next</button></div>}
+  </div>
+ </section>;
 }
 function MockList({ctx}:{ctx:Context}){
  const router=useRouter(),lock=useRef(false);
@@ -90,7 +120,12 @@ export default function PracticeCentre(){
   {view!=="home"&&<button type="button" className={s.back} style={{border:0,background:"transparent",cursor:"pointer",padding:0}} onClick={back}><ArrowLeft size={17}/>Practice Centre</button>}
   <div className={s.heading}><h1>{view==="home"?"Practice Centre":view==="mocks"?"Mock Tests":"Previous Year Questions"}</h1><span className={s.exam}><GraduationCap size={18}/>UGC NET{ctx?.preferred?" · "+ctx.preferred.name:""}</span></div>
   {error&&<div className={s.error} role="alert">{error} <button type="button" className={s.secondary} onClick={()=>window.location.reload()}>Retry</button></div>}
-  {loading?<div className={s.empty} role="status">Preparing your practice centre…</div>:ctx&&(view==="home"?<div className={s.cards}>{features.map(({tone,title,description,detail,action,href,Icon},i)=>{const content=<><div className={s.top}><span className={s.featureIcon}><Icon size={25} aria-hidden="true"/></span><span className={s.number}>0{i+1}</span></div><div className={s.art}><Art tone={tone}/></div><div className={s.copy}><h2>{title}</h2><p>{description}</p></div><span className={s.features}>{detail}</span><span className={s.action}>{action}<ArrowRight size={17} aria-hidden="true"/></span></>;return tone==="build"?<Link key={tone} className={s.feature} data-tone={tone} href={href}>{content}</Link>:<a key={tone} className={s.feature} data-tone={tone} href={href} onClick={()=>{setView(tone==="mocks"?"mocks":"pyq");window.scrollTo(0,0)}}>{content}</a>})}</div>:view==="mocks"?<MockList ctx={ctx}/>:<PyqList ctx={ctx}/>)}
-  <footer className={s.footer}>Mock Buddy</footer>
+  {loading?<div className={s.empty} role="status">Preparing your practice centre…</div>:ctx&&(view==="home"?<>
+   <PreparationBanner/>
+   <div className={`${s.sectionHeading} ${s.chooseHeading}`}><h2>Choose your practice</h2></div>
+   <div className={s.cards}>{features.map(({tone,title,description,detail,action,href,Icon})=>{const content=<><span className={s.featureIcon}><Icon size={25} aria-hidden="true"/></span><div className={s.copy}><h2>{title}</h2><p>{description}</p><span className={s.mobileDetail}>{tone==="pyq"?"Year-wise · Unit-wise":detail}</span></div><span className={s.features}>{detail}</span><span className={s.action}>{action}<ArrowRight size={17} aria-hidden="true"/></span><ChevronRight className={s.mobileChevron} size={18} aria-hidden="true"/></>;return tone==="build"?<Link key={tone} className={s.feature} data-tone={tone} href={href}>{content}</Link>:<a key={tone} className={s.feature} data-tone={tone} href={href} onClick={()=>{setView(tone==="mocks"?"mocks":"pyq");window.scrollTo(0,0)}}>{content}</a>})}</div>
+   <PracticeHistory ctx={ctx}/>
+  </>:view==="mocks"?<MockList ctx={ctx}/>:<PyqList ctx={ctx}/>)}
+  <footer className={s.footer}>Mock Buddy · Practice. Improve. Achieve.</footer>
  </main></PracticeShell>;
 }
