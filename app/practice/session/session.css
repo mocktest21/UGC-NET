@@ -883,3 +883,71 @@ body:has(.ps2-shell) nav.mm-bottom-nav,body:has(.ps2-ready) nav.mm-bottom-nav{di
 @media(max-width:900px) and (orientation:portrait),(max-width:760px){.ps2-body{display:flex;padding:10px 14px;gap:0}.ps2-main{width:100%}.ps2-brand{display:none}.ps2-title{text-align:left}.ps2-palette{display:none;position:fixed;inset:auto 0 0;z-index:91;max-height:85dvh;border-radius:17px 17px 0 0;padding:15px max(16px,env(safe-area-inset-right)) max(15px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));box-shadow:0 -10px 40px #17213b22}.ps2-palette[data-open=true]{display:flex}.ps2-palette-close{display:inline-flex}.ps2-shade[data-open=true]{display:block;position:fixed;inset:0;z-index:90;background:#17213b88;border:0}.ps2-grid{grid-template-columns:repeat(8,minmax(0,1fr));max-height:47dvh;min-height:70px}.ps2-grid button{min-height:44px}.ps2-open-palette{display:inline-flex}.ps2-footer-center{display:none}.ps2-footer{justify-content:stretch}.ps2-footer .ps2-primary{flex:1}.ps2-legend{font-size:12px}}
 @media(max-width:600px){.ps2-shell{--ps2-question-size:17px;--ps2-option-size:15px}.ps2-shell[data-font=small]{--ps2-question-size:15px;--ps2-option-size:14px}.ps2-shell[data-font=large]{--ps2-question-size:20px;--ps2-option-size:17px}.ps2-header{min-height:61px;gap:8px;padding:8px 12px}.ps2-title strong{font-size:13px}.ps2-title small{font-size:10px}.ps2-head-actions{gap:6px}.ps2-timer{min-height:42px;padding:5px 8px;gap:4px}.ps2-timer strong{font-size:17px}.ps2-timer small{display:none}.ps2-exit-text{display:none}.ps2-exit{width:40px;min-height:44px;padding:0}.ps2-body{padding:9px 10px}.ps2-meta{padding:10px;align-items:flex-start}.ps2-meta-copy strong{font-size:13px}.ps2-meta-copy small{font-size:10px}.ps2-meta-tools{gap:5px}.ps2-marks,.ps2-negative{font-size:10px}.ps2-meta-tools .ps2-icon{width:36px;min-height:36px}.ps2-content{padding:12px}.ps2-content h1{margin-bottom:15px}.ps2-option{min-height:49px;padding:10px;gap:9px}.ps2-letter{width:26px;height:26px;flex-basis:26px}.ps2-options{gap:8px}.ps2-tools{gap:6px}.ps2-tools-left{gap:5px}.ps2-review,.ps2-clear{font-size:12px!important;padding:7px}.ps2-footer{min-height:65px;padding:8px 10px max(8px,env(safe-area-inset-bottom));gap:7px}.ps2-prev-text{display:none}.ps2-prev{width:44px;padding:0}.ps2-open-palette{padding:8px;min-width:88px}.ps2-footer .ps2-primary{min-width:0;padding:8px;font-size:12px!important}.ps2-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.ps2-dialog{padding:17px}.ps2-ready h1{font-size:26px}.ps2-ready-stats strong{font-size:23px}}
 @media(max-width:350px){.ps2-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.ps2-meta-tools{max-width:55%}.ps2-head-actions{gap:4px}.ps2-timer strong{font-size:15px}}
+
+
+/* Focus Mode V2 refinement: consistent loading, easier click targets, fewer labels. */
+body:has(.ps2-loading) nav.mm-bottom-nav{display:none!important}
+.ps2-loader-ring{animation:ps2-loading-spin .85s linear infinite}
+@keyframes ps2-loading-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ps2-loader-ring{animation:none}}
+.ps2-meta{min-height:62px;padding-block:9px}
+.ps2-meta-tools{gap:8px}
+.ps2-content{padding:18px 20px}
+.ps2-content h1{margin-bottom:18px}
+.ps2-option{min-height:56px;align-items:center}
+.ps2-option-copy{align-self:center}
+.ps2-option-check{margin-top:0}
+.ps2-tools{flex-shrink:0;margin:0;padding:8px 18px;border-top:1px solid #e2e8f0;background:#fff;min-height:58px;flex-wrap:nowrap}
+.ps2-tools-left{gap:8px;flex-wrap:nowrap}
+.ps2-clear{border-color:#e2e8f0;padding-inline:12px}
+.ps2-review{min-width:118px}
+.ps2-save{white-space:nowrap}
+.ps2-grid button{min-height:44px}
+.ps2-footer{display:block;padding-block:8px max(8px,env(safe-area-inset-bottom))}
+.ps2-footer-inner{max-width:1452px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.ps2-footer-center{order:-1;margin-right:auto;text-align:left}
+.ps2-footer .ps2-prev{min-width:126px;min-height:48px}
+.ps2-footer .ps2-primary{min-width:176px;min-height:48px}
+.ps2-palette-foot button{min-height:48px}
+@media(hover:hover) and (pointer:fine){
+ .ps2-option:hover:not(:disabled){border-color:#6478ed;background:#f5f7ff;box-shadow:0 0 0 1px #6478ed}
+ .ps2-option[aria-pressed=true]:hover:not(:disabled){background:#e5eaff}
+ .ps2-outline:hover:not(:disabled),.ps2-clear:hover:not(:disabled),.ps2-icon:hover:not(:disabled){background:#f1f5ff;border-color:#6478ed;color:#3046b8}
+ .ps2-review:hover:not(:disabled){box-shadow:0 0 0 2px #ddd6fe}
+ .ps2-primary:hover:not(:disabled){background:#253795;border-color:#253795}
+ .ps2-submit:hover:not(:disabled){background:#253795}
+ .ps2-grid button:hover:not(:disabled){outline:2px solid #6478ed;outline-offset:1px}
+}
+@media(max-width:900px) and (orientation:portrait),(max-width:760px){
+ .ps2-footer-inner{gap:9px}
+ .ps2-footer .ps2-primary{flex:1;min-width:0}
+ .ps2-footer .ps2-prev{min-width:110px}
+ .ps2-open-palette{min-height:48px}
+}
+@media(max-width:600px){
+ .ps2-shell{--ps2-question-size:17px;--ps2-option-size:15px}
+ .ps2-header{min-height:58px;padding:6px 12px}
+ .ps2-head-actions{gap:7px}
+ .ps2-timer{min-height:44px}
+ .ps2-exit{min-width:44px;min-height:44px}
+ .ps2-body{padding:8px 10px}
+ .ps2-main{border-radius:10px}
+ .ps2-meta{min-height:54px;align-items:center;padding:5px 10px}
+ .ps2-meta-tools{gap:6px}
+ .ps2-meta-tools .ps2-icon{width:44px;min-height:44px}
+ .ps2-content{padding:12px}
+ .ps2-content h1{margin-bottom:13px}
+ .ps2-option{min-height:49px;padding:10px;gap:9px}
+ .ps2-options{gap:7px}
+ .ps2-tools{min-height:56px;padding:6px 10px;gap:6px}
+ .ps2-tools-left{gap:6px}
+ .ps2-clear,.ps2-review{min-height:44px;padding:7px 10px}
+ .ps2-review{min-width:92px}
+ .ps2-save{font-size:11px}
+ .ps2-footer{min-height:62px;padding:7px 10px max(7px,env(safe-area-inset-bottom))}
+ .ps2-footer-inner{display:grid;grid-template-columns:46px minmax(80px,.65fr) minmax(0,1.35fr);gap:7px}
+ .ps2-footer .ps2-prev{min-width:0;width:46px;min-height:48px}
+ .ps2-open-palette{padding:7px;min-width:0;width:100%;min-height:48px}
+ .ps2-footer .ps2-primary{width:100%;min-width:0;min-height:48px}
+}
+@media(max-width:350px){.ps2-footer-inner{grid-template-columns:44px 80px minmax(0,1fr);gap:5px}.ps2-tools-left{gap:4px}.ps2-review{min-width:80px}.ps2-clear,.ps2-review{padding-inline:8px}}
