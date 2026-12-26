@@ -141,5 +141,21 @@
 @media(max-width:600px){.headerInner{padding-inline:12px}.brand{font-size:19px}.mark{width:32px;height:32px;font-size:19px}.accountName{display:none}.nav a{flex-direction:column;gap:3px;font-size:10px;line-height:1.2;padding:6px 2px;min-height:48px;white-space:normal;text-align:center}.nav a svg{width:18px;height:18px}.content{padding:20px 14px 26px;gap:20px}.welcome{align-items:stretch;flex-direction:column;gap:12px}.welcome h1{font-size:28px}.welcome p{font-size:14px}.examTag{max-width:none;min-height:48px;padding:9px 11px}.examTag span{flex:1}.start{grid-template-columns:1fr;padding:20px 16px;gap:20px;border-radius:16px}.start h2{font-size:28px}.actions{margin-top:16px;gap:8px}.actions>*{flex:1 1 auto}.today{padding-left:0;padding-top:14px;border-left:0;border-top:1px solid #d7def1}.goalRing{width:86px;height:86px;flex-basis:86px}.sectionHead{margin-bottom:8px}.sectionHead h2,.panelHead h2{font-size:18px}.tile{padding:13px;gap:10px}.tileCopy strong{font-size:15px}.tileCopy small{font-size:12px}.tileIcon{width:40px;height:40px}.reviewStrip{flex-wrap:wrap;padding:15px;gap:10px}.reviewCopy{flex:1 1 65%}.reviewStrip .primary,.reviewStrip .secondary{width:100%}.progressGrid,.bottomGrid{grid-template-columns:1fr;gap:10px}.progressGrid>.panel:last-child{grid-column:auto}.panel{padding:17px}.metrics strong{font-size:25px}.footer{flex-wrap:wrap;gap:3px}}
 @media(max-width:350px){.content{padding-inline:10px}.tile{padding:10px}.tileCopy strong{font-size:14px}.nav a{font-size:9px}.actions>*{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){.page *{animation:none!important;transition:none!important}}
-/* Shared bottom bar is deliberately absent on this top-navigation page. */
+/* Dashboard owns its responsive navigation; hide the separate legacy bar. */
 :global(body):has(.page) :global(nav.mm-bottom-nav){display:none!important}
+
+/* Desktop/tablet keep top navigation. On phones, use the same navigation
+   links in a fixed, thumb-friendly bottom bar without duplicating controls. */
+@media(max-width:700px){
+ .headerInner{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;min-height:62px;padding:8px 14px;gap:10px}
+ .accountName{display:none}
+ .nav{position:fixed;inset:auto 0 0;z-index:35;grid-column:auto;grid-row:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;align-items:stretch;background:white;border-top:1px solid var(--mb-border);box-shadow:0 -4px 18px #17213b0b;padding:6px max(5px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left))}
+ .nav a{flex-direction:column;justify-content:center;min-height:54px;min-width:0;gap:4px;padding:5px 2px;font-size:11px;line-height:1.15;text-align:center;white-space:normal;border-radius:10px}
+ .nav a svg{width:21px;height:21px;flex-shrink:0}
+ .nav a[aria-current="page"]{background:var(--mb-tint);color:var(--mb-primary)}
+ .nav a:focus-visible{outline-offset:-3px}
+ .content{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+ .page{scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+ .footer{scroll-margin-bottom:calc(80px + env(safe-area-inset-bottom))}
+}
+@media(max-width:350px){.nav a{font-size:10px;gap:4px}}
