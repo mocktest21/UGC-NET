@@ -65,7 +65,8 @@ export default function StudentBuildTestPage(){
     requestedUnit.current=params.get("unit")||"";
     if(params.get("source")==="pyq")setSource("pyq");
     const preferred=preference?.selected_subject_id||"";
-    const preferredPaperId=(paperRows||[]).find(p=>p.code===requestedPaper)?.id||window.sessionStorage.getItem("mm-practice-paper")||"";
+    const allowed=(paperRows||[]) as Row[];
+    const preferredPaperId=allowed.find(p=>p.code===requestedPaper)?.id||window.sessionStorage.getItem("mm-practice-paper")||"";
     let preferredSubject: {id:string;paper_id:string}|null=null;
     if(preferred){
      const {data:subject,error:subjectError}=await db.from("subjects").select("id,paper_id").eq("id",preferred).maybeSingle();
@@ -73,15 +74,14 @@ export default function StudentBuildTestPage(){
      preferredSubject=subject;
      if(subject&&live){setPreferredSubjectId(subject.id);}
     }
-    const allowed=(paperRows||[]) as Row[];
     if(live){
      setPapers(allowed);
      if(preferredSubject&&(!preferredPaperId||preferredPaperId===preferredSubject.paper_id)){
-      setPaperId(preferredSubject.paper_id);setSubjectId(preferredSubject.id);
+      setPaperId(preferredSubject.paper_id);
      }else if(preferredPaperId&&allowed.some(p=>p.id===preferredPaperId)){
-      setPaperId(preferredPaperId);setSubjectId(preferredSubject?.paper_id===preferredPaperId?preferredSubject.id:"");
+      setPaperId(preferredPaperId);
      }else if(allowed[0]){
-      setPaperId(allowed[0].id);setSubjectId(preferredSubject?.paper_id===allowed[0].id?preferredSubject.id:"");
+      setPaperId(allowed[0].id);
      }
      window.sessionStorage.removeItem("mm-practice-paper");
     }
@@ -144,8 +144,8 @@ useEffect(()=>{if(!supabase||!paperId){setSubjectId("");setUnits([]);setUnitIds(
    p_unit_ids:unitIds,p_question_count:actualCount,
    p_duration_seconds:minutes*60,p_language_code:null,p_source:source
   });
-  if(error||!data?.test_id||!data?.attempt_id)throw new Error(error?.message||"Could not prepare your practice test.");
-  const result=data as {test_id:string;attempt_id:string;question_count:number};
+  const result=data as {test_id?:string;attempt_id?:string;question_count?:number}|null;
+  if(error||!result?.test_id||!result?.attempt_id)throw new Error(error?.message||"Could not prepare your practice test.");
   const params=new URLSearchParams({test:result.test_id,attempt:result.attempt_id,minutes:String(minutes)});
   router.push("/practice/session?"+params.toString());
   }catch(e){setError(e instanceof Error?e.message:"Could not prepare your practice test.");starting.current=false;setBusy(false);}
