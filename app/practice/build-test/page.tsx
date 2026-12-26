@@ -1,11 +1,10 @@
 "use client";
 import PracticeShell from "../PracticeShell";
 import Link from "next/link";
-import {ArrowLeft} from "lucide-react";
+import {ArrowLeft,ArrowRight,Check,ChevronDown,ChevronUp,Layers,Minus,Plus} from "lucide-react";
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
-import {Check} from "lucide-react";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import "./build-test.css";
@@ -22,10 +21,14 @@ export default function StudentBuildTestPage(){
  const [preferredSubjectId,setPreferredSubjectId]=useState("");
  const [subjectId,setSubjectId]=useState("");
  const [units,setUnits]=useState<Row[]>([]);
- const [unitCounts,setUnitCounts]=useState<Record<string,number>>({});
+ const [unitCounts,setUnitCounts]=useState<Record<string,number|null>>({});
  const [unitIds,setUnitIds]=useState<string[]>([]);
  const [count,setCount]=useState(50);
- const [minutes,setMinutes]=useState(50);
+ const [manualTime,setManualTime]=useState<string|null>(null);
+ const [allAvailable,setAllAvailable]=useState(false);
+ const [unitsOpen,setUnitsOpen]=useState(false);
+ const [paper2Name,setPaper2Name]=useState("");
+ const [unitsReadyFor,setUnitsReadyFor]=useState("");
  const [available,setAvailable]=useState(0);
  const [subjectReadyForPaper,setSubjectReadyForPaper]=useState("");
  const [unitsLoading,setUnitsLoading]=useState(false);
@@ -67,12 +70,12 @@ export default function StudentBuildTestPage(){
     const preferred=preference?.selected_subject_id||"";
     const allowed=(paperRows||[]) as Row[];
     const preferredPaperId=allowed.find(p=>p.code===requestedPaper)?.id||window.sessionStorage.getItem("mm-practice-paper")||"";
-    let preferredSubject: {id:string;paper_id:string}|null=null;
+    let preferredSubject: {id:string;paper_id:string;name:string}|null=null;
     if(preferred){
-     const {data:subject,error:subjectError}=await db.from("subjects").select("id,paper_id").eq("id",preferred).maybeSingle();
+     const {data:subject,error:subjectError}=await db.from("subjects").select("id,paper_id,name").eq("id",preferred).maybeSingle();
      if(subjectError)throw subjectError;
      preferredSubject=subject;
-     if(subject&&live){setPreferredSubjectId(subject.id);}
+     if(subject&&live){setPreferredSubjectId(subject.id);setPaper2Name(subject.name);}
     }
     if(live){
      setPapers(allowed);
@@ -106,17 +109,17 @@ useEffect(()=>{if(!supabase||!paperId){setSubjectId("");setUnits([]);setUnitIds(
   setSubjectId(chosen?.id||"");setSubjectName(chosen?.name||"");
   setSubjectReadyForPaper(paperId);
  })();return()=>{live=false;};},[paperId,preferredSubjectId,supabase,papers]);
- useEffect(()=>{if(!supabase||!subjectId){setUnits([]);setUnitIds([]);setUnitsLoading(false);return;}let live=true;setUnitsLoading(true);setUnits([]);setUnitIds([]);void(async()=>{
+ useEffect(()=>{if(!supabase||!subjectId){setUnits([]);setUnitIds([]);setUnitsLoading(false);return;}let live=true;setUnitsLoading(true);setUnitsReadyFor("");setUnits([]);setUnitIds([]);void(async()=>{
   const {data,error}=await db.from("units").select("id,name,unit_number").eq("subject_id",subjectId).eq("is_active",true).order("display_order");
   if(!live)return;
-  if(error){setError(error.message);setUnits([]);}else {const list=(data||[]) as Row[];setUnits(list);if(requestedUnit.current){const match=list.find(u=>u.id===requestedUnit.current);if(match)setUnitIds([match.id]);requestedUnit.current="";}}
+  if(error){setError(error.message);setUnits([]);}else {const list=(data||[]) as Row[];setUnits(list);setUnitsReadyFor(subjectId);if(requestedUnit.current){const match=list.find(u=>u.id===requestedUnit.current);if(match)setUnitIds([match.id]);requestedUnit.current="";}}
   setUnitsLoading(false);
  })();return()=>{live=false;};},[subjectId,supabase]);
 
 
 
  useEffect(()=>{if(!supabase||!subjectId||!units.length){setUnitCounts({});setUnitCountsLoading(false);return;}let live=true;setUnitCountsLoading(true);setUnitCounts({});void(async()=>{
-  const entries=await Promise.all(units.map(async unit=>{let q=db.from("questions").select("id",{count:"exact",head:true}).eq("exam_id",examId).eq("paper_id",paperId).eq("subject_id",subjectId).eq("unit_id",unit.id).eq("status","approved");if(source==="pyq")q=q.eq("source_type","previous_year");if(source==="expected")q=q.eq("source_type","admin_created");const {count}=await q;return [unit.id,count||0] as const;}));
+  const entries=await Promise.all(units.map(async unit=>{let q=db.from("questions").select("id",{count:"exact",head:true}).eq("exam_id",examId).eq("paper_id",paperId).eq("subject_id",subjectId).eq("unit_id",unit.id).eq("status","approved");if(source==="pyq")q=q.eq("source_type","previous_year");if(source==="expected")q=q.eq("source_type","admin_created");const {count,error}=await q;return [unit.id,error?null:count??0] as const;}));
   if(live){setUnitCounts(Object.fromEntries(entries));setUnitCountsLoading(false);}
  })();return()=>{live=false;};},[supabase,examId,paperId,subjectId,units,source]);
 
@@ -132,9 +135,16 @@ useEffect(()=>{if(!supabase||!paperId){setSubjectId("");setUnits([]);setUnitIds(
  const selectedPaper=papers.find(p=>p.id===paperId);
  const selectedUnits=units.filter(u=>unitIds.includes(u.id));
  const availabilityReady=availabilityKey===JSON.stringify([examId,paperId,subjectId,unitIds,source])&&!availableLoading;
- const actualCount=availabilityReady?Math.min(count,available,300):0;
- const canStart=!!paperId&&!!subjectId&&subjectReadyForPaper===paperId&&!unitsLoading&&availabilityReady&&available>0&&actualCount>0&&Number.isInteger(minutes)&&minutes>0;
- const summary=useMemo(()=>({paper:selectedPaper?.name||"Select a paper",unit:unitIds.length?selectedUnits.map(u=>u.name).join(", "):"All units"}),[selectedPaper,selectedUnits,unitIds]);
+ const actualCount=availabilityReady?Math.min(allAvailable?available:count,available,300):0;
+ const suggestedMinutes=Math.max(1,actualCount||count);
+ const minutes=manualTime===null?suggestedMinutes:Number(manualTime);
+ const validTime=Number.isInteger(minutes)&&minutes>=1&&minutes<=360;
+ const selectCount=(n:number)=>{setCount(n);setAllAvailable(false);setManualTime(null);};
+ const adjustTime=(delta:number)=>setManualTime(String(Math.max(1,Math.min(360,(validTime?minutes:suggestedMinutes)+delta))));
+ const canStart=!!paperId&&!!subjectId&&subjectReadyForPaper===paperId&&!unitsLoading&&unitsReadyFor===subjectId&&availabilityReady&&available>0&&actualCount>0&&validTime;
+ const paperLabel=selectedPaper?.code==="PAPER_1"?"Paper 1":selectedPaper?.code==="PAPER_2"?"Paper 2":selectedPaper?.name||"Select paper";
+ const unitsLabel=unitIds.length?`${selectedUnits.length} of ${units.length} units selected`:"All units included";
+ const sourceLabel=source==="pyq"?"PYQs":source==="expected"?"Expected":"All questions";
  async function start(){
   if(!canStart||!supabase||starting.current)return;
   starting.current=true;setBusy(true);setError("");
@@ -150,17 +160,33 @@ useEffect(()=>{if(!supabase||!paperId){setSubjectId("");setUnits([]);setUnitIds(
   router.push("/practice/session?"+params.toString());
   }catch(e){setError(e instanceof Error?e.message:"Could not prepare your practice test.");starting.current=false;setBusy(false);}
  }
- return <PracticeShell>{loading?<MockMasterLoading variant="builder" title="Preparing your test builder" message="Loading your papers and units."/>:<main className="sb-page sb-approved">
-  <div className="sb-approved-heading"><Link href="/practice" className="sb-back"><ArrowLeft size={17}/> Practice Centre</Link><h1>Build Your Test</h1></div>
-  <div className="sb-layout"><section className="sb-main">
-   <div className="sb-fields">
-    <section className="sb-field"><label>Select paper</label><div className="sb-choice-grid">{papers.map(p=><button type="button" key={p.id} disabled={busy} className={paperId===p.id?"chosen":""} aria-pressed={paperId===p.id} onClick={()=>{if(p.id===paperId)return;requestedUnit.current="";setPaperId(p.id);setSubjectReadyForPaper("");setUnits([]);setUnitCounts({});setUnitIds([]);setAvailable(0);setError("");}}><b>{p.code==="PAPER_1"?"Paper 1":p.code==="PAPER_2"?"Paper 2":p.name}</b><span className="sb-paper-check" aria-hidden="true">{paperId===p.id?<Check size={14}/>:null}</span></button>)}</div>{subjectName&&<p className="sb-subject">{subjectName}</p>}{subjectReadyForPaper===paperId&&!subjectId&&<p className="sb-warning">Select your subject in <Link href="/profile">your profile</Link>.</p>}</section>
-    <section className="sb-field"><div className="sb-label-row"><label>Select units</label><button type="button" className="sb-select-all" disabled={!units.length||unitsLoading||busy} onClick={()=>setUnitIds(unitIds.length===units.length?[]:units.map(u=>u.id))}>{units.length&&unitIds.length===units.length?"Clear all":"Select all"}</button></div><div className="sb-unit-picker"><div className="sb-unit-grid">{unitsLoading?<p>Loading units…</p>:units.map(u=>{const selected=unitIds.includes(u.id);return <button type="button" key={u.id} disabled={busy} className={`sb-unit-card ${selected?"chosen":""}`} aria-pressed={selected} onClick={()=>setUnitIds(old=>old.includes(u.id)?old.filter(id=>id!==u.id):[...old,u.id])}><span className="sb-unit-card-check">{selected?<Check size={14}/>:null}</span><span className="sb-unit-card-copy"><b>{u.name}</b><small>{unitCountsLoading?"Checking bank…":`${(unitCounts[u.id]??0).toLocaleString("en-IN")} questions`}</small></span></button>})}</div></div><p>{unitIds.length?`${selectedUnits.length} selected`:"All units included by default"}</p></section>
-    <section className="sb-field"><label htmlFor="sb-source">Question source</label><select id="sb-source" value={source} disabled={busy} onChange={e=>setSource(e.target.value)}><option value="all">All questions</option><option value="pyq">Previous year questions</option><option value="expected">Expected questions</option></select></section>
-    <section className="sb-field"><div className="sb-label-row"><label>Number of questions</label><span>{!availabilityReady?"Checking availability…":`${available.toLocaleString("en-IN")} in bank`}</span></div><div className="sb-count-options">{[10,25,50,100].map(n=><button type="button" key={n} disabled={busy} aria-pressed={count===n} className={count===n?"chosen":""} onClick={()=>setCount(n)}>{n}</button>)}<button type="button" className={count===Math.min(300,available)?"chosen":""} onClick={()=>setCount(Math.min(300,available))} disabled={!availabilityReady||!available||busy}>All available (max 300)</button></div>{availabilityReady&&available>0&&count>available&&<p className="sb-warning">Only {available} questions match your filters.</p>}</section>
-    <section className="sb-field"><div className="sb-label-row"><label>Duration</label><span>Minutes</span></div><div className="sb-count-options">{[10,25,50,90,120,180].map(n=><button type="button" key={n} disabled={busy} aria-pressed={minutes===n} className={minutes===n?"chosen":""} onClick={()=>setMinutes(n)}>{n} min</button>)}</div><div className="sb-custom-time"><label htmlFor="custom-time">Custom time</label><input id="custom-time" type="number" min="1" max="360" step="1" disabled={busy} value={minutes} onChange={e=>setMinutes(Math.max(1,Math.min(360,Math.floor(Number(e.target.value)||1))))}/><span>minutes</span></div></section>
-   </div>
-  </section><aside className="sb-side"><div className="sb-summary"><h2>Your test</h2><div><span>Paper</span><b>{selectedPaper?.code==="PAPER_1"?"Paper 1":selectedPaper?.code==="PAPER_2"?"Paper 2":summary.paper}</b></div><div><span>Subject</span><b>{subjectName||"—"}</b></div><div><span>Units</span><b>{unitIds.length?unitIds.length+" selected":"All units"}</b></div><div><span>Source</span><b>{source==="pyq"?"PYQs":source==="expected"?"Expected":"All questions"}</b></div><section className="sb-summary-metrics"><div><strong>{availabilityReady?actualCount:"—"}</strong><small>Questions</small></div><div><strong>{minutes}</strong><small>Minutes</small></div></section><div className="sb-summary-note">{!availabilityReady?"Checking bank availability…":available===0?"No questions match this selection.":"Final set may be smaller if questions are reserved for live tests or unavailable."}</div>{error&&<p className="sb-error" role="alert">{error}</p>}<button type="button" className="sb-start" disabled={!canStart||busy} onClick={()=>void start()}>{busy?"Preparing…":"Start test →"}</button></div></aside></div>
-  <div className="sb-mobile-start"><span><b>{availabilityReady?actualCount:"—"} Qs</b> · {minutes} min</span><button type="button" className="sb-start" disabled={!canStart||busy} onClick={()=>void start()}>{busy?"Preparing…":"Start test →"}</button></div>
+ return <PracticeShell>{loading?<MockMasterLoading variant="builder" title="Preparing your test builder" message="Loading your papers and units."/>:<main className="sbv2">
+  <Link href="/practice" className="sbv2-back"><ArrowLeft size={16}/>Practice Centre</Link>
+  <div className="sbv2-heading"><h1>Build Your Test</h1><span className="sbv2-exam">UGC NET{subjectName?" · "+subjectName:""}</span></div>
+  <section className="sbv2-panel sbv2-paper" aria-labelledby="sbv2-paper-label">
+   <h2 id="sbv2-paper-label">Select paper</h2>
+   <div className="sbv2-papers">{papers.map(p=><button type="button" key={p.id} disabled={busy} className="sbv2-paper-choice" aria-pressed={paperId===p.id} onClick={()=>{if(p.id===paperId)return;requestedUnit.current="";setPaperId(p.id);setSubjectReadyForPaper("");setUnitsReadyFor("");setUnits([]);setUnitCounts({});setUnitIds([]);setAvailable(0);setAvailabilityKey("");setUnitsOpen(false);setError("");}}><b>{p.code==="PAPER_1"?"Paper 1":p.code==="PAPER_2"?"Paper 2":p.name}</b><small>{p.code==="PAPER_1"?"General":p.code==="PAPER_2"?(paper2Name||"Select subject"):""}</small>{paperId===p.id&&<Check size={16} aria-hidden="true"/>}</button>)}</div>
+  </section>
+  {subjectReadyForPaper===paperId&&!subjectId&&<p className="sbv2-warning">Select your subject in <Link href="/profile">your profile</Link>.</p>}
+  <div className="sbv2-columns">
+   <section className="sbv2-panel sbv2-units" aria-label="Unit selection">
+    <button type="button" className="sbv2-unit-toggle" aria-expanded={unitsOpen} aria-controls="sbv2-unit-body" onClick={()=>setUnitsOpen(v=>!v)}><span className="sbv2-toggle-icon"><Layers size={19} aria-hidden="true"/></span><span className="sbv2-toggle-copy"><strong>Select units</strong><small>{unitsLoading||subjectReadyForPaper!==paperId?"Loading units…":unitsLabel}</small></span>{unitsOpen?<ChevronUp size={18}/>:<ChevronDown size={18}/>}</button>
+    <div id="sbv2-unit-body" className="sbv2-unit-body" data-open={unitsOpen}>
+     <div className="sbv2-unit-heading"><h2>Select units</h2><button type="button" className="sbv2-textbtn" disabled={!units.length||unitsLoading||busy} onClick={()=>setUnitIds(unitIds.length===units.length?[]:units.map(u=>u.id))}>{units.length&&unitIds.length===units.length?"Reset to all":"Select all"}</button></div>
+     <div className="sbv2-unit-grid" role="group" aria-label="Available syllabus units">{unitsLoading||subjectReadyForPaper!==paperId?<p className="sbv2-note" role="status">Loading units…</p>:units.length===0?<p className="sbv2-note">No units available for this selection.</p>:units.map(u=>{const selected=unitIds.includes(u.id);return <button type="button" key={u.id} disabled={busy} className="sbv2-unit" aria-pressed={selected} onClick={()=>setUnitIds(old=>old.includes(u.id)?old.filter(id=>id!==u.id):[...old,u.id])}><span className="sbv2-check" aria-hidden="true">{selected?<Check size={13}/>:null}</span><span className="sbv2-unit-name"><b>{u.name}</b><small>{unitCountsLoading?"Checking bank…":unitCounts[u.id]==null?"Count unavailable":unitCounts[u.id]!.toLocaleString("en-IN")+" questions"}</small></span></button>})}</div>
+     <div className="sbv2-selection"><span>{unitsLabel}</span>{unitIds.length>0&&<button type="button" className="sbv2-textbtn" disabled={busy} onClick={()=>setUnitIds([])}>Reset to all</button>}</div>
+     <button type="button" className="sbv2-apply" onClick={()=>setUnitsOpen(false)}>Apply selection</button>
+    </div>
+   </section>
+   <section className="sbv2-panel sbv2-settings" aria-label="Test settings">
+    <h2>Test settings</h2>
+    <div className="sbv2-field"><div className="sbv2-field-title"><strong>Question source</strong></div><div className="sbv2-source" role="group" aria-label="Question source">{[{value:"all",label:"All"},{value:"pyq",label:"PYQs"},{value:"expected",label:"Expected"}].map(option=><button type="button" key={option.value} disabled={busy} aria-pressed={source===option.value} onClick={()=>setSource(option.value)}>{option.label}</button>)}</div></div>
+    <div className="sbv2-field"><div className="sbv2-field-title"><strong>Questions</strong><small aria-live="polite">{!availabilityReady?"Checking bank…":available.toLocaleString("en-IN")+" in bank"}</small></div><div className="sbv2-counts" role="group" aria-label="Number of questions">{[10,25,50,100].map(n=><button type="button" key={n} disabled={busy} aria-pressed={!allAvailable&&count===n} onClick={()=>selectCount(n)}>{n}</button>)}</div><label className="sbv2-all"><input type="checkbox" disabled={busy||!availabilityReady||!available} checked={allAvailable} onChange={e=>{setAllAvailable(e.target.checked);setManualTime(null)}}/>Use all available (max. 300)</label>{availabilityReady&&!allAvailable&&available>0&&count>available&&<p className="sbv2-note" data-warning="true">Only {available} questions match your filters.</p>}</div>
+    <div className="sbv2-field sbv2-duration-field"><label htmlFor="sbv2-minutes">Duration</label><div className="sbv2-duration"><button type="button" aria-label="Decrease duration by five minutes" disabled={busy||(validTime&&minutes<=1)} onClick={()=>adjustTime(-5)}><Minus size={18}/></button><input id="sbv2-minutes" type="number" min="1" max="360" step="1" disabled={busy} value={manualTime??String(suggestedMinutes)} aria-invalid={!validTime} onChange={e=>setManualTime(e.target.value)} onBlur={()=>{if(manualTime!==null&&!validTime){const n=Number(manualTime);setManualTime(String(Math.max(1,Math.min(360,Number.isFinite(n)?Math.floor(n):suggestedMinutes))))}}}/><button type="button" aria-label="Increase duration by five minutes" disabled={busy||(validTime&&minutes>=360)} onClick={()=>adjustTime(5)}><Plus size={18}/></button><span>min</span></div><p className="sbv2-note">Custom duration: 1–360 minutes.</p></div>
+   </section>
+  </div>
+  <p className="sbv2-status" aria-live="polite">{!validTime?"Enter a duration between 1 and 360 minutes.":!subjectId&&subjectReadyForPaper===paperId?"Select a subject to continue.":!availabilityReady||unitsLoading?"Checking questions for your selection…":available===0?"No questions match this selection.":"Final question count may be lower if questions are reserved for live tests or unavailable."}</p>
+  {error&&<p className="sbv2-error" role="alert">{error}</p>}
+  <div className="sbv2-summary"><div className="sbv2-summary-copy"><span className="sbv2-summary-label">YOUR TEST</span><div className="sbv2-summary-meta"><b>{paperLabel}</b><span>{unitIds.length?unitIds.length+" units":"All units"}</span><span>{sourceLabel}</span></div><div className="sbv2-summary-figures"><strong>{availabilityReady?actualCount:"—"} Qs</strong><span>·</span><strong>{validTime?minutes:"—"} min</strong></div></div><button type="button" className="sbv2-start" disabled={!canStart||busy} onClick={()=>void start()}>{busy?"Preparing…":"Start test"}<ArrowRight size={16} aria-hidden="true"/></button></div>
  </main>}</PracticeShell>;
 }
