@@ -371,9 +371,9 @@ a.prepTile:hover{box-shadow:0 4px 14px #17213b0b;border-color:currentColor}
 .desktopHome{display:contents}
 .mobileHero,.mobileHome{display:none}
 @media(max-width:700px){
- .mobilePremiumPage{background:#f5f6fb;color:#101736;font-family:var(--mb-mobile-font),Inter,system-ui,sans-serif}
+ .page.mobilePremiumPage{background:#f5f6fb;color:#101736;font-family:var(--mb-mobile-font),Inter,system-ui,sans-serif}
  .mobilePremiumPage .desktopHome{display:none}
- .mobilePremiumPage .header{position:relative;top:auto;border:0;background:radial-gradient(circle at 0% 100%,rgba(120,130,255,.35),transparent 45%),repeating-radial-gradient(circle at 100% 0%,transparent 0,transparent 26px,rgba(255,255,255,.09) 26px,rgba(255,255,255,.09) 28px),linear-gradient(160deg,#15193f,#2b2f8f);color:white;padding-bottom:64px}
+ .mobilePremiumPage .header{position:relative;top:auto;z-index:auto;border:0;background:radial-gradient(circle at 0% 100%,rgba(120,130,255,.35),transparent 45%),repeating-radial-gradient(circle at 100% 0%,transparent 0,transparent 26px,rgba(255,255,255,.09) 26px,rgba(255,255,255,.09) 28px),linear-gradient(160deg,#15193f,#2b2f8f);color:white;padding-bottom:64px}
  .mobilePremiumPage .header[data-loading=true]{padding-bottom:0}
  .mobilePremiumPage .headerInner{padding:10px 20px 0;min-height:58px;gap:8px}
  .mobilePremiumPage .brand{color:white;font-size:16px;font-weight:800;letter-spacing:0;gap:10px}
@@ -453,3 +453,5 @@ a.prepTile:hover{box-shadow:0 4px 14px #17213b0b;border-color:currentColor}
  .mobilePremiumPage .loading{color:#545c7a}
 }
 @media(max-width:350px){.mobilePremiumPage .content{padding-inline:12px}.mobilePremiumPage .mobileHero,.mobilePremiumPage .headerInner{padding-inline:14px}.mobileGoal{padding:13px}.mobileGoalRow{gap:10px}.mobileRing{width:80px;height:80px;flex-basis:80px}.mobileStats{gap:12px}.mobileQuick{gap:7px}.mobileQuick button{font-size:12px}.mobileTile{padding:11px}}
+
+@media(max-width:700px){.mobilePremiumPage .headerActions{position:relative;z-index:42}.mobilePremiumPage .content{z-index:auto}.mobileRingText strong{max-width:80px;overflow-wrap:anywhere;text-align:center}.mobileGoalTitle h2{min-width:0}.mobilePremiumPage .mobileExam:focus-visible,.mobilePremiumPage .header :is(summary,a):focus-visible{outline-color:#ffd36b}}
