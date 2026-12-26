@@ -1,0 +1,54 @@
+.shell{background:#f6f8fc!important;min-height:100dvh}
+.main{max-width:1240px;margin:auto;padding:35px 32px 28px}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:25px}
+.heading h1{font-size:31px;line-height:1.2;letter-spacing:-.035em;font-weight:720;color:#17213b;margin:0}
+.exam{display:flex;align-items:center;gap:8px;color:#475569;font-size:13px;font-weight:550}
+.exam svg{color:#3046b8;flex-shrink:0}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;align-items:stretch}
+.feature{--accent:#3046b8;--line:#dce3fa;background:#e9edff;border:1px solid var(--line);border-radius:16px;padding:21px;display:flex;flex-direction:column;gap:14px;min-width:0;min-height:355px;transition:border-color .15s,box-shadow .15s}
+.feature[data-tone=mocks]{--accent:#92400e;--line:#efdfc3;background:#fff2de}
+.feature[data-tone=pyq]{--accent:#0f766e;--line:#d5e9e1;background:#e6f3ef}
+.feature:hover{border-color:var(--accent);box-shadow:0 8px 22px #17213b0b}
+.top{display:flex;justify-content:space-between;align-items:center}
+.featureIcon{width:45px;height:45px;display:grid;place-items:center;background:#ffffffb5;color:var(--accent);border-radius:11px}
+.number{color:var(--accent);opacity:.6;font-size:16px;font-weight:700}
+.art{height:108px;display:grid;place-items:center}
+.art svg{width:154px;height:108px;max-width:100%}
+.copy h2{font-size:23px;line-height:1.3;letter-spacing:-.025em;margin:0 0 6px;color:#17213b;font-weight:720}
+.copy p{font-size:13px;color:#475569;margin:0;line-height:1.5}
+.features{font-size:12px;font-weight:550;color:var(--accent);line-height:1.5}
+.action{margin-top:auto;min-height:45px;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);background:#ffffffdc;border-radius:9px;padding:10px 13px;color:var(--accent);font-size:14px;font-weight:650}
+.footer{margin-top:40px;text-align:center;font-size:12px;color:#64748b}
+.back{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:13px;color:#3046b8;font-weight:600;margin-bottom:8px}
+.tabs{display:flex;gap:6px;padding:5px;border:1px solid #e2e8f0;border-radius:10px;background:white;margin:0 0 16px}
+.tabs button{flex:1;min-width:0;min-height:44px;border:0;background:transparent;border-radius:7px;color:#475569;font-size:13px;font-weight:600;padding:8px;cursor:pointer}
+.tabs button[aria-pressed=true]{color:#3046b8;background:#eef1ff}
+.mockHero{background:#17245f;border-radius:14px;padding:20px;color:#fff;display:grid;gap:15px;margin-bottom:16px}
+.mockHero h2{color:#fff;margin:0;font-size:20px;font-weight:700}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center}
+.metrics>div{display:grid;gap:2px}
+.metrics strong{font-size:28px;font-weight:750;color:#fff;line-height:1.2}
+.metrics small{color:#e4ebff;font-size:12px}
+.list{display:grid;gap:10px}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:76px;border:1px solid #e2e8f0;border-radius:12px;background:white;min-width:0}
+.rowIcon{width:42px;height:42px;flex:0 0 42px;border-radius:10px;display:grid;place-items:center;background:#fff2de;color:#92400e}
+.rowIcon[data-tone=pyq]{background:#e6f3ef;color:#0f766e}
+.rowCopy{flex:1;min-width:0}
+.rowCopy h3{font-size:15px;font-weight:650;line-height:1.35;margin:0;color:#17213b;overflow-wrap:anywhere}
+.rowCopy p{font-size:12px;color:#64748b;margin:3px 0 0;line-height:1.4}
+.rowCopy .score{color:#166534}
+.primary,.secondary{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1px solid #3046b8;border-radius:9px;background:#3046b8;color:white;font-size:13px;font-weight:650;padding:9px 14px;cursor:pointer;white-space:nowrap}
+.secondary{background:#eef1ff;color:#3046b8;border-color:#dce3fa}
+.primary:hover:not(:disabled){background:#253795}
+.primary:disabled,.secondary:disabled{opacity:.55;cursor:not-allowed}
+.empty{background:white;border:1px solid #e2e8f0;padding:18px;border-radius:12px;color:#475569;font-size:14px;line-height:1.6}
+.error{background:#fef2f2;border:1px solid #fecaca;padding:12px;border-radius:10px;color:#b91c1c;font-size:13px;margin-bottom:12px}
+.filter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.filter label{font-size:13px;color:#475569;font-weight:550}
+.filter select{border:1px solid #cbd5e1;border-radius:8px;min-height:44px;padding:8px 10px;background:white;color:#17213b;font-size:13px}
+.subjectBanner{display:flex;justify-content:space-between;align-items:center;padding:12px 15px;background:#e6f3ef;border-radius:10px;color:#0f766e;font-size:14px;font-weight:650;margin-bottom:12px}
+.note{font-size:12px;color:#475569;margin:0 0 12px;line-height:1.5}
+@media(max-width:950px){.main{padding:28px 24px}.cards{gap:11px}.feature{padding:15px;min-height:330px;gap:12px}.copy h2{font-size:20px}.copy p{font-size:12px}.features{font-size:11px}.action{font-size:12px;padding:9px 10px}.art svg{width:130px;height:91px}.heading h1{font-size:28px}}
+@media(max-width:700px){.main{padding:22px 15px calc(90px + env(safe-area-inset-bottom))}.heading{display:grid;gap:6px;margin-bottom:20px}.heading h1{font-size:26px}.exam{font-size:12px}.cards{grid-template-columns:1fr;gap:12px}.feature{min-height:142px;padding:15px;display:grid;grid-template-columns:minmax(0,1fr) 82px;grid-template-areas:"copy art" "features art" "action action";align-items:center;gap:6px 10px;border-radius:13px}.top{display:none}.copy{grid-area:copy}.copy h2{font-size:20px;margin-bottom:3px}.art{grid-area:art;height:72px}.art svg{width:82px;height:72px}.features{grid-area:features;font-size:11px}.action{grid-area:action;margin-top:5px;min-height:44px}.footer{margin:23px 0 5px;font-size:11px}.row{padding:12px;gap:9px}.rowIcon{width:34px;height:34px;flex-basis:34px}.rowCopy h3{font-size:14px}.primary,.secondary{font-size:12px;padding:8px 10px}.mockHero{padding:15px}.metrics strong{font-size:25px}.tabs button{font-size:12px}.filter{flex-wrap:wrap}}
+@media(max-width:350px){.main{padding-inline:12px}.feature{padding:12px;grid-template-columns:minmax(0,1fr) 65px}.art svg{width:65px}.copy h2{font-size:18px}.rowIcon{display:none}}
+@media(prefers-reduced-motion:reduce){.feature{transition:none}}
