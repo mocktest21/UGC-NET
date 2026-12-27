@@ -193,6 +193,12 @@ export default function StudyDesk(){
  const unexplored=(coverage?.papers||[]).flatMap(p=>(Array.isArray(p.units)?p.units:[]).filter(u=>Number(u.total_questions)>0&&u.attempted_questions!==null&&Number(u.attempted_questions)===0).map(u=>({...u,paperCode:p.paper_code}))).find(u=>u.id!==weak?.id);
  const upcomingLabel=upcoming?new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"}).format(new Date(upcoming.starts_at)):null;
  const busy=starting||quickLoading||refreshing;
+ const remaining=goals&&goals.questions>0&&questionsToday!==null?Math.max(0,goals.questions-questionsToday):null;
+ const remainingLabel=!goals||questionsToday===null?"Progress unavailable":goals.questions===0?"Daily goal off":remaining===0?"Goal completed":"Questions remaining";
+ const accuracy=!hasHistory||!overall||Number(overall.answered_responses)<=0||overall.accuracy==null?"—":fmt(overall.accuracy)+"%";
+ const goalMetrics=<div className={s.finalMetrics}><div className={s.finalMetric}><Activity size={21} aria-hidden="true"/><span><strong>{accuracy}</strong><small>Overall accuracy</small></span></div><div className={s.finalMetric}><ClipboardList size={21} aria-hidden="true"/><span><strong>{fmt(overall?.completed_tests)}</strong><small>Tests completed</small></span></div></div>;
+ const quickCards=<div className={s.finalQuickCards}>{[10,20].map(n=><button key={n} type="button" className={s.finalQuickCard} data-primary={n===10} disabled={busy} aria-label={n+" questions, "+n+" minutes"} onClick={()=>{if(n===10)void startQuick("ten");else void previewQuick();}}><span className={s.finalQuickCount}>{n}</span><span className={s.finalQuickCopy}><strong>Questions</strong><small>{n} min</small></span><ArrowRight size={19} aria-hidden="true"/></button>)}</div>;
+ const quickStatus=<>{quickLoading&&<p className={s.note} role="status">Preparing practice options…</p>}{starting&&<p className={s.note} role="status">Preparing your test…</p>}{quickError&&!distribution&&<p className={s.inlineError} role="alert">{quickError}</p>}</>;
  return <div className={`${theme.theme} ${inter.className} ${manrope.variable} ${s.page} ${s.mobilePremiumPage}`}>
   <header className={s.header} data-loading={loading}><div className={s.headerInner}>
    <Brand/><nav className={s.nav} aria-label="Student navigation">{nav.map(({href,label,Icon})=><Link key={href} href={href} aria-current={href==="/dashboard"?"page":undefined}><Icon size={19} aria-hidden="true"/><span>{label}</span></Link>)}</nav>
@@ -202,28 +208,24 @@ export default function StudyDesk(){
    {!loading&&<div className={s.mobileHero}>
     <h1>Hello, {first}!</h1>
     <Link href="/profile" className={s.mobileExam} aria-label="View or edit your exam and goal">
-     <div className={s.mobileExamCopy}><strong><small>My exam</small><span className={s.mobileExamName}>UGC NET</span><ChevronRight size={15} aria-hidden="true"/></strong><span className={s.mobileExamMeta}>{[profile?.subject,profile?.cycle].filter(Boolean).join(" · ")||"Set your exam goal"}</span>
-      {(profile?.goal||showCountdown)&&<span className={s.mobileExamExtra}>{[profile?.goal==="Both"?"JRF & Assistant Professor":profile?.goal,showCountdown?(countdown===0?"Exam today":countdown+" days to go"):null].filter(Boolean).join(" · ")}</span>}
-     </div><span className={s.mobileExamIcon}><GraduationCap size={21} aria-hidden="true"/></span>
+     <span className={s.mobileExamIcon}><GraduationCap size={20} aria-hidden="true"/></span><div className={s.mobileExamCopy}><strong><small>My exam</small><span className={s.mobileExamName}>UGC NET</span></strong><span className={s.mobileExamMeta}>{[profile?.subject,profile?.cycle].filter(Boolean).join(" · ")||"Set your exam goal"}</span>{(profile?.goal||showCountdown)&&<span className={s.mobileExamExtra}>{[profile?.goal==="Both"?"JRF & Assistant Professor":profile?.goal,showCountdown?(countdown===0?"Exam today":countdown+" days to go"):null].filter(Boolean).join(" · ")}</span>}</div><ChevronRight size={16} aria-hidden="true"/>
     </Link>
    </div>}
   </header>
   {loading?<main className={s.loading} role="status"><RefreshCw size={20} className={s.spin} aria-hidden="true"/> Preparing your dashboard…</main>:<main className={s.content}>
    <div className={s.mobileHome}>
     <section className={`${s.mobileCard} ${s.mobileGoal}`} aria-labelledby="mobile-goal-heading">
-     <div className={s.mobileGoalRow}>
+     <div className={s.mobileGoalTitle}><h2 id="mobile-goal-heading">Today's goal</h2><button type="button" disabled={!goals||busy||saving} aria-expanded={editing} onClick={()=>{if(goals)setDraft(goals.questions);setGoalError("");setEditing(v=>!v)}}>{editing?"Close":"Edit goal"}</button></div>
+     <div className={s.mobileGoalFinalGrid}>
       <div className={s.mobileRing} role="img" aria-label={goals&&goals.questions>0&&questionsToday!==null?questionsToday+" of "+goals.questions+" questions today":"Questions today: "+fmt(questionsToday)}>
        <svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="39" fill="none" stroke="#e6e8f8" strokeWidth="10"/>{dailyPercent!==null&&dailyPercent>0&&<circle cx="46" cy="46" r="39" fill="none" stroke={dailyPercent>=100?"#15803d":"#3538cd"} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${dailyPercent/100*245.044} 245.044`} transform="rotate(-90 46 46)"/>}</svg>
        <span className={s.mobileRingText}><strong>{fmt(questionsToday)}</strong><small>{goals&&goals.questions>0?"of "+fmt(goals.questions):"today"}</small></span>
       </div>
-      <div className={s.mobileGoalInfo}><div className={s.mobileGoalTitle}><h2 id="mobile-goal-heading">Today's goal</h2><button type="button" disabled={!goals||busy||saving} aria-expanded={editing} onClick={()=>{if(goals)setDraft(goals.questions);setGoalError("");setEditing(v=>!v)}}>{editing?"Close":"Edit"}</button></div>
-       <span className={s.mobileSub}>{!goals||questionsToday===null?"Progress unavailable":goals.questions===0?"Daily goal off":questionsToday>=goals.questions?"Goal completed":fmt(goals.questions-questionsToday)+" questions to go"}</span>
-       <div className={s.mobileStats}><div><strong>{!hasHistory||!overall||Number(overall.answered_responses)<=0||overall.accuracy==null?"—":fmt(overall.accuracy)+"%"}</strong><small>Accuracy</small></div><div><strong>{fmt(overall?.completed_tests)}</strong><small>Tests</small></div></div>
-      </div>
+      <div className={s.finalRemaining}><strong>{fmt(remaining)}</strong><small>{remainingLabel}</small></div>{goalMetrics}
      </div>
      {editing&&<form className={s.goalEdit} onSubmit={saveGoal}><label>Questions per day<input type="number" min={0} max={1000} step={1} required value={Number.isNaN(draft)?"":draft} onChange={e=>setDraft(e.target.valueAsNumber)}/></label><p>Use 0 to switch off the goal.</p>{goalError&&<p className={s.inlineError} role="alert">{goalError}</p>}<button className={s.primary} type="submit" disabled={saving}>{saving?"Saving…":"Save goal"}</button></form>}
-     <div className={s.mobileQuick}><button type="button" disabled={busy} onClick={()=>void startQuick("ten")}>10 Qs · 10 min</button><button type="button" disabled={busy} onClick={()=>void previewQuick()}>20 Qs · 20 min</button></div>
-     {quickLoading&&<p className={s.note} role="status">Preparing practice options…</p>}{starting&&<p className={s.note} role="status">Preparing your test…</p>}{quickError&&!distribution&&<p className={s.inlineError} role="alert">{quickError}</p>}
+    </section>
+    <section className={s.mobileQuickFinal} aria-labelledby="mobile-quick-heading"><h2 id="mobile-quick-heading"><Zap size={18} aria-hidden="true"/> Quick Practice</h2>{quickCards}{quickStatus}
     </section>
     {error&&<div className={s.error} role="alert">{error}<button className={s.secondary} type="button" disabled={busy||editing||saving} onClick={()=>void load()}>Retry</button></div>}
     <section className={s.mobileSection} aria-labelledby="mobile-attention-heading">
@@ -241,7 +243,9 @@ export default function StudyDesk(){
       {[{href:"/practice/build-test",label:"Build a test",desc:"Choose units and time",Icon:SlidersHorizontal,tone:"build"},{href:"/practice#full-length-mocks",label:"Full mocks",desc:"Full-length tests",Icon:ClipboardList,tone:"mock"},{href:"/live-test",label:"Live tests",desc:upcoming&&upcomingLabel?upcomingLabel+" IST" :"Test with others",Icon:Radio,tone:"live"}].map(({href,label,desc,Icon,tone})=><Link key={href} href={href} data-tone={tone} className={`${s.mobileCard} ${s.mobileTile}`}><span className={s.mobileTileIcon}><Icon size={20} aria-hidden="true"/></span><span><strong>{label}</strong><small className={s.mobileSub}>{desc}</small></span></Link>)}
      </div>{revisionError&&<p className={s.inlineError} role="alert">{revisionError}</p>}
     </section>
-    {safeNotices.length>0&&<a href={safeNotices[0].source_url} target="_blank" rel="noopener noreferrer" className={`${s.mobileCard} ${s.mobileNotice}`}><strong>NTA update <ExternalLink size={13} aria-hidden="true"/></strong>{safeNotices[0].title}</a>}
+    <section className={s.mobileUpdatesFinal} aria-labelledby="mobile-updates-heading"><div className={s.dpPanelHead}><h2 id="mobile-updates-heading">Latest Updates</h2>{safeNotices.length>1&&<button type="button" aria-expanded={allUpdates} onClick={()=>setAllUpdates(v=>!v)}>{allUpdates?"Show less":"View all"} ›</button>}</div>
+     {safeNotices.length?safeNotices.slice(0,allUpdates?safeNotices.length:1).map(n=><a key={n.id} href={n.source_url} target="_blank" rel="noopener noreferrer" className={s.mobileUpdateFinalRow}><span className={s.dpUpdateIcon}><Megaphone size={19} aria-hidden="true"/></span><span className={s.dpUpdateCopy}><strong>{n.title}</strong><small>Official NTA update</small></span><ChevronRight size={17} aria-hidden="true"/></a>):<div className={`${s.mobileCard} ${s.mobileNotice}`}>{notices===null?"Updates temporarily unavailable.":"No active official updates."}</div>}
+    </section>
     <footer className={s.footer}><button className={s.textButton} type="button" disabled={busy||saving||editing} onClick={()=>void load()}><RefreshCw size={15} className={refreshing?s.spin:undefined}/>{refreshing?"Refreshing…":"Refresh dashboard"}</button></footer>
    </div>
    <div className={s.desktopHome}>
@@ -249,21 +253,20 @@ export default function StudyDesk(){
      <svg className={s.dpArt} viewBox="0 0 1440 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#bdc7ff" strokeWidth="1.2" opacity=".13">{Array.from({length:33},(_,i)=><ellipse key={i} cx="1440" cy="0" rx={35+i*32} ry={40+i*24} transform="rotate(-12 1440 0)"/>)}</g></svg>
      <div className={s.dpIntro}>
       <h1 id="dp-welcome">Hello, {first}!</h1><p>Ready for today's practice?</p>
-      <Link href="/profile" className={s.dpExam} aria-label="View or edit your exam and goal"><span className={s.dpExamCopy}><small>My exam</small><strong>UGC NET <ChevronDown size={17} aria-hidden="true"/></strong><span>{[profile?.subject,profile?.cycle].filter(Boolean).join(" · ")||"Set your exam goal"}</span>{(profile?.goal||showCountdown)&&<span>{[profile?.goal==="Both"?"JRF & Assistant Professor":profile?.goal,showCountdown?(countdown===0?"Exam today":countdown+" days to go"):null].filter(Boolean).join(" · ")}</span>}</span><span className={s.dpExamIcon}><GraduationCap size={25} aria-hidden="true"/></span></Link>
+      <span className={s.dpExamLabel}>MY EXAM</span><Link href="/profile" className={s.dpExam} aria-label="View or edit your exam and goal"><span className={s.dpExamIcon}><GraduationCap size={22} aria-hidden="true"/></span><span className={s.dpExamCopy}><strong>UGC NET</strong><span>{[profile?.subject,profile?.cycle].filter(Boolean).join(" · ")||"Set your exam goal"}</span>{(profile?.goal||showCountdown)&&<span>{[profile?.goal==="Both"?"JRF & Assistant Professor":profile?.goal,showCountdown?(countdown===0?"Exam today":countdown+" days to go"):null].filter(Boolean).join(" · ")}</span>}</span><ChevronRight size={17} aria-hidden="true"/></Link>
      </div>
-     <div className={s.dpGoal}>
+     <div className={s.dpGoalFinal}>
+      <div className={s.dpGoalHead}><h2>Today's goal</h2><button className={s.dpEdit} type="button" disabled={!goals||busy||saving} aria-expanded={editing} onClick={()=>{if(goals)setDraft(goals.questions);setGoalError("");setEditing(v=>!v)}}>{editing?"Close":"Edit goal"}</button></div>
+      <div className={s.dpGoalContentFinal}>
       <div className={s.dpRing} role="img" aria-label={goals&&goals.questions>0&&questionsToday!==null?questionsToday+" of "+goals.questions+" questions today":"Questions today: "+fmt(questionsToday)}>
        <svg viewBox="0 0 126 126" aria-hidden="true"><circle cx="63" cy="63" r="55" fill="none" stroke="#ffffff30" strokeWidth="12"/>{dailyPercent!==null&&dailyPercent>0&&<circle cx="63" cy="63" r="55" fill="none" stroke="#ffd36b" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${dailyPercent/100*345.575} 345.575`} transform="rotate(-90 63 63)"/>}</svg>
        <span className={s.dpRingText}><strong>{fmt(questionsToday)}</strong><small>{goals&&goals.questions>0?"of "+fmt(goals.questions):"today"}</small></span>
       </div>
-      <div className={s.dpGoalCopy}>
-       <div className={s.dpGoalHead}><h2>Today's goal</h2><button className={s.dpEdit} type="button" disabled={!goals||busy||saving} aria-expanded={editing} onClick={()=>{if(goals)setDraft(goals.questions);setGoalError("");setEditing(v=>!v)}}>{editing?"Close":"Edit goal"}</button></div>
-       <span className={s.dpGoalMeta}>{!goals||questionsToday===null?"Progress unavailable":goals.questions===0?"Daily goal off":questionsToday>=goals.questions?"Goal completed":fmt(goals.questions-questionsToday)+" questions to go"} · {!hasHistory||!overall||Number(overall.answered_responses)<=0||overall.accuracy==null?"—":fmt(overall.accuracy)+"%"} accuracy · {fmt(overall?.completed_tests)} tests</span>
-       <div className={s.dpQuick}><button type="button" disabled={busy} onClick={()=>void startQuick("ten")}>10 Qs · 10 min</button><button type="button" disabled={busy} onClick={()=>void previewQuick()}>20 Qs · 20 min</button></div>
-       {editing&&<form className={s.goalEdit} onSubmit={saveGoal}><label>Questions per day<input type="number" min={0} max={1000} step={1} required value={Number.isNaN(draft)?"":draft} onChange={e=>setDraft(e.target.valueAsNumber)}/></label><p>Use 0 to switch off the goal.</p>{goalError&&<p className={s.inlineError} role="alert">{goalError}</p>}<button className={s.primary} type="submit" disabled={saving}>{saving?"Saving…":"Save goal"}</button></form>}
-       {quickLoading&&<p className={s.note} role="status">Preparing practice options…</p>}{starting&&<p className={s.note} role="status">Preparing your test…</p>}{quickError&&!distribution&&<p className={s.inlineError} role="alert">{quickError}</p>}
+       <div className={s.finalRemaining}><strong>{fmt(remaining)}</strong><small>{remainingLabel}</small></div>{goalMetrics}
       </div>
+       {editing&&<form className={s.goalEdit} onSubmit={saveGoal}><label>Questions per day<input type="number" min={0} max={1000} step={1} required value={Number.isNaN(draft)?"":draft} onChange={e=>setDraft(e.target.valueAsNumber)}/></label><p>Use 0 to switch off the goal.</p>{goalError&&<p className={s.inlineError} role="alert">{goalError}</p>}<button className={s.primary} type="submit" disabled={saving}>{saving?"Saving…":"Save goal"}</button></form>}
      </div>
+     <section className={s.dpQuickFinal} aria-labelledby="dp-quick-heading"><h2 id="dp-quick-heading"><Zap size={20} aria-hidden="true"/> Quick Practice</h2>{quickCards}{quickStatus}</section>
     </section>
     {error&&<div className={s.error} role="alert">{error}<button className={s.secondary} type="button" disabled={busy||editing||saving} onClick={()=>void load()}>Retry</button></div>}
     <div className={s.dpGrid}>
