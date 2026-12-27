@@ -686,3 +686,6 @@
 .rs3-next-panel :is(button,a):focus-visible{outline:2px solid #4338ca;outline-offset:2px}
 @container (max-width:420px){.rs3-next-panel .rs3-next-actions{flex-direction:column;align-items:stretch;gap:3px}.rs3-next-panel .rs3-next-actions .rs3-btn{min-height:27px;padding:3px 6px}.rs3-next-panel .rs3-priority-step{gap:6px}.rs3-next-panel .rs3-priority-accuracy .rs3-bar{width:26px}.rs3-next-total{display:grid;gap:1px}.rs3-next-head small{font-size:10px}}
 @media(max-width:700px){.rs3-next-head,.rs3-next-strength-strip{padding-inline:10px}.rs3-next-panel .rs3-next-list{padding-inline:10px}.rs3-next-panel .rs3-next-actions .rs3-btn{min-height:32px}.rs3-next-panel .rs3-priority-title{font-size:12px}}
+
+/* Align question prose on both edges; retain explicit paragraph breaks and natural last lines. */
+.rs3-question .rs3-stem,.rs3-question .rs3-stimulus{text-align:justify;text-align-last:start}
