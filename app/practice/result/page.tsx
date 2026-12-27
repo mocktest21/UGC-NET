@@ -216,20 +216,24 @@ export default function PracticeResultPage(){
       {maximum!==null&&allLoss!==null&&allLoss>maximum&&<small>Loss includes negative marking; bar scaled to total loss.</small>}</>:<Empty>{allLoss===0?"No marks lost.":canReview?"Question-level loss breakdown unavailable.":"Question-level grading is restricted."}</Empty>}
      </div>
     </section>
-    <Panel title="Your Next Steps">
+    <section className="rs3-panel rs3-next-panel">
+     <div className="rs3-next-head">
+      <div><h2>Your Next Steps</h2>{canReview&&priorities.length>0&&<small>Start with the unit that cost you the most marks</small>}</div>
+      {canReview&&priorities.length>0&&<div className="rs3-next-total" title="Total marks lost in the recommended units"><strong>{fmt(sum(priorities.map(g=>g.loss!)),2)}</strong><small>marks to target</small></div>}
+     </div>
      <div className="rs3-next-list">
       {canReview&&priorities.map((g,index)=>{const href=practiceHref(g);return <div className="rs3-next-step rs3-priority-step" key={g.key}>
-       <span className="rs3-priority-number">{String(index+1).padStart(2,"0")}</span><div className="rs3-priority-copy"><b className="rs3-priority-title">{g.incorrect>0?"Revise ":"Practise "}{unitName(g)}</b>
-       <div className="rs3-priority-evidence"><span className="rs3-priority-loss">−{fmt(g.loss,2)} marks</span><span className="rs3-priority-accuracy"><Bar value={g.accuracy} tone={g.accuracy===null?"neutral":g.accuracy>=80?"correct":g.accuracy>=60?"skipped":"incorrect"} label={ptext(g.accuracy)+" accuracy"}/><b>{ptext(g.accuracy)}</b> accuracy</span>{g.incorrect>0&&<span className="rs3-priority-wrong">{g.incorrect} incorrect</span>}{g.skipped>0&&<span className="rs3-priority-skipped">{g.skipped} skipped</span>}</div></div>
-       <div className="rs3-next-actions"><button type="button" className="rs3-btn" aria-label={(g.incorrect?"Review mistakes in ":g.skipped?"Review skipped questions in ":"Review ")+unitName(g)} onClick={()=>openReview(g.incorrect?"incorrect":g.skipped?"skipped":"all",undefined,g)}>Review</button>{href&&<Link className="rs3-btn rs3-practise" href={href} aria-label={"Practise "+unitName(g)}>Practise <ChevronRight size={12}/></Link>}</div>
+       <span className="rs3-priority-number">{String(index+1).padStart(2,"0")}</span><div className="rs3-priority-copy"><div className="rs3-priority-heading"><b className="rs3-priority-title">{g.incorrect>0?"Revise ":"Practise "}{unitName(g)}</b><span className="rs3-priority-loss">−{fmt(g.loss,2)} marks</span></div>
+       <div className="rs3-priority-evidence"><span className="rs3-priority-accuracy"><Bar value={g.accuracy} tone={g.accuracy===null?"neutral":g.accuracy>=80?"correct":g.accuracy>=60?"skipped":"incorrect"} label={ptext(g.accuracy)+" accuracy"}/><b>{ptext(g.accuracy)}</b> accuracy</span>{g.incorrect>0&&<span className="rs3-priority-wrong">{g.incorrect} incorrect</span>}{g.skipped>0&&<span className="rs3-priority-skipped">{g.skipped} skipped</span>}</div></div>
+       <div className="rs3-next-actions"><button type="button" className="rs3-btn" aria-label={(g.incorrect?"Review mistakes in ":g.skipped?"Review skipped questions in ":"Review ")+unitName(g)} onClick={()=>openReview(g.incorrect?"incorrect":g.skipped?"skipped":"all",undefined,g)}>Review</button>{href&&<Link className={"rs3-btn rs3-practise"+(index===0?" rs3-practise-primary":"")} href={href} aria-label={"Practise "+unitName(g)}>Practise <ChevronRight size={12}/></Link>}</div>
       </div>})}
       {canReview&&!priorities.length&&a.incorrect_count>0&&<div className="rs3-next-step rs3-priority-fallback"><div className="rs3-priority-copy"><b>Review incorrect answers</b><small>{a.incorrect_count} incorrect responses</small></div><div className="rs3-next-actions"><button type="button" className="rs3-btn" aria-label="Review incorrect answers" onClick={()=>openReview("incorrect")}>Review</button></div></div>}
       {canReview&&!priorities.length&&a.unanswered_count>0&&<div className="rs3-next-step rs3-priority-fallback"><div className="rs3-priority-copy"><b>Improve attempt coverage</b><small>{a.unanswered_count} skipped questions</small></div><div className="rs3-next-actions"><button type="button" className="rs3-btn" aria-label="Review skipped questions" onClick={()=>openReview("skipped")}>Review</button></div></div>}
-      {canReview&&strengths.length>0&&<p className="rs3-next-strength">All correct in this attempt: {strengths.slice(0,3).map(unitName).join(", ")}{strengths.length>3?" +"+(strengths.length-3)+" more":""} ({sum(strengths.map(g=>g.correct))} questions).</p>}
       {!canReview?<Empty>Personalised recommendations appear when solutions are released.</Empty>:!priorities.length&&!a.incorrect_count&&!a.unanswered_count&&<Empty>Keep practising to maintain your performance.</Empty>}
-      {canReview&&priorities.length>0&&!priorities.some(g=>practiceHref(g))&&<Link className="rs3-btn" href="/practice/build-test">Build targeted practice <ArrowRight size={14}/></Link>}
+      {canReview&&priorities.length>0&&!priorities.some(g=>practiceHref(g))&&<Link className="rs3-btn rs3-next-builder" href="/practice/build-test">Build targeted practice <ArrowRight size={14}/></Link>}
      </div>
-    </Panel>
+     {canReview&&strengths.length>0&&<div className="rs3-next-strength-strip"><b>All correct in this attempt <span>({sum(strengths.map(g=>g.correct))} questions)</span></b><div className="rs3-next-strength-chips">{strengths.map(g=><button type="button" className="rs3-strength-chip" key={g.key} onClick={()=>openReview("correct",undefined,g)} aria-label={"Review correct answers in "+g.name}><Check size={12} aria-hidden="true"/>{unitName(g)}</button>)}</div></div>}
+    </section>
    </div>
    <div className="rs3-grid rs3-even rs3-pair-scroll">
     <Panel title="Unit-wise Performance" subtitle="Accuracy based on graded attempted questions">
