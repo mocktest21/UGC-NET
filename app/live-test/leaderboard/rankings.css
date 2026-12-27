@@ -1,0 +1,55 @@
+
+.mb-rankings{color:#172033;display:grid;gap:12px;min-width:0;font-size:14px}
+.mb-rankings *{box-sizing:border-box}
+.mb-rank-heading{display:flex;align-items:center;gap:10px}
+.mb-rank-heading>a{display:grid;place-items:center;width:40px;height:40px;border:1px solid #dce3ef;border-radius:10px;color:#4338ca;background:white;flex-shrink:0}
+.mb-rank-heading>div{flex:1;min-width:0}
+.mb-rank-heading h1{font-size:22px;margin:0;line-height:1.3}
+.mb-rank-heading p,.mb-rankings p{color:#64748b;margin:4px 0;font-size:13px}
+.mb-rank-heading>small{color:#15803d;font-weight:600}
+.mb-rank-summary{background:#eef4ff;border:1px solid #d4e2fa;border-radius:12px;padding:14px;display:grid;gap:12px}
+.mb-rank-summary-top{display:flex;align-items:center;gap:10px}
+.mb-rank-trophy{width:42px;height:42px;background:white;color:#a16207;border-radius:10px;display:grid;place-items:center;flex-shrink:0}
+.mb-rank-summary-top>div{display:grid;gap:3px;min-width:0;flex:1}
+.mb-rank-summary-top strong{font-size:24px;color:#4338ca;font-variant-numeric:tabular-nums}
+.mb-rank-summary-top em{font-style:normal;font-size:12px;color:#64748b;font-weight:400}
+.mb-rank-summary-top .mb-rank-score{text-align:right;flex:0 0 auto}
+.mb-rank-score strong{font-size:20px;color:#172033}
+.mb-rankings small{font-size:12px;color:#64748b;font-weight:400}
+.mb-rank-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-top:10px;border-top:1px solid #d4e2fa}
+.mb-rank-metrics>div{display:grid;gap:3px;text-align:center}
+.mb-rank-metrics strong{font-size:19px;font-variant-numeric:tabular-nums}
+.mb-rank-panel{background:#fff;border:1px solid #e0e5ee;border-radius:12px;padding:12px;min-width:0;display:grid;gap:10px}
+.mb-rank-panel h2{font-size:15px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mb-rank-panel h2 svg{color:#a16207}
+.mb-rank-top{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #edf0f5}
+.mb-rank-top:last-child{border-bottom:0}
+.mb-rank-top>span{width:34px;height:34px;background:#f1f5f9;color:#64748b;border-radius:8px;display:grid;place-items:center;flex-shrink:0}
+.mb-rank-top>span[data-rank="1"]{background:#fdf3d5;color:#a16207}
+.mb-rank-top>span[data-rank="3"]{background:#f6e8dd;color:#9a5a28}
+.mb-rank-top>div{display:grid;gap:2px;min-width:0;flex:1;overflow-wrap:anywhere}
+.mb-rank-search{display:flex;align-items:center;gap:6px;border:1px solid #dce3ef;border-radius:8px;padding:0 10px;color:#64748b}
+.mb-rank-search input{border:0;outline:none;background:transparent;min-width:0;flex:1;font:inherit;color:#172033;height:40px}
+.mb-rank-search:focus-within{outline:2px solid #a5b4fc}
+.mb-rankings button{font:inherit;cursor:pointer;border:1px solid #dce3ef;border-radius:8px;padding:8px 10px;background:white;color:#4338ca;min-height:38px;display:inline-flex;align-items:center;justify-content:center}
+.mb-rankings button:disabled{opacity:.45;cursor:not-allowed}
+.mb-rank-search button{border:0;padding:0}
+.mb-rank-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#f1f3fa;padding:3px;border-radius:9px}
+.mb-rank-filters button{border:0;background:transparent;white-space:nowrap;font-size:13px}
+.mb-rank-filters button[aria-pressed=true]{background:#4338ca;color:white}
+.mb-rank-table table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left}
+.mb-rank-table th,.mb-rank-table td{padding:10px 6px;border-bottom:1px solid #edf0f5;overflow-wrap:anywhere;font-size:13px}
+.mb-rank-table th{color:#64748b;font-weight:500;font-size:12px}
+.mb-rank-table th:nth-child(1){width:12%}
+.mb-rank-table th:nth-child(2){width:36%}
+.mb-rank-table th:nth-child(n+3),.mb-rank-table td:nth-child(n+3){text-align:right}
+.mb-rank-table tr[data-me=true]{background:#eef2ff;color:#4338ca;font-weight:600}
+.mb-rank-pagination{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.mb-rank-pagination>small{margin-right:auto}
+.mb-rank-sticky{position:sticky;bottom:0;z-index:5;background:#e8edff;border:1px solid #c7d2fe;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:12px;color:#4338ca}
+.mb-rank-sticky>strong{font-size:19px}
+.mb-rank-sticky>div{flex:1;display:grid;gap:2px}
+.mb-rank-pending{text-align:center;justify-items:center;padding:24px}
+.mb-rank-pending>svg{color:#4338ca}
+.mb-rank-mobile{display:none}
+@media(max-width:700px){.mb-rankings{gap:10px}.mb-rank-heading h1{font-size:18px}.mb-rank-heading>small{font-size:10px}.mb-rank-summary{padding:10px}.mb-rank-summary-top strong{font-size:20px}.mb-rank-score strong{font-size:18px}.mb-rank-trophy{width:36px;height:36px}.mb-rank-panel{padding:10px}.mb-rank-desktop{display:none}.mb-rank-mobile{display:block;margin-top:3px}.mb-rank-table th,.mb-rank-table td{padding:9px 4px;font-size:12px}.mb-rank-table th:nth-child(1){width:15%}.mb-rank-table th:nth-child(2){width:39%}.mb-rank-table th:nth-child(3){width:21%}.mb-rank-table th:nth-child(4){width:25%}.mb-rank-table th{font-size:11px}.mb-rank-sticky{bottom:calc(6px + env(safe-area-inset-bottom));padding:9px}.mb-rankings button{min-height:40px}}
