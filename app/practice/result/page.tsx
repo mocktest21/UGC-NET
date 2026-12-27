@@ -3,7 +3,8 @@
 import Link from "next/link";
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
 import {useRouter} from "next/navigation";
-import {Activity,AlertCircle,ArrowLeft,ArrowRight,Bookmark,BookOpen,Check,CheckCircle2,ChevronDown,ChevronRight,Clock3,History,ListChecks,Grid3X3,RefreshCw,Target,X,XCircle,ZoomIn} from "lucide-react";
+import {Activity,AlertCircle,ArrowLeft,ArrowRight,Bookmark,BookOpen,Check,CheckCircle2,ChevronDown,ChevronRight,Clock3,History,ListChecks,Grid3X3,RefreshCw,Target,X,XCircle,ZoomIn,Trophy} from "lucide-react";
+import {LiveRankings} from "@/app/live-test/leaderboard/LeaderboardClient";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import PracticeShell from "../PracticeShell";
 import "./result.css";
@@ -17,7 +18,7 @@ type Diagnostics={duration_seconds:number|null;elapsed_seconds:number|null;metad
 type Status="correct"|"incorrect"|"skipped"|"ungraded";
 type Speed="fast-correct"|"slow-correct"|"fast-incorrect"|"slow-incorrect";
 type Filter="all"|Status|Speed;
-type Tab="performance"|"time"|"solutions";
+type Tab="performance"|"time"|"solutions"|"leaderboard";
 type Sort="number"|"longest"|"shortest";
 type Item={q:Q;index:number;meta?:Meta;status:Status;seconds:number|null;loss:number|null;speed:Speed|null};
 const finite=(v:unknown):number|null=>v===null||v===undefined||v===""||!Number.isFinite(Number(v))?null:Number(v);
@@ -88,6 +89,7 @@ export default function PracticeResultPage(){
  const [data,setData]=useState<ResultData|null>(null),[diagnostics,setDiagnostics]=useState<Diagnostics|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
  const [tab,setTab]=useState<Tab>("performance"),[filter,setFilter]=useState<Filter>("all"),[sort,setSort]=useState<Sort>("number"),[scope,setScope]=useState<string[]|null>(null),[scopeLabel,setScopeLabel]=useState(""),[selected,setSelected]=useState<string|null>(null);
  const [studentId,setStudentId]=useState(""),[bookmarked,setBookmarked]=useState<string[]>([]),[assetUrls,setAssetUrls]=useState<Record<string,string>>({});
+ const [liveRank,setLiveRank]=useState<{rank:number;total:number}|null>(null);
  const [activeTiming,setActiveTiming]=useState<string|null>(null);
  const [mobileOpen,setMobileOpen]=useState<string|null>(null);
  const [fontSize,setFontSize]=useState(16),[image,setImage]=useState<{src:string;alt:string}|null>(null),[zoom,setZoom]=useState(100);
@@ -117,6 +119,7 @@ export default function PracticeResultPage(){
    for(const x of diag?.metadata||[])if(x.bank_question_id)bank.set(x.question_id,x.bank_question_id);
    result.questions=result.questions.map(q=>({...q,bank_question_id:bank.get(q.question_id)}));
    setDiagnostics(diag);setData(result);setLoading(false);
+   if(result.test.mode==="live"){const {data:rankData}=await db.rpc("student_get_live_rankings",{p_test_id:result.test.id,p_filter:"top",p_search:"",p_page:0});if(rankData?.status==="ready"&&rankData.mine)setLiveRank({rank:Number(rankData.mine.rank),total:Number(rankData.total)});else setLiveRank(null);}
    // Secondary assets/bookmarks must never block the scorecard.
    const ids=[...new Set([...bank.values()])];
    if(ids.length&&permitted){const saved=await db.from("bookmarks").select("question_id").eq("student_id",auth.user.id).in("question_id",ids);if(!saved.error)setBookmarked((saved.data||[]).map(x=>x.question_id));else setNotice("Bookmarks are temporarily unavailable.");}
@@ -181,7 +184,7 @@ export default function PracticeResultPage(){
  const openImage=(src:string,alt:string)=>{setImage({src,alt});setZoom(100);imageDialog.current?.showModal();};
  const renderAssets=(assets:any)=>Array.isArray(assets)&&assets.length>0?<div className="rs3-assets">{assets.map((asset:any,i:number)=>{const src=asset?.storage_path?assetUrls[asset.storage_path]:null;return src?<button type="button" key={i} onClick={()=>openImage(src,asset.alt_text||"Question image")} aria-label="Zoom question image"><img src={src} alt={asset.alt_text||"Question image"}/><ZoomIn size={20} aria-hidden="true"/></button>:null;})}</div>:null;
  if(loading)return <PracticeShell><main className="rs3" role="status"><Panel title="Preparing your result"><p className="rs3-muted">Loading performance and available diagnostic data…</p></Panel></main></PracticeShell>;
- if(!data)return <PracticeShell><main className="rs3"><Panel title="Result unavailable"><p className="rs3-error">{error||"No completed attempt found."}</p><div className="rs3-actions"><button className="rs3-btn" onClick={()=>void load()}>Retry</button><Link className="rs3-btn" href="/practice">Practice Centre</Link></div></Panel></main></PracticeShell>;
+ if(!data)return <PracticeShell><main className="rs3"><Panel title={error.includes("Result awaited")?"Test submitted successfully · Result awaited":"Result unavailable"}><p className="rs3-error">{error||"No completed attempt found."}</p><div className="rs3-actions"><button className="rs3-btn" onClick={()=>void load()}>Retry</button><Link className="rs3-btn" href={error.includes("Result awaited")?"/live-test":"/practice"}>{error.includes("Result awaited")?"Live Tests":"Practice Centre"}</Link></div></Panel></main></PracticeShell>;
  const a=data.attempt,canReview=data.test.show_solutions,score=finite(a.score),maximum=finite(a.max_score),total=items.length,attempted=finite(a.questions_attempted)??(a.correct_count+a.incorrect_count),accuracy=attempted>0?finite(a.accuracy):null;
  const allLoss=score!==null&&maximum!==null?maximum-score:null;
  const perQuestionLoss=canReview&&items.length>0&&items.every(x=>x.loss!==null)?sum(items.map(x=>x.loss!)):null;
@@ -234,8 +237,16 @@ export default function PracticeResultPage(){
   </div>;
  };
  return <PracticeShell><main className="rs3" ref={mainRef}>
-  <div className="rs3-heading rs3-branded-heading">{heroArt()}<Link className="rs3-back rs3-back-icon" href="/practice" aria-label="Back to Practice Centre" title="Practice Centre"><ArrowLeft size={18}/></Link><div className="rs3-heading-copy"><h1>{displayTitle(data.test.title||"")}</h1></div><span className="rs3-completed"><Check size={15}/> Completed</span></div>
-  <div className="rs3-tabs" role="group" aria-label="Result sections">{([{id:"performance",label:"Performance",Icon:Activity},{id:"time",label:"Time Analysis",Icon:Clock3},{id:"solutions",label:"Solutions",Icon:BookOpen}] as const).map(t=><button key={t.id} type="button" aria-pressed={tab===t.id} onClick={()=>setView(t.id)}><t.Icon size={18} aria-hidden="true"/>{t.label}{t.id==="solutions"&&total>0?" ("+total+")":""}</button>)}</div>
+  <div className="rs3-heading rs3-branded-heading">{heroArt()}<Link className="rs3-back rs3-back-icon" href={data.test.mode==="live"?"/live-test":"/practice"} aria-label={data.test.mode==="live"?"Back to Live Tests":"Back to Practice Centre"} title={data.test.mode==="live"?"Live Tests":"Practice Centre"}><ArrowLeft size={18}/></Link><div className="rs3-heading-copy"><h1>{displayTitle(data.test.title||"")}</h1></div><span className="rs3-completed"><Check size={15}/> Completed</span></div>
+  {data.test.mode==="live"&&<div className="rs3-live-rank"><Trophy size={24}/><div><small>Your rank</small><strong>{liveRank?"#"+liveRank.rank:"Rankings awaited"}{liveRank&&<small> / {liveRank.total} ranked</small>}</strong></div><button type="button" onClick={()=>setView("leaderboard")}>Rankings <ChevronRight size={15}/></button></div>}
+  <div className="rs3-tabs" data-live={data.test.mode==="live"} role="group" aria-label="Result sections">{([{id:"performance",label:"Performance",Icon:Activity},{id:"time",label:"Time Analysis",Icon:Clock3},{id:"solutions",label:"Solutions",Icon:BookOpen},{id:"leaderboard",label:"Leaderboard",Icon:Trophy}] as const).filter(t=>t.id!=="leaderboard"||data.test.mode==="live").map(t=><button key={t.id} type="button" aria-pressed={tab===t.id} onClick={()=>setView(t.id)}><t.Icon size={18} aria-hidden="true"/><span>{t.label}{t.id==="solutions"&&total>0&&data.test.mode!=="live"?" ("+total+")":""}</span></button>)}</div>
+  {tab==="leaderboard"&&data.test.mode==="live"&&<LiveRankings testId={data.test.id} compact/>}
+  <style jsx global>{`
+    .rs3-tabs[data-live=true]{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .rs3-live-rank{display:flex;align-items:center;gap:12px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:12px;color:#0369a1}
+    .rs3-live-rank>div{display:grid;gap:3px;flex:1}.rs3-live-rank small{font-size:12px;font-weight:400;color:#526079}.rs3-live-rank strong{font-size:18px}.rs3-live-rank button{background:#0369a1;color:white;display:flex;align-items:center;gap:4px;border:0;border-radius:7px;padding:10px;cursor:pointer;font-weight:600;font-size:12px}
+    @media(max-width:700px){.rs3-tabs[data-live=true] button{flex-direction:column;gap:3px;font-size:10px;min-height:48px;padding:4px 1px}.rs3-tabs[data-live=true] button svg{display:block;width:15px;height:15px}.rs3-live-rank{padding:9px}.rs3-live-rank strong{font-size:16px}}
+  `}</style>
   {(notice||error)&&<p className="rs3-error" role="alert">{notice||error}</p>}
   {tab==="performance"&&<div className="rs3-stack rs3-accordion-view">
    <section className="rs3-hero rs3-summary-hero">{heroArt()}
