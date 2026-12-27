@@ -2661,3 +2661,30 @@ button{font-family:var(--mm-font);font-weight:600}
   .mm-practice-v2-more { gap: 11px; }
   .mm-practice-v2-more > h2 { font-size: 16px; }
 }
+
+/* Shared student workspace gutters: fluid canvas, not a centered narrow column.
+   Keep marketing/auth/admin layouts and focused dialogs independent. */
+:root{--mb-workspace-gutter:24px}
+@media(max-width:1150px){:root{--mb-workspace-gutter:16px}}
+@media(max-width:700px){:root{--mb-workspace-gutter:12px}}
+.mm-workspace-page .mm-workspace-content,
+.mm-leaderboard-page .mm-workspace-content{
+ width:calc(100% - 2 * var(--mb-workspace-gutter));
+ max-width:none;
+ min-width:0;
+ padding-inline:0;
+}
+.mm-workspace-header{padding-inline:var(--mb-workspace-gutter)}
+.mm-workspace-footer{padding-inline:var(--mb-workspace-gutter)}
+.an-page .an-wrap,.mn-shell .mn-content,
+.mm-profile-page .mm-profile-content:not(:has(.mm-profile-edit-panel)){
+ width:calc(100% - 2 * var(--mb-workspace-gutter));max-width:none;min-width:0
+}
+main.sbv2,main.sb-approved{max-width:none;width:100%;padding-inline:var(--mb-workspace-gutter);box-sizing:border-box}
+.ps2-shell .ps2-body{max-width:none;padding-inline:var(--mb-workspace-gutter)}
+.ps2-shell .ps2-header,.ps2-shell .ps2-footer{padding-inline:var(--mb-workspace-gutter)}
+.ps2-shell .ps2-footer-inner{max-width:none}
+@media(max-width:699px){
+ .mm-profile-page .mm-profile-content:not(:has(.mm-profile-edit-panel))>.mm-profile-hero{margin-inline:calc(-1 * var(--mb-workspace-gutter))}
+ .mm-profile-page .mm-profile-edit-fixed{width:calc(100% - 2 * var(--mb-workspace-gutter))}
+}
