@@ -741,3 +741,10 @@
  .rs3-accordion-view .rs3-metric strong{font-size:18px}
 }
 @media(prefers-reduced-motion:reduce){.rs3-mobile-toggle>svg{transition:none}}
+
+
+@media(max-width:700px){
+ .rs3-accordion-view .rs3-panel[data-mobile-card][data-mobile-open=true]>.rs3-panel-head:has(small){display:block}
+ .rs3-accordion-view .rs3-panel[data-mobile-card][data-mobile-open=true]>.rs3-panel-head:has(small) h2{display:none}
+ .rs3-accordion-view .rs3-panel[data-mobile-card][data-mobile-open=true]>.rs3-panel-head small{font-size:10px;line-height:1.3}
+}
