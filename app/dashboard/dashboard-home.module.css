@@ -457,3 +457,116 @@ a.prepTile:hover{box-shadow:0 4px 14px #17213b0b;border-color:currentColor}
 @media(max-width:700px){.mobilePremiumPage .headerActions{position:relative;z-index:42}.mobilePremiumPage .content{z-index:auto}.mobileRingText strong{max-width:80px;overflow-wrap:anywhere;text-align:center}.mobileGoalTitle h2{min-width:0}.mobilePremiumPage .mobileExam:focus-visible,.mobilePremiumPage .header :is(summary,a):focus-visible{outline-color:#ffd36b}}
 
 @media(max-width:700px){.mobilePremiumPage .header{height:auto;min-height:0;max-height:none;overflow:visible}.mobilePremiumPage .content{margin-top:0;min-height:0}.mobilePremiumPage .nav{z-index:50}.mobilePremiumPage .mobileHero{height:auto;min-height:0}.mobileExamCopy>strong svg{flex-shrink:0}.mobileGoalInfo{line-height:1.35}.mobileGoalTitle button{min-height:36px}.mobileStats{margin-top:6px}.mobilePremiumPage .mobileExamName{white-space:nowrap}}
+
+
+/* D Premium desktop: dashboard-scoped only; PracticeShell keeps its shared header. */
+@media(min-width:701px){
+ .page.mobilePremiumPage{background:#f5f6fb;color:#101736;font-family:var(--mb-mobile-font),Inter,system-ui,sans-serif}
+ .mobilePremiumPage .headerInner{max-width:1536px}
+ .mobilePremiumPage .content{max-width:1536px;padding:22px 32px 24px;gap:0}
+ .mobilePremiumPage .desktopHome{display:grid;gap:20px;min-width:0}
+ .dpHero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:24px;min-height:218px;border-radius:21px;padding:25px 28px;background:radial-gradient(ellipse at 0% 100%,#777bfa40,transparent 52%),linear-gradient(125deg,#232451,#292a87);color:#fff}
+ .dpArt{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+ .dpIntro{min-width:0}
+ .dpIntro h1{font-size:clamp(26px,2.6vw,35px);letter-spacing:-.035em;line-height:1.25;font-weight:800;margin:0;color:#fff;overflow-wrap:anywhere}
+ .dpIntro>p{font-size:14px;color:#dce0ff;margin:3px 0 13px;font-weight:550}
+ .dpExam{width:min(100%,315px);display:flex;align-items:center;gap:12px;justify-content:space-between;border:1px solid #ffffff36;background:#ffffff15;border-radius:14px;padding:12px 14px;color:white;min-width:0}
+ .dpExamCopy{display:grid;gap:3px;min-width:0}
+ .dpExamCopy small{font-size:11px;font-weight:650;color:#dce0ff}
+ .dpExamCopy strong{display:flex;align-items:center;gap:6px;color:white;font-size:21px;font-weight:800;line-height:1.25}
+ .dpExamCopy span{font-size:12px;font-weight:550;color:#e1e4ff;overflow-wrap:anywhere}
+ .dpExamIcon{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;background:#ffd36b;color:#20234e;border-radius:12px}
+ .dpGoal{display:flex;align-items:center;justify-content:flex-end;gap:20px;min-width:0}
+ .dpRing{width:126px;height:126px;flex:0 0 126px;position:relative;display:grid;place-items:center}
+ .dpRing svg{position:absolute;inset:0;width:100%;height:100%}
+ .dpRingText{display:grid;justify-items:center;gap:2px;z-index:1;text-align:center;max-width:94px}
+ .dpRingText strong{font-size:30px;line-height:1.1;font-weight:800;color:white;overflow-wrap:anywhere}
+ .dpRingText small{font-size:12px;color:#e1e4ff;font-weight:650}
+ .dpGoalCopy{display:grid;gap:6px;min-width:0;max-width:390px}
+ .dpGoalHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .dpGoalHead h2{font-size:19px;font-weight:800;color:white;margin:0;line-height:1.3}
+ .dpEdit{border:0;background:transparent;color:#e1e4ff;font-size:12px;font-weight:700;min-height:44px;padding:4px 6px;cursor:pointer}
+ .dpGoalMeta{font-size:12px;color:#e1e4ff;line-height:1.5;overflow-wrap:anywhere}
+ .dpQuick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:3px}
+ .dpQuick button{min-height:46px;border-radius:11px;border:1px solid #ffd36b;background:#ffd36b;color:#20234e;font-size:13px;font-weight:800;padding:8px 11px;cursor:pointer;white-space:nowrap}
+ .dpQuick button+button{background:#ffffff09;color:white;border-color:#ffffff55}
+ .dpQuick button:hover:not(:disabled){background:#ffe39a}
+ .dpQuick button+button:hover:not(:disabled){background:#ffffff25}
+ .dpQuick button:disabled,.dpEdit:disabled,.dpRec button:disabled{opacity:.55;cursor:not-allowed}
+ .dpGoal .goalEdit{border-color:#ffffff40;color:white;margin-top:6px;padding-top:8px}
+ .dpGoal .goalEdit p,.dpGoal .goalEdit label{color:#e1e4ff}
+ .dpGoal .goalEdit .primary{background:#ffd36b;color:#20234e;border-color:#ffd36b;min-height:40px}
+ .dpHero .note,.dpHero .inlineError{color:#fff4d2;margin:4px 0 0}
+ .dpGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+ .dpPanel{min-width:0;display:flex;flex-direction:column;gap:12px;padding:17px;border-radius:17px;border:1px solid #e4e7f2;background:white;box-shadow:0 5px 18px #17213b0a}
+ .dpPanelHead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px}
+ .dpPanelHead h2{display:flex;align-items:center;gap:8px;font-size:18px;line-height:1.35;font-weight:800;margin:0;color:#101736;letter-spacing:-.025em}
+ .dpPanelHead h2 svg{color:#3538cd;flex-shrink:0}
+ .dpPanelHead .link,.dpPanelHead button{border:0;background:none;color:#3538cd;font-size:12px;font-weight:750;min-height:44px;padding:0 2px;cursor:pointer;white-space:nowrap}
+ .dpTiles{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:stretch}
+ .dpTile{--tile-ink:#3538cd;--tile-bg:#eeefff;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;min-height:112px;border:1px solid #e4e7f2;border-radius:13px;background:#fff;padding:12px;color:#101736}
+ .dpTile[data-tone=build]{--tile-ink:#0f766e;--tile-bg:#e6f3ef;background:#f5fbf9;border-color:#cde8de}
+ .dpTile[data-tone=mock]{--tile-ink:#92400e;--tile-bg:#fff2de}
+ .dpTile[data-tone=live]{--tile-ink:#6d28d9;--tile-bg:#f1ebff}
+ .dpTile:hover{border-color:var(--tile-ink);background:var(--tile-bg)}
+ .dpTileIcon{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:var(--tile-bg);color:var(--tile-ink);flex-shrink:0}
+ .dpTile strong{font-size:14px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+ .dpTile small{font-size:12px;color:#545c7a;line-height:1.4;overflow-wrap:anywhere}
+ .dpRecList,.dpUpdatesList{display:flex;flex-direction:column;flex:1;min-width:0}
+ .dpRec{--row-ink:#92400e;--row-bg:#fff2de;display:flex;align-items:center;gap:10px;min-height:76px;flex:1;padding:10px 0;border-top:1px solid #e4e7f2;min-width:0}
+ .dpRec[data-tone=smart]{--row-ink:#6d28d9;--row-bg:#f1ebff}
+ .dpRec[data-tone=explore]{--row-ink:#0f766e;--row-bg:#e6f3ef}
+ .dpRecIcon,.dpUpdateIcon{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;background:var(--row-bg,#eeefff);color:var(--row-ink,#3538cd);border-radius:11px}
+ .dpRecCopy,.dpUpdateCopy{display:grid;gap:3px;min-width:0;flex:1}
+ .dpRecCopy strong,.dpUpdateCopy strong{font-size:13px;line-height:1.4;font-weight:800;overflow-wrap:anywhere;color:#101736}
+ .dpRecCopy small,.dpUpdateCopy small{font-size:12px;color:#545c7a;line-height:1.4;overflow-wrap:anywhere}
+ .dpRecAction{flex:0 0 auto;display:flex;justify-content:center;align-items:center;min-width:72px;min-height:44px;padding:8px 11px;border:0;border-radius:10px;color:var(--row-ink);background:var(--row-bg);font-size:12px;font-weight:800;cursor:pointer;text-align:center}
+ .dpRecAction:hover{box-shadow:inset 0 0 0 1px var(--row-ink)}
+ .dpUpdateRow{display:flex;align-items:center;gap:10px;min-height:76px;padding:11px 0;border-top:1px solid #e4e7f2;min-width:0;color:#101736;flex:1}
+ .dpUpdateRow:hover .dpUpdateCopy strong{color:#3538cd;text-decoration:underline}
+ .dpUpdateRow>svg{flex-shrink:0;color:#545c7a}
+ .dpUpdateCopy strong{font-weight:650}
+ .dpUpdateCopy small{font-size:10px;font-weight:750;color:#3538cd}
+ .dpUpdatesEmpty{margin:auto 0;text-align:center;color:#545c7a;font-size:13px;padding:16px 8px}
+ .dpTicker{display:flex;align-items:center;gap:12px;min-height:50px;padding:9px 15px;background:white;border:1px solid #e4e7f2;border-radius:15px;box-shadow:0 4px 15px #17213b08;color:#17213b;font-size:13px;overflow-wrap:anywhere}
+ .dpTicker strong{flex-shrink:0;background:#fff2de;color:#92400e;padding:4px 9px;border-radius:8px;font-size:12px;font-weight:800}
+ .dpTicker span{min-width:0}
+ .dpTicker:hover span{text-decoration:underline}
+ .dpHero :is(a,button,input):focus-visible{outline-color:#ffd36b}
+ .dpFooter{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#64748b;font-size:12px}
+ .dpFooter .textButton{font-size:12px}
+}
+@media(min-width:701px) and (max-width:1150px){
+ .mobilePremiumPage .content{padding-inline:22px}
+ .dpHero{gap:15px;padding:20px}
+ .dpGoal{gap:12px}
+ .dpRing{width:104px;height:104px;flex-basis:104px}
+ .dpRingText strong{font-size:26px}
+ .dpGrid{gap:11px}
+ .dpPanel{padding:13px}
+ .dpRec,.dpUpdateRow{gap:7px}
+ .dpRecIcon,.dpUpdateIcon{width:32px;height:32px;flex-basis:32px}
+ .dpRecAction{min-width:60px;padding-inline:7px}
+ .dpTiles{gap:7px}
+ .dpTile{padding:9px}
+}
+@media(min-width:701px) and (max-width:950px){
+ .dpGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dpUpdates{grid-column:1/-1}
+ .dpHero{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);min-height:200px}
+ .dpRing{width:88px;height:88px;flex-basis:88px}
+ .dpRingText strong{font-size:23px}
+ .dpGoal{align-items:center;gap:10px}
+ .dpQuick button{font-size:11px;padding-inline:5px}
+ .dpIntro h1{font-size:27px}
+ .dpPanelHead h2{font-size:16px}
+ .dpUpdateRow{min-height:60px}
+}
+@media(max-width:700px){
+ .mobileTile[data-tone=smart]{background:#faf7ff;border-color:#e3d8ff}
+ .mobileTile[data-tone=smart] .mobileTileIcon{background:#f1ebff;color:#6d28d9}
+ .mobileTile[data-tone=build]{background:#f5fbf9;border-color:#cde8de}
+ .mobileTile[data-tone=build] .mobileTileIcon{background:#e6f3ef;color:#0f766e}
+ .mobileTile[data-tone=mock] .mobileTileIcon{background:#fff2de;color:#92400e}
+ .mobileTile[data-tone=live] .mobileTileIcon{background:#eeefff;color:#3538cd}
+}
