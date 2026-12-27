@@ -1,42 +1,129 @@
 "use client";
-import {useCallback,useEffect,useState} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import "./notebook.css";
 import StudentWorkspaceHeader from "@/components/navigation/StudentWorkspaceHeader";
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
-import {Bookmark,AlertCircle,RefreshCw,Trash2,BookOpen,Sparkles,ArrowRight} from "lucide-react";
+import {Bookmark,AlertCircle,RefreshCw,BookOpen,Sparkles,ArrowRight,ArrowLeft,CheckCircle2,XCircle,Search,ChevronRight,ChevronLeft,Eye,EyeOff,SlidersHorizontal,NotebookPen,Check} from "lucide-react";
+
 type Q={id:string;prompt:any;stimulus:any;options:any[];explanation?:any;correctAnswer?:any;subject:string;unit:string;response?:any;testTitle?:string;date?:string;wrongCount?:number;attemptCount?:number;correctCount?:number;incorrectCount?:number};
-const promptText=(p:any)=>String(p?.stem?.text??p?.text??p?.stem??p?.content??"Question text unavailable");
-const explanationText=(v:any)=>typeof v==="string"?v:String(v?.text??v?.content??v?.html??"");
+type Row={id:string;q:Q;right?:Q;wrong?:Q;saved:boolean;latest:"correct"|"incorrect"|"unknown";paper:string;eligible:boolean};
+type Tab="all"|"correct"|"incorrect"|"bookmarks";
+type RevisionStatus="pending"|"revised"|"mastered";
+type Revision={question_id:string;note:string;revision_status:RevisionStatus};
+const textOf=(v:any):string=>typeof v==="string"?v:typeof v?.stem?.text==="string"?v.stem.text:typeof v?.text==="string"?v.text:typeof v?.content==="string"?v.content:typeof v?.label==="string"?v.label:"";
+const promptText=(p:any)=>textOf(p)||"Question text unavailable";
 const correctKey=(key:any)=>key?.correct_option_id??key?.correct_option_ids??key?.correct_answer??key?.answer??key;
-const optionIsCorrect=(option:any,index:number,key:any,options:any[])=>{const value=correctKey(key);const ids=Array.isArray(value)?value:[value];return ids.some((x:any)=>{const id=String(x);return id===String(option.id??option.value??index)||id===String.fromCharCode(65+index)||id===String(index+1);});};
-const answerText=(v:any,options:any[])=>{if(v===null||v===undefined||v==="")return "Not answered";return (Array.isArray(v)?v:[v]).map(x=>{const o=options.find((z:any)=>String(z.id??z.value??"")===String(x));return o?String(o.text??o.label??x):typeof x==="object"?JSON.stringify(x):String(x)}).join(", ")};
-const responseIsCorrect=(q:Q)=>{if(q.response===null||q.response===undefined||q.response===""||q.correctAnswer===null||q.correctAnswer===undefined)return false;const normal=(v:string)=>v.toLocaleLowerCase().replace(/\\s+/g," ").trim().replace(/[.,;:]+$/,"");return normal(answerText(q.response,q.options))===normal(answerText(correctKey(q.correctAnswer),q.options));};
+const hasValue=(v:any)=>v!==undefined&&v!==null&&v!==""&&(!Array.isArray(v)||v.length>0);
+const optionId=(o:any,i:number)=>String(o?.id??o?.value??i);
+const optionText=(o:any)=>textOf(o)||String(o?.value??"");
+const optionsOf=(q:Q)=>Array.isArray(q.options)?q.options:[];
+const answerText=(v:any,options:any[])=>!hasValue(v)?"Not answered":(Array.isArray(v)?v:[v]).map(x=>{const i=options.findIndex((o,j)=>optionId(o,j)===String(x));return i>=0?String.fromCharCode(65+i)+". "+optionText(options[i]):typeof x==="object"?JSON.stringify(x):String(x)}).join(", ");
+const matches=(v:any,o:any,i:number)=>hasValue(v)&&(Array.isArray(v)?v:[v]).some(x=>String(x)===optionId(o,i));
+const timeOf=(v?:string)=>v&&Number.isFinite(Date.parse(v))?Date.parse(v):0;
+const dateOf=(v?:string)=>timeOf(v)?new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"}).format(new Date(v!)):"";
+const labels:Record<Tab,string>={all:"All",correct:"Correct",incorrect:"Incorrect",bookmarks:"Saved"};
+const revisionLabels:Record<RevisionStatus,string>={pending:"Pending",revised:"Revised",mastered:"Mastered"};
+function NoteEditor({value,onSave,available}:{value?:Revision;onSave:(note:string,status:RevisionStatus)=>Promise<boolean>;available:boolean}){
+ const [note,setNote]=useState(value?.note||""),[status,setStatus]=useState<RevisionStatus>(value?.revision_status||"pending"),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
+ const dirty=note!==(value?.note||"")||status!==(value?.revision_status||"pending");
+ return <section className="mn-note"><div className="mn-note-head"><h3><NotebookPen size={16}/> Personal note</h3><select aria-label="Revision status" value={status} onChange={e=>{setStatus(e.target.value as RevisionStatus);setMessage("")}} disabled={!available||busy}>{Object.entries(revisionLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></div><textarea aria-label="Personal revision note" maxLength={4000} placeholder="Add a shortcut, concept or reminder…" value={note} onChange={e=>{setNote(e.target.value);setMessage("")}} disabled={!available||busy}/><div className="mn-note-actions"><small role="status">{!available?"Notes temporarily unavailable":message||"Private to your account"}</small><button className="mn-btn" disabled={!available||busy||!dirty} onClick={async()=>{setBusy(true);setMessage("");const ok=await onSave(note,status);setBusy(false);setMessage(ok?"Saved":"Could not save. Retry.")}}>{busy?"Saving…":"Save note"}</button></div></section>
+}
 export default function PersonalNotebookPage(){
- const router=useRouter();const [studentId,setStudentId]=useState("");const [bookmarks,setBookmarks]=useState<Q[]>([]);const [incorrect,setIncorrect]=useState<Q[]>([]);const [correct,setCorrect]=useState<Q[]>([]);const [tab,setTab]=useState<"all"|"correct"|"incorrect"|"bookmarks">("all");const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [removing,setRemoving]=useState("");const [startingSmartQuiz,setStartingSmartQuiz]=useState(false);
+ const router=useRouter();
+ const [studentId,setStudentId]=useState(""),[bookmarks,setBookmarks]=useState<Q[]>([]),[incorrect,setIncorrect]=useState<Q[]>([]),[correct,setCorrect]=useState<Q[]>([]);
+ const [meta,setMeta]=useState<Record<string,{paper:string;eligible:boolean}>>({}),[revisions,setRevisions]=useState<Record<string,Revision>>({}),[notesAvailable,setNotesAvailable]=useState(false),[assetUrls,setAssetUrls]=useState<Record<string,string>>({});
+ const [tab,setTab]=useState<Tab>("all"),[query,setQuery]=useState(""),[paper,setPaper]=useState(""),[unit,setUnit]=useState(""),[sort,setSort]=useState("recent"),[revisionFilter,setRevisionFilter]=useState(""),[selected,setSelected]=useState(""),[mobileDetail,setMobileDetail]=useState(false),[filtersOpen,setFiltersOpen]=useState(false),[hide,setHide]=useState(false),[revealed,setRevealed]=useState(false),[chosen,setChosen]=useState<string[]>([]);
+ const [loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[savingBookmark,setSavingBookmark]=useState(""),[starting,setStarting]=useState(false),[limit,setLimit]=useState(60);
+ const detailRef=useRef<HTMLElement>(null),listRef=useRef<HTMLDivElement>(null),bookmarkLock=useRef(false),drillLock=useRef(false);
  const load=useCallback(async()=>{
+  setLoading(true);setError("");setNotice("");
   try{
-  setLoading(true);setError("");
-  const db=createSupabaseBrowserClient();
-  const {data:auth,error:authError}=await db.auth.getUser();
-  if(authError){setError("Unable to verify your session. Please retry.");setLoading(false);return;}
-  if(!auth.user){router.replace("/login");return;}
-  setStudentId(auth.user.id);
-  const {data,error:rpcError}=await db.rpc("student_get_personal_notebook");
-  if(rpcError){setError("Notebook data could not be loaded. Please retry. "+rpcError.message);setLoading(false);return;}
-  const payload=data as {bookmarks?:Q[];incorrect?:Q[];correct?:Q[]};
-  setBookmarks(payload.bookmarks||[]);
-  setIncorrect(payload.incorrect||[]);
-  setCorrect(payload.correct||[]);
-  setLoading(false);
-  }catch(loadError){setError(loadError instanceof Error?loadError.message:"Notebook could not be loaded. Please retry.");setLoading(false);}
+   const db=createSupabaseBrowserClient(),{data:auth,error:authError}=await db.auth.getUser();
+   if(authError)throw Error("Unable to verify your session. Please retry.");
+   if(!auth.user){router.replace("/login");return;}
+   const uid=auth.user.id;setStudentId(uid);
+   const {data,error:rpcError}=await db.rpc("student_get_personal_notebook");if(rpcError)throw Error(rpcError.message);
+   const payload=(data||{}) as {bookmarks?:Q[];incorrect?:Q[];correct?:Q[]};
+   const saved=payload.bookmarks||[],wrong=payload.incorrect||[],right=payload.correct||[];
+   setBookmarks(saved);setIncorrect(wrong);setCorrect(right);
+   const qs=[...saved,...wrong,...right],ids=[...new Set(qs.map(q=>q.id))];
+   const [paperResult,noteResult]=await Promise.all([db.from("papers").select("id,name,code"),db.from("student_notebook_revision").select("question_id,note,revision_status").eq("student_id",uid)]);
+   const paperNames=new Map((paperResult.data||[]).map(p=>[p.id,p.name||p.code]));
+   const metadata:Record<string,{paper:string;eligible:boolean}>={};let partial=Boolean(paperResult.error);
+   for(let i=0;i<ids.length;i+=150){const batch=await db.from("questions").select("id,paper_id,status").in("id",ids.slice(i,i+150));if(batch.error){partial=true;continue;}for(const q of batch.data||[])metadata[q.id]={paper:paperNames.get(q.paper_id)||"Paper not tagged",eligible:q.status==="approved"};}
+   setMeta(metadata);if(partial)setNotice("Some paper information is unavailable.");
+   setNotesAvailable(!noteResult.error);setRevisions(Object.fromEntries((noteResult.data||[]).map(r=>[r.question_id,r as Revision])));
+   setLoading(false);
+   const paths=[...new Set(qs.flatMap(q=>[...(q.prompt?.assets||[]),...(q.stimulus?.assets||[]),...(q.explanation?.assets||[]),...optionsOf(q).flatMap(o=>o?.assets||[])]).map(a=>a?.storage_path).filter(Boolean).map(String))];
+   const signed=await Promise.all(paths.map(async path=>{const {data}=await db.storage.from("Question Image").createSignedUrl(path,3600);return data?.signedUrl?[path,data.signedUrl] as const:null}));
+   setAssetUrls(Object.fromEntries(signed.filter((x):x is readonly [string,string]=>x!==null)));
+  }catch(e){setError(e instanceof Error?e.message:"Notebook could not be loaded.");setLoading(false);}
  },[router]);
- useEffect(()=>{void load();},[load]);
- const remove=async(id:string)=>{if(!studentId)return;setRemoving(id);const db=createSupabaseBrowserClient();const {error}=await db.from("bookmarks").delete().eq("student_id",studentId).eq("question_id",id);setRemoving("");if(error){setError(error.message);return;}setBookmarks(old=>old.filter(q=>q.id!==id));};
- const allQuestions=Array.from(new Map([...correct,...incorrect,...bookmarks].map(q=>[q.id,q])).values());
-  const rows=tab==="bookmarks"?bookmarks:tab==="correct"?correct:tab==="incorrect"?incorrect:allQuestions;
- const smartQuizCount=new Set([...incorrect.map(q=>q.id),...bookmarks.map(q=>q.id)]).size;
+ useEffect(()=>{void load()},[load]);
+ const rows=useMemo(()=>{
+  const map=new Map<string,Row>();
+  for(const q of bookmarks)map.set(q.id,{id:q.id,q,saved:true,latest:"unknown",paper:meta[q.id]?.paper||"Paper not tagged",eligible:meta[q.id]?.eligible??true});
+  for(const [kind,group] of [["correct",correct],["incorrect",incorrect]] as const)for(const q of group){
+   const row=map.get(q.id)||{id:q.id,q,saved:false,latest:"unknown" as const,paper:meta[q.id]?.paper||"Paper not tagged",eligible:meta[q.id]?.eligible??true};
+   if(kind==="correct")row.right=q;else row.wrong=q;map.set(q.id,row);
+  }
+  for(const row of map.values()){
+   if(row.right&&row.wrong){const a=timeOf(row.right.date),b=timeOf(row.wrong.date);row.latest=a>b?"correct":b>a?"incorrect":"unknown";row.q=row.latest==="incorrect"?row.wrong:row.right;}
+   else if(row.right){row.q=row.right;row.latest="correct";}
+   else if(row.wrong){row.q=row.wrong;row.latest="incorrect";}
+  }
+  return [...map.values()];
+ },[bookmarks,correct,incorrect,meta]);
+ const papers=useMemo(()=>[...new Set(rows.map(r=>r.paper))].sort(),[rows]);
+ const units=useMemo(()=>[...new Set(rows.filter(r=>!paper||r.paper===paper).map(r=>r.q.unit))].filter(Boolean).sort(),[rows,paper]);
+ const filtered=useMemo(()=>{
+  const term=query.trim().toLowerCase();
+  return rows.filter(r=>(tab==="all"||tab==="correct"&&!!r.right||tab==="incorrect"&&!!r.wrong||tab==="bookmarks"&&r.saved)&&(!paper||r.paper===paper)&&(!unit||r.q.unit===unit)&&(!revisionFilter||(revisions[r.id]?.revision_status||"pending")===revisionFilter)&&(!term||[promptText(r.q.prompt),textOf(r.q.stimulus),r.q.unit,r.q.subject,r.paper,revisions[r.id]?.note||""].join(" ").toLowerCase().includes(term))).sort((a,b)=>{
+   if(sort==="mistakes")return (b.wrong?.incorrectCount??b.wrong?.wrongCount??0)-(a.wrong?.incorrectCount??a.wrong?.wrongCount??0)||timeOf(b.q.date)-timeOf(a.q.date);
+   if(sort==="latest-mistake")return timeOf(b.wrong?.date)-timeOf(a.wrong?.date)||timeOf(b.q.date)-timeOf(a.q.date);
+   return Math.max(timeOf(b.right?.date),timeOf(b.wrong?.date))-Math.max(timeOf(a.right?.date),timeOf(a.wrong?.date));
+  })
+ },[rows,tab,paper,unit,query,sort,revisionFilter,revisions]);
+ const current=filtered.find(r=>r.id===selected)||filtered[0],index=current?filtered.findIndex(r=>r.id===current.id):-1;
+ const currentId=current?.id;
+ useEffect(()=>{setRevealed(false);setChosen([])},[currentId,tab,hide]);
+ useEffect(()=>{setLimit(60);setMobileDetail(false)},[tab,query,paper,unit,sort,revisionFilter]);
+ const choose=(r:Row)=>{setSelected(r.id);setMobileDetail(true);setRevealed(false);setChosen([]);if(window.matchMedia("(max-width:700px)").matches)requestAnimationFrame(()=>detailRef.current?.scrollIntoView({block:"start",behavior:"instant" as ScrollBehavior}));};
+ const go=(i:number)=>{if(i<0||i>=filtered.length)return;setLimit(n=>Math.max(n,i+1));choose(filtered[i]);requestAnimationFrame(()=>listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({block:"nearest"}));};
+ const counts={all:rows.length,correct:correct.length,incorrect:incorrect.length,bookmarks:bookmarks.length};
+ const candidates=rows.filter(r=>r.eligible&&(r.saved||!!r.wrong&&!r.right)).length;
+ const toggleBookmark=async(r:Row)=>{
+  if(!studentId||bookmarkLock.current)return;bookmarkLock.current=true;setSavingBookmark(r.id);setError("");
+  try{const db=createSupabaseBrowserClient();const res=r.saved?await db.from("bookmarks").delete().eq("student_id",studentId).eq("question_id",r.id):await db.from("bookmarks").upsert({student_id:studentId,question_id:r.id},{onConflict:"student_id,question_id",ignoreDuplicates:true});if(res.error)throw Error(res.error.message);setBookmarks(old=>r.saved?old.filter(q=>q.id!==r.id):[r.q,...old.filter(q=>q.id!==r.id)]);if(r.saved&&tab==="bookmarks")setMobileDetail(false);}
+  catch(e){setError(e instanceof Error?e.message:"Bookmark could not be updated.");}finally{bookmarkLock.current=false;setSavingBookmark("")}
+ };
+ const saveRevision=async(id:string,note:string,status:RevisionStatus)=>{if(!studentId||!notesAvailable)return false;try{const {error}=await createSupabaseBrowserClient().from("student_notebook_revision").upsert({student_id:studentId,question_id:id,note,revision_status:status,updated_at:new Date().toISOString()},{onConflict:"student_id,question_id"});if(error)return false;setRevisions(old=>({...old,[id]:{question_id:id,note,revision_status:status}}));return true;}catch{return false}};
+ const start=async()=>{if(drillLock.current||!candidates)return;drillLock.current=true;setStarting(true);setError("");try{const {data,error}=await createSupabaseBrowserClient().rpc("student_start_smart_quiz");if(error)throw Error(error.message);const r=data as {test_id:string;attempt_id:string;duration_seconds:number};if(!r?.test_id||!r.attempt_id)throw Error("No eligible questions were returned.");router.push("/practice/session?"+new URLSearchParams({test:r.test_id,attempt:r.attempt_id,minutes:String(Math.ceil(r.duration_seconds/60))}));}catch(e){setError(e instanceof Error?e.message:"Target Drill could not start.");}finally{setStarting(false);drillLock.current=false}};
+ const assets=(v:any)=>Array.isArray(v?.assets)&&v.assets.length>0?<div className="mn-assets">{v.assets.map((a:any,i:number)=>assetUrls[String(a.storage_path)]?<a key={i} href={assetUrls[String(a.storage_path)]} target="_blank" rel="noreferrer"><img src={assetUrls[String(a.storage_path)]} alt={a.alt_text||"Question image"}/></a>:<small key={i}>Image unavailable</small>)}</div>:null;
+ const detail=current?(tab==="incorrect"&&current.wrong?current.wrong:tab==="correct"&&current.right?current.right:current.q):null;
+ const showAnswer=!hide||revealed;
  if(loading)return <MockMasterLoading variant="notebook" title="Loading your personal notebook"/>;
- return <main className="mn-shell"><StudentWorkspaceHeader/><section className="mn-content"><div className="mn-intro"><span>YOUR STUDY SPACE</span><h1>Personal Notebook</h1><p>Your attempted questions stay organised here — correct, incorrect and bookmarked — even after a practice test is completed.</p></div><div className="mn-smart-quiz"><div><span>FOCUSED REVISION</span><strong>Smart Quiz</strong><small>{smartQuizCount} unique incorrect and bookmarked question{smartQuizCount===1?"":"s"}</small></div><button type="button" disabled={loading||startingSmartQuiz||smartQuizCount===0} onClick={async()=>{setError("");setStartingSmartQuiz(true);const db=createSupabaseBrowserClient();const {data,error}=await db.rpc("student_start_smart_quiz");setStartingSmartQuiz(false);if(error){setError(error.message);return;}const result=data as {test_id:string;attempt_id:string;duration_seconds:number};router.push("/practice/session?"+new URLSearchParams({test:result.test_id,attempt:result.attempt_id,minutes:String(Math.ceil(result.duration_seconds/60))}).toString());}}><Sparkles size={16}/>{startingSmartQuiz?"Preparing…":"Start Smart Quiz"}<ArrowRight size={16}/></button></div><div className="mn-tabs"><button className={tab==="all"?"active all":""} onClick={()=>setTab("all")}><BookOpen size={15}/> <span>All</span> <b>{allQuestions.length}</b></button><button className={tab==="correct"?"active correct":""} onClick={()=>setTab("correct")}><span aria-hidden="true">✓</span> <span>Correct</span> <b>{correct.length}</b></button><button className={tab==="incorrect"?"active incorrect":""} onClick={()=>setTab("incorrect")}><AlertCircle size={15}/> <span>Incorrect</span> <b>{incorrect.length}</b></button><button className={tab==="bookmarks"?"active bookmarks":""} onClick={()=>setTab("bookmarks")}><Bookmark size={15}/> <span>Bookmarked</span> <b>{bookmarks.length}</b></button></div>{error&&<p className="mn-error" role="alert">{error} <button type="button" onClick={()=>void load()}><RefreshCw size={13}/> Retry</button></p>}{loading?<div className="mn-empty">Loading your notebook…</div>:rows.length===0?<div className="mn-empty"><span>{tab==="bookmarks"?<Bookmark size={22}/>:tab==="correct"?<BookOpen size={22}/>:<AlertCircle size={22}/>}</span><h2>{tab==="bookmarks"?"No bookmarked questions yet":tab==="correct"?"No correctly answered questions yet":tab==="all"?"No question history yet":"No incorrect questions yet"}</h2><p>{tab==="bookmarks"?"Bookmark a question during a test or while reviewing analysis.":tab==="correct"?"Questions you answer correctly in completed tests will appear here.":"Questions from completed tests will appear here, once per question."}</p></div>:<div className="mn-list">{rows.map((q,i)=><article className="mn-question-card" key={q.id}><div className="mn-card-top"><span>QUESTION {i+1}</span><div><small>{q.subject}</small><small>{q.unit}</small></div></div><h2>{promptText(q.prompt)}</h2>{q.stimulus&&<p className="mn-stimulus">{String(q.stimulus?.text??q.stimulus?.content??q.stimulus)}</p>}{q.options.length>0&&<ol className="mn-options">{q.options.map((o:any,j:number)=><li key={String(o.id??o.value??j)}><b>{String.fromCharCode(65+j)}.</b> {String(o.text??o.label??o.value??"")}</li>)}</ol>}{tab!=="bookmarks"&&<div className={"mn-wrong-meta "+(responseIsCorrect(q)?"is-correct":"is-incorrect")}><span>Your answer: <b>{answerText(q.response,q.options)}</b></span></div>}{q.correctAnswer!==null&&q.correctAnswer!==undefined&&<div className="mn-correct-answer"><b>Correct option:</b> {answerText(correctKey(q.correctAnswer),q.options)}</div>}{explanationText(q.explanation)&&<div className="mn-explanation"><b>Explanation</b><p>{explanationText(q.explanation)}</p></div>}{tab==="bookmarks"&&<div className="mn-card-actions"><button disabled={removing===q.id} onClick={()=>void remove(q.id)}>{removing===q.id?"Removing…":<><Trash2 size={14}/> Remove bookmark</>}</button></div>}</article>)}</div>}</section><footer className="mn-footer">© {new Date().getFullYear()} Mock Buddy <span>Practice. Improve. Achieve.</span></footer></main>;
+ return <main className="mn-shell"><StudentWorkspaceHeader/><section className={"mn-content mn-redesign"+(mobileDetail&&current?" mn-show-detail":"")}>
+  <div className="mn-overview">
+   <div className="mn-title-row"><div><h1>Personal Notebook</h1><p>Revise your mistakes and saved questions.</p></div></div>
+   <div className="mn-target"><span className="mn-target-icon"><Sparkles size={22}/></span><div><strong>Target Drill</strong><small>{candidates} candidate questions · unresolved mistakes & saved</small></div><button disabled={starting||!candidates} onClick={()=>void start()}>{starting?"Preparing…":"Start practice"}<ArrowRight size={16}/></button></div>
+   <div className="mn-categories" role="group" aria-label="Question categories">{(["all","correct","incorrect","bookmarks"] as const).map((t,i)=>{const Icon=[BookOpen,CheckCircle2,XCircle,Bookmark][i];return <button key={t} data-tone={t} aria-pressed={tab===t} onClick={()=>setTab(t)}><Icon size={19}/><span><strong>{counts[t]}</strong><small>{labels[t]}</small></span></button>})}</div>
+   <div className="mn-toolbar"><label className="mn-search"><Search size={18}/><input aria-label="Search notebook" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search questions, units, notes…"/></label><button className="mn-btn mn-filter-toggle" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}><SlidersHorizontal size={16}/> Filters</button><div className={"mn-filters"+(filtersOpen?" open":"")}><select aria-label="Paper" value={paper} onChange={e=>{setPaper(e.target.value);setUnit("")}}><option value="">All papers</option>{papers.map(p=><option key={p}>{p}</option>)}</select><select aria-label="Unit" value={unit} onChange={e=>setUnit(e.target.value)}><option value="">All units</option>{units.map(u=><option key={u}>{u}</option>)}</select><select aria-label="Revision status filter" value={revisionFilter} onChange={e=>setRevisionFilter(e.target.value)}><option value="">All revision statuses</option>{Object.entries(revisionLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select aria-label="Sort questions" value={sort} onChange={e=>setSort(e.target.value)}><option value="recent">Recently answered</option><option value="latest-mistake">Recent mistakes</option><option value="mistakes">Most mistakes</option></select>{(query||paper||unit||revisionFilter||sort!=="recent")&&<button className="mn-btn" onClick={()=>{setQuery("");setPaper("");setUnit("");setRevisionFilter("");setSort("recent")}}>Reset</button>}</div></div>
+  </div>
+  {error&&<p className="mn-error" role="alert">{error} <button className="mn-btn" onClick={()=>void load()}><RefreshCw size={14}/> Retry</button></p>}{notice&&<p className="mn-notice">{notice}</p>}
+  <div className="mn-workspace">
+   <section className="mn-question-list"><header><div><h2>Questions</h2><small>{filtered.length} questions{tab!=="all"?" · "+labels[tab]:""}</small></div></header><div ref={listRef} className="mn-list-scroll">{filtered.length===0?<div className="mn-empty"><BookOpen size={24}/><h2>No matching questions</h2><p>Try another category or reset your filters.</p></div>:filtered.slice(0,limit).map((r,i)=><button key={r.id} className="mn-list-item" type="button" aria-current={current?.id===r.id} onClick={()=>choose(r)}><span className="mn-list-top"><span className="mn-result-label" data-tone={r.latest}>{r.latest==="correct"?"Last graded: correct":r.latest==="incorrect"?"Last graded: incorrect":r.right||r.wrong?"Mixed history":"Saved question"}</span><span>{r.saved&&<Bookmark size={14} fill="#f5d78e" color="#a16207"/>}<ChevronRight size={15}/></span></span><strong>{promptText(r.q.prompt)}</strong><span className="mn-list-meta"><span>{r.paper} · {r.q.unit}</span>{r.wrong&&<span className="mn-mistakes">{r.wrong.incorrectCount??r.wrong.wrongCount??1} wrong</span>}</span>{revisions[r.id]?.revision_status&&revisions[r.id].revision_status!=="pending"&&<small>{revisionLabels[revisions[r.id].revision_status]}</small>}</button>)}{filtered.length>limit&&<button className="mn-btn mn-more" onClick={()=>setLimit(n=>n+60)}>Load more ({filtered.length-limit} remaining)</button>}</div></section>
+   {current&&detail?<section className="mn-review" ref={detailRef}><button className="mn-mobile-back" onClick={()=>setMobileDetail(false)}><ArrowLeft size={18}/> Back to Notebook</button><div className="mn-review-top"><div><small>{current.paper} · {detail.unit}</small><h2>Question {index+1} <span>of {filtered.length}</span></h2></div><button className="mn-btn mn-bookmark" aria-pressed={current.saved} disabled={!!savingBookmark} onClick={()=>void toggleBookmark(current)}><Bookmark size={17} fill={current.saved?"#eab308":"none"}/>{current.saved?"Saved":"Save"}</button></div>
+    <div className="mn-evidence"><span data-tone={current.latest}>{current.latest==="correct"?"Last graded: Correct":current.latest==="incorrect"?"Last graded: Incorrect":current.right||current.wrong?"Mixed history":"Not graded here"}</span>{current.right||current.wrong?<><span>{current.q.attemptCount??"—"} attempts</span><span>{current.q.correctCount??0} correct</span><span className="mn-mistakes">{current.q.incorrectCount??current.wrong?.wrongCount??0} incorrect</span></>:null}{tab==="incorrect"&&current.latest==="correct"&&<span>Earlier mistake · later answered correctly</span>}</div>
+    <div className="mn-recall"><button className="mn-btn" aria-pressed={hide} onClick={()=>{setHide(!hide);setRevealed(false);setChosen([])}}>{hide?<EyeOff size={16}/>:<Eye size={16}/>} {hide?"Hide answer on":"Hide answer"}</button>{hide&&!revealed&&<small>Choose an option, then reveal the answer.</small>}</div>
+    {textOf(detail.stimulus)&&<p className="mn-passage">{textOf(detail.stimulus)}</p>}{assets(detail.stimulus)}<h3 className="mn-stem">{promptText(detail.prompt)}</h3>{assets(detail.prompt)}
+    <div className="mn-review-options">{optionsOf(detail).map((o,i)=>{const id=optionId(o,i),key=matches(correctKey(detail.correctAnswer),o,i),old=matches(detail.response,o,i),picked=chosen.includes(id),state=showAnswer?(key?"correct":(hide?picked:old)&&hasValue(correctKey(detail.correctAnswer))?"incorrect":"neutral"):picked?"picked":"neutral";return <div key={id+"-"+i} className="mn-review-option" data-tone={state}><button className="mn-option-button" disabled={!hide||revealed} aria-pressed={hide?picked:undefined} onClick={()=>setChosen(v=>Array.isArray(correctKey(detail.correctAnswer))?(v.includes(id)?v.filter(x=>x!==id):[...v,id]):[id])}><span>{String.fromCharCode(65+i)}</span><b>{optionText(o)}</b>{showAnswer&&key?<CheckCircle2 size={18}/>:showAnswer&&(hide?picked:old)&&state==="incorrect"?<XCircle size={18}/>:picked&&!showAnswer?<Check size={17}/>:null}</button>{assets(o)}</div>})}</div>
+    {!showAnswer?<button className="mn-btn mn-primary" onClick={()=>setRevealed(true)}><Eye size={16}/> Reveal answer</button>:<><div className="mn-answer-pair">{hasValue(detail.response)&&<div><small>{tab==="incorrect"?"Previous incorrect answer":tab==="correct"?"Previous correct answer":"Last graded answer"}{dateOf(detail.date)?" · "+dateOf(detail.date):""}</small><strong>{answerText(detail.response,optionsOf(detail))}</strong></div>}<div className="mn-answer-key"><small>Correct answer (current question version)</small><strong>{hasValue(correctKey(detail.correctAnswer))?answerText(correctKey(detail.correctAnswer),optionsOf(detail)):"Answer unavailable"}</strong></div></div>{(textOf(detail.explanation)||detail.explanation?.assets?.length>0)&&<div className="mn-explain"><h3>Explanation</h3><p>{textOf(detail.explanation)}</p>{assets(detail.explanation)}</div>}</>}
+    <NoteEditor key={current.id} value={revisions[current.id]} available={notesAvailable} onSave={(note,status)=>saveRevision(current.id,note,status)}/>
+    <div className="mn-review-nav"><button className="mn-btn" disabled={index<=0} onClick={()=>go(index-1)}><ChevronLeft size={16}/> Previous</button><small>{index+1} / {filtered.length}</small><button className="mn-btn mn-primary" disabled={index>=filtered.length-1} onClick={()=>go(index+1)}>Next <ChevronRight size={16}/></button></div>
+   </section>:<section className="mn-review mn-no-review"><BookOpen size={32}/><h2>Select a question to revise</h2></section>}
+  </div>
+ </section><footer className="mn-footer">© {new Date().getFullYear()} Mock Buddy <span>Practice. Improve. Achieve.</span></footer></main>
 }
