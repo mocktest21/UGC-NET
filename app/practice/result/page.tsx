@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
 import {useRouter} from "next/navigation";
-import {Activity,AlertCircle,ArrowLeft,ArrowRight,Bookmark,BookOpen,Check,CheckCircle2,ChevronRight,Clock3,Grid3X3,RefreshCw,Target,X,XCircle,ZoomIn} from "lucide-react";
+import {Activity,AlertCircle,ArrowLeft,ArrowRight,Bookmark,BookOpen,Check,CheckCircle2,ChevronDown,ChevronRight,Clock3,History,ListChecks,Grid3X3,RefreshCw,Target,X,XCircle,ZoomIn} from "lucide-react";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import PracticeShell from "../PracticeShell";
 import "./result.css";
@@ -73,7 +73,10 @@ function groupItems(items:Item[],by:"unit"|"topic"|"difficulty"|"type"):Group[]{
   return {key,name,items:qs,correct,incorrect,skipped,ungraded,accuracy:pct(correct,correct+incorrect),loss:qs.every(x=>x.loss!==null)?sum(qs.map(x=>x.loss!)):null,seconds:timed.length?sum(timed.map(x=>x.seconds!)):null,timed:timed.length,timedMarks:timed.length&&timed.every(x=>finite(x.q.awarded_marks)!==null)?sum(timed.map(x=>Number(x.q.awarded_marks))):null};
  }).sort((a,b)=>(b.loss??-1)-(a.loss??-1)||b.items.length-a.items.length||a.name.localeCompare(b.name));
 }
-function Panel({title,subtitle,children}:{title:string;subtitle?:string;children:React.ReactNode}){return <section className="rs3-panel"><div className="rs3-panel-head"><div><h2>{title}</h2>{subtitle&&<small>{subtitle}</small>}</div></div>{children}</section>}
+type MobileCard={id:string;title:string;summary:string;Icon:typeof Target;tone:string;open:boolean;toggle:()=>void};
+function MobileCardToggle({card}:{card:MobileCard}){return <button type="button" className="rs3-mobile-toggle" aria-expanded={card.open} onClick={card.toggle}><span className="rs3-mobile-toggle-icon" data-tone={card.tone}><card.Icon size={19} aria-hidden="true"/></span><span className="rs3-mobile-toggle-copy"><strong>{card.title}</strong><small>{card.summary}</small></span><ChevronDown size={18} aria-hidden="true"/></button>}
+function MobileCardClose({card}:{card:MobileCard}){return <button className="rs3-mobile-close" type="button" onClick={card.toggle} aria-label={"Close "+card.title}>Close <ChevronDown size={15} style={{transform:"rotate(180deg)"}} aria-hidden="true"/></button>}
+function Panel({title,subtitle,children,mobile}:{title:string;subtitle?:string;children:React.ReactNode;mobile?:MobileCard}){return <section className="rs3-panel" data-mobile-card={mobile?.id} data-mobile-open={mobile?.open}>{mobile&&<MobileCardToggle card={mobile}/>}<div className="rs3-panel-head"><div><h2>{title}</h2>{subtitle&&<small>{subtitle}</small>}</div></div>{children}{mobile&&<MobileCardClose card={mobile}/>}</section>}
 function Bar({value,tone="blue",label}:{value:number|null;tone?:string;label:string}){return <div className="rs3-bar rs3-visual-bar" data-tone={tone} role="img" aria-label={label}><span style={{width:Math.max(0,Math.min(100,value??0))+"%"}}/></div>}
 function Stacked({parts,total,label,format}:{parts:{label:string;tone:string;v:number}[];total:number;label:string;format:(v:number)=>string}){return <div className="rs3-stacked"><div className="rs3-bar rs3-stacked-bar" role="img" aria-label={label+": "+parts.map(p=>p.label+" "+format(p.v)).join(", ")}>{parts.filter(p=>p.v>0&&total>0).map(p=><span key={p.label} data-tone={p.tone} style={{width:Math.min(100,p.v/total*100)+"%"}}/>)}</div><div className="rs3-stacked-legend">{parts.map(p=><div key={p.label} data-tone={p.tone}><small><i/>{p.label}</small><strong>{format(p.v)}</strong></div>)}</div></div>}
 function Detail({label,children}:{label:string;children:React.ReactNode}){return <details className="rs3-detail"><summary>{label}<ChevronRight size={16}/></summary><div>{children}</div></details>}
@@ -86,6 +89,7 @@ export default function PracticeResultPage(){
  const [tab,setTab]=useState<Tab>("performance"),[filter,setFilter]=useState<Filter>("all"),[sort,setSort]=useState<Sort>("number"),[scope,setScope]=useState<string[]|null>(null),[scopeLabel,setScopeLabel]=useState(""),[selected,setSelected]=useState<string|null>(null);
  const [studentId,setStudentId]=useState(""),[bookmarked,setBookmarked]=useState<string[]>([]),[assetUrls,setAssetUrls]=useState<Record<string,string>>({});
  const [activeTiming,setActiveTiming]=useState<string|null>(null);
+ const [mobileOpen,setMobileOpen]=useState<string|null>(null);
  const [fontSize,setFontSize]=useState(16),[image,setImage]=useState<{src:string;alt:string}|null>(null),[zoom,setZoom]=useState(100);
  const paletteDialog=useRef<HTMLDialogElement>(null),imageDialog=useRef<HTMLDialogElement>(null),lock=useRef(false),bookmarkLock=useRef(new Set<string>()),mainRef=useRef<HTMLElement>(null);
  useEffect(()=>{const id=new URLSearchParams(window.location.search).get("attempt")||"";setAttemptId(id);if(!id){setError("Attempt reference is missing. Open a completed test from Practice Centre or Analytics.");setLoading(false);}},[]);
@@ -125,7 +129,39 @@ export default function PracticeResultPage(){
   }catch(e){setError(e instanceof Error?e.message:"Could not load your test result.");}finally{lock.current=false;setLoading(false);}
  },[attemptId,router]);
  useEffect(()=>{if(attemptId)void load();},[attemptId,load]);
- const setView=(value:Tab)=>{setTab(value);requestAnimationFrame(()=>mainRef.current?.scrollIntoView({block:"start",behavior:"instant" as ScrollBehavior}));};
+ const setView=(value:Tab)=>{setMobileOpen(null);setTab(value);requestAnimationFrame(()=>mainRef.current?.scrollIntoView({block:"start",behavior:"instant" as ScrollBehavior}));};
+ const toggleMobileCard=(id:string)=>{
+  const closing=mobileOpen===id;setMobileOpen(closing?null:id);
+  requestAnimationFrame(()=>{
+   if(!window.matchMedia("(max-width:700px)").matches)return;
+   const root=mainRef.current,header=root?.querySelector<HTMLElement>('[data-mobile-card="'+id+'"] > .rs3-mobile-toggle');
+   if(!header)return;
+   const top=Math.max(0,root?.querySelector(".rs3-tabs")?.getBoundingClientRect().bottom??0)+8,rect=header.getBoundingClientRect();
+   if(rect.top<top||rect.bottom>window.innerHeight-12){
+    const offset=rect.top-top;
+    window.scrollBy({top:offset,behavior:window.matchMedia("(prefers-reduced-motion:reduce)").matches?"instant" as ScrollBehavior:"smooth"});
+   }
+   if(closing&&document.activeElement!==header)header.focus({preventScroll:true});
+  });
+ };
+ useEffect(()=>{
+  if(!mobileOpen)return;
+  const media=window.matchMedia("(max-width:700px)");
+  if(!media.matches){setMobileOpen(null);return;}
+  const panel=mainRef.current?.querySelector<HTMLElement>('[data-mobile-card="'+mobileOpen+'"]');
+  if(!panel)return;
+  let seen=false,frame=0;
+  const inspect=()=>{
+   frame=0;if(!media.matches){setMobileOpen(null);return;}
+   const rect=panel.getBoundingClientRect(),top=Math.max(0,mainRef.current?.querySelector(".rs3-tabs")?.getBoundingClientRect().bottom??0);
+   const inView=rect.bottom>top&&rect.top<window.innerHeight;
+   if(inView)seen=true;
+   else if(seen)setMobileOpen(old=>old===mobileOpen?null:old);
+  };
+  const schedule=()=>{if(!frame)frame=requestAnimationFrame(inspect)};
+  window.addEventListener("scroll",schedule,{passive:true});window.addEventListener("resize",schedule);media.addEventListener("change",schedule);schedule();
+  return()=>{window.removeEventListener("scroll",schedule);window.removeEventListener("resize",schedule);media.removeEventListener("change",schedule);if(frame)cancelAnimationFrame(frame)};
+ },[mobileOpen]);
  const reattempt=async()=>{if(!data||busy||data.test.mode!=="practice")return;setBusy(true);setNotice("");try{const {data:next,error}=await createSupabaseBrowserClient().rpc("student_reattempt_test",{p_attempt_id:data.attempt.id});if(error||!next)throw new Error(error?.message||"Could not create a new test.");const n=next as {test_id:string;attempt_id:string;duration_seconds:number};if(!n.test_id||!n.attempt_id)throw new Error("New attempt unavailable.");router.push("/practice/session?"+new URLSearchParams({test:n.test_id,attempt:n.attempt_id,minutes:String(Math.ceil(n.duration_seconds/60))}));}catch(e){setNotice(e instanceof Error?e.message:"Could not start a new attempt.");setBusy(false);}};
  const toggleBookmark=async(id:string)=>{if(!studentId||bookmarkLock.current.has(id))return;bookmarkLock.current.add(id);const exists=bookmarked.includes(id);setBookmarked(old=>exists?old.filter(x=>x!==id):[...old,id]);try{const db=createSupabaseBrowserClient();const response=exists?await db.from("bookmarks").delete().eq("student_id",studentId).eq("question_id",id):await db.from("bookmarks").insert({student_id:studentId,question_id:id});if(response.error)throw response.error;}catch{setBookmarked(old=>exists?[...new Set([...old,id])]:old.filter(x=>x!==id));setNotice("Bookmark could not be saved. Please retry.");}finally{bookmarkLock.current.delete(id);}};
  const {items,segments,threshold,tracked}=useMemo(()=>{
@@ -169,6 +205,10 @@ export default function PracticeResultPage(){
  const activeItem=items.find(x=>x.q.question_id===activeTiming);
  const heroArt=()=> <svg className="rs3-hero-art" viewBox="0 0 1440 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#bdc7ff" strokeWidth="1.2" opacity=".13">{Array.from({length:33},(_,i)=><ellipse key={i} cx="1440" cy="0" rx={35+i*32} ry={40+i*24} transform="rotate(-12 1440 0)"/>)}</g></svg>;
  const history=(data.history||[]).slice().sort((x,y)=>x.attempt_number-y.attempt_number||Date.parse(x.submitted_at||"")-Date.parse(y.submitted_at||""));
+ const mobileCard=(id:string,title:string,summary:string,Icon:typeof Target,tone="blue"):MobileCard=>({id,title,summary,Icon,tone,open:mobileOpen===id,toggle:()=>toggleMobileCard(id)});
+ const marksCard=mobileCard("marks","Marks Lost",allLoss===null?"Marks loss unavailable":fmt(allLoss,2)+" / "+fmt(maximum,2)+" marks lost",Target,"incorrect");
+ const nextCard=mobileCard("next","Your Next Steps",!canReview?"Recommendations not yet released":priorities.length?priorities.length+" priority "+(priorities.length===1?"unit":"units")+" · "+fmt(sum(priorities.map(g=>g.loss!)),2)+" marks to target":a.incorrect_count||a.unanswered_count?"Review this attempt":"Keep practising",ListChecks,"purple");
+ const timingCard=mobileCard("timing","Question Timing Chart",timedItems.length+" timed · "+clock(slowest[0]?.seconds)+" longest",Activity);
  const previous=history.filter(h=>h.id!==a.id&&h.attempt_number<a.attempt_number).at(-1);
  const comparable=previous&&score!==null&&maximum!==null&&maximum>0&&finite(previous.score)!==null&&finite(previous.max_score)===maximum;
  const scoreChange=comparable?score!-Number(previous!.score):null;
@@ -197,7 +237,7 @@ export default function PracticeResultPage(){
   <div className="rs3-heading rs3-branded-heading">{heroArt()}<Link className="rs3-back rs3-back-icon" href="/practice" aria-label="Back to Practice Centre" title="Practice Centre"><ArrowLeft size={18}/></Link><div className="rs3-heading-copy"><h1>{displayTitle(data.test.title||"")}</h1><p>{total?total+" questions · ":""}Attempt {String(a.attempt_number).padStart(2,"0")}{dateOf(a.submitted_at)?" · "+dateOf(a.submitted_at):""}</p></div><span className="rs3-completed"><Check size={15}/> Completed</span></div>
   <div className="rs3-tabs" role="group" aria-label="Result sections">{([{id:"performance",label:"Performance",Icon:Activity},{id:"time",label:"Time Analysis",Icon:Clock3},{id:"solutions",label:"Solutions",Icon:BookOpen}] as const).map(t=><button key={t.id} type="button" aria-pressed={tab===t.id} onClick={()=>setView(t.id)}><t.Icon size={18} aria-hidden="true"/>{t.label}{t.id==="solutions"&&total>0?" ("+total+")":""}</button>)}</div>
   {(notice||error)&&<p className="rs3-error" role="alert">{notice||error}</p>}
-  {tab==="performance"&&<div className="rs3-stack">
+  {tab==="performance"&&<div className="rs3-stack rs3-accordion-view">
    <section className="rs3-hero rs3-summary-hero">{heroArt()}
     <div className="rs3-summary-cell rs3-hero-score"><small>Your score</small><div><strong>{fmt(score,2)}</strong><span>/ {fmt(maximum,2)}</span></div><div className="rs3-summary-progress"><Bar value={pct(score,maximum)} label={ptext(pct(score,maximum))+" of maximum score"}/><small>{ptext(pct(score,maximum))}</small></div></div>
     <div className="rs3-summary-cell"><small>Accuracy</small><strong>{ptext(accuracy)}</strong><Bar value={accuracy} label={ptext(accuracy)+" accuracy"}/></div>
@@ -206,17 +246,18 @@ export default function PracticeResultPage(){
    </section>
    <div className="rs3-metrics"><Metric value={fmt(a.correct_count)} label="Correct" tone="correct" Icon={CheckCircle2}/><Metric value={fmt(a.incorrect_count)} label="Incorrect" tone="incorrect" Icon={XCircle}/><Metric value={fmt(a.unanswered_count)} label="Skipped" tone="skipped" Icon={AlertCircle}/><Metric value={fmt(allLoss,2)} label="Marks lost" tone="purple" Icon={Target}/></div>
    <div className="rs3-grid rs3-even rs3-pair-fixed">
-    <section className="rs3-panel rs3-loss-panel">
-     <div className="rs3-loss-heading"><h2>Marks Lost</h2><strong>{fmt(allLoss,2)} <small>/ {fmt(maximum,2)}</small></strong></div>
+    <section className="rs3-panel rs3-loss-panel" data-mobile-card={marksCard.id} data-mobile-open={marksCard.open}>
+     <MobileCardToggle card={marksCard}/><div className="rs3-loss-heading"><h2>Marks Lost</h2><strong>{fmt(allLoss,2)} <small>/ {fmt(maximum,2)}</small></strong></div>
      <div className="rs3-loss-content">
       {lossParts.length>0?<><div className="rs3-bar rs3-loss-bar" role="img" aria-label={lossParts.map(p=>p.label+": "+fmt(p.v,2)).join(", ")}>{lossParts.filter(p=>p.v>0).map(p=><span key={p.label} data-tone={p.tone} style={{width:(p.v/Math.max(maximum??0,lossTotal,1)*100)+"%"}}/>)}</div>
       <button type="button" className="rs3-loss-line" data-tone="incorrect" disabled={!canReview||!a.incorrect_count} onClick={()=>openReview("incorrect")}><XCircle size={21}/><span><b>Incorrect</b><small>{a.incorrect_count} questions</small></span><strong>{wrongLoss?"−"+fmt(wrongLoss,2):"0"}</strong><ChevronRight size={16}/></button>
       <button type="button" className="rs3-loss-line" data-tone="skipped" disabled={!canReview||!a.unanswered_count} onClick={()=>openReview("skipped")}><AlertCircle size={21}/><span><b>Skipped</b><small>{a.unanswered_count} questions</small></span><strong>{skipLoss?"−"+fmt(skipLoss,2):"0"}</strong><ChevronRight size={16}/></button>
       {otherLoss!==null&&otherLoss>.01&&<div className="rs3-loss-line" data-tone="neutral"><Target size={20}/><span><b>Other loss</b><small>Other scoring adjustments</small></span><strong>−{fmt(otherLoss,2)}</strong><span/></div>}
       {maximum!==null&&allLoss!==null&&allLoss>maximum&&<small>Loss includes negative marking; bar scaled to total loss.</small>}</>:<Empty>{allLoss===0?"No marks lost.":canReview?"Question-level loss breakdown unavailable.":"Question-level grading is restricted."}</Empty>}
-     </div>
+     </div><MobileCardClose card={marksCard}/>
     </section>
-    <section className="rs3-panel rs3-next-panel">
+    <section className="rs3-panel rs3-next-panel" data-mobile-card={nextCard.id} data-mobile-open={nextCard.open}>
+     <MobileCardToggle card={nextCard}/>
      <div className="rs3-next-head">
       <div><h2>Your Next Steps</h2>{canReview&&priorities.length>0&&<small>Start with the unit that cost you the most marks</small>}</div>
       {canReview&&priorities.length>0&&<div className="rs3-next-total" title="Total marks lost in the recommended units"><strong>{fmt(sum(priorities.map(g=>g.loss!)),2)}</strong><small>marks to target</small></div>}
@@ -233,13 +274,14 @@ export default function PracticeResultPage(){
       {canReview&&priorities.length>0&&!priorities.some(g=>practiceHref(g))&&<Link className="rs3-btn rs3-next-builder" href="/practice/build-test">Build targeted practice <ArrowRight size={14}/></Link>}
      </div>
      {canReview&&strengths.length>0&&<div className="rs3-next-strength-strip"><b>All correct in this attempt <span>({sum(strengths.map(g=>g.correct))} questions)</span></b><div className="rs3-next-strength-chips">{strengths.map(g=><button type="button" className="rs3-strength-chip" key={g.key} onClick={()=>openReview("correct",undefined,g)} aria-label={"Review correct answers in "+g.name}><Check size={12} aria-hidden="true"/>{unitName(g)}</button>)}</div></div>}
+     <MobileCardClose card={nextCard}/>
     </section>
    </div>
    <div className="rs3-grid rs3-even rs3-pair-scroll">
-    <Panel title="Unit-wise Performance" subtitle="Accuracy based on graded attempted questions">
+    <Panel title="Unit-wise Performance" subtitle="Accuracy based on graded attempted questions" mobile={mobileCard("units","Unit-wise Performance",!canReview?"Grading not yet released":hasUnitMetadata?units.filter(g=>g.key!=="__unclassified").length+" units analysed":"Unit data unavailable",Activity)}>
      {!canReview?<Empty>Available when solutions are released.</Empty>:hasUnitMetadata?unitList():<Empty>No unit classification available for this attempt.</Empty>}
     </Panel>
-    <Panel title="Attempt History">
+    <Panel title="Attempt History" mobile={mobileCard("history","Attempt History",history.length+" completed "+(history.length===1?"attempt":"attempts"),History,"neutral")}>
      <div className="rs3-scroll-body rs3-history-body" tabIndex={0} role="region" aria-label="Scrollable attempt history">
       {history.length===1?<div className="rs3-single-history"><div className="rs3-head-number"><strong>{fmt(history[0].score,2)} / {fmt(history[0].max_score,2)}</strong><small>First completed attempt</small></div><Bar value={pct(finite(history[0].score),finite(history[0].max_score))} label="Score as share of maximum"/><div className="rs3-coverage-stats"><div><strong>{history[0].correct_count+history[0].incorrect_count>0?ptext(history[0].accuracy):"—"}</strong><small>Accuracy</small></div><div><strong>{clock(history[0].time_taken_seconds)}</strong><small>Time taken</small></div></div></div>:history.length>1?<><div className="rs3-history-chart" role="group" aria-label="Recent attempt scores, scaled to maximum marks">{history.slice(-8).map(h=>{const percent=pct(finite(h.score),finite(h.max_score));return <div key={h.id} className="rs3-history-col" data-current={h.id===a.id} title={fmt(h.score,2)+" / "+fmt(h.max_score,2)+" marks"}><b>{fmt(h.score,2)}</b><div className="rs3-history-track"><i style={{height:Math.max(0,Math.min(100,percent??0))+"%"}}/></div><small>#{h.attempt_number}{h.id===a.id?" · Current":""}</small></div>})}</div><small>{scoreChange!==null?(scoreChange>0?"+":"")+fmt(scoreChange,2)+" marks vs previous · ":""}Question sets may differ.</small><table className="rs3-table"><thead><tr><th>Attempt</th><th>Score</th><th>Accuracy</th><th>Time</th></tr></thead><tbody>{history.map(h=><tr key={h.id} title={dateOf(h.submitted_at)}><td>#{h.attempt_number}{h.id===a.id?" · Current":""}</td><td>{fmt(h.score,2)} / {fmt(h.max_score,2)}</td><td>{h.correct_count+h.incorrect_count>0?ptext(h.accuracy):"—"}</td><td>{clock(h.time_taken_seconds)}</td></tr>)}</tbody></table></>:<Empty>No completed attempt history.</Empty>}
      </div>
@@ -247,24 +289,24 @@ export default function PracticeResultPage(){
    </div>
    <div className="rs3-actions"><Link className="rs3-btn" href="/dashboard">Dashboard</Link>{data.test.mode==="practice"&&<button className="rs3-btn" disabled={busy} onClick={()=>void reattempt()}><RefreshCw size={16}/>{busy?"Preparing…":"Reattempt test"}</button>}<button className="rs3-btn primary" onClick={()=>openReview("all")} disabled={!canReview}>View solutions <ArrowRight size={16}/></button></div>
   </div>}
-  {tab==="time"&&<div className="rs3-stack">
+  {tab==="time"&&<div className="rs3-stack rs3-accordion-view">
    <section className="rs3-hero rs3-time-hero">{heroArt()}<h2>Time utilisation</h2><div className="rs3-time-stats">{[{label:"Allotted time",v:clock(duration)},{label:"Time taken",v:clock(elapsed)},{label:"Time remaining",v:clock(remaining)},{label:"Time utilised",v:ptext(used)}].map(x=><div key={x.label}><strong>{x.v}</strong><small>{x.label}</small></div>)}</div>{used!==null&&<div className="rs3-bar" role="img" aria-label={fmt(used)+" percent time utilised"}><span style={{width:Math.max(0,Math.min(100,used))+"%"}}/></div>}</section>
    {!hasTiming?<Panel title="Question timing unavailable"><Empty>No recorded timing for this attempt. Older attempts are not estimated.</Empty></Panel>:<>
    <div className="rs3-grid rs3-even rs3-pair-fixed">
-    <Panel title="Time distribution">
+    <Panel title="Time distribution" mobile={mobileCard("distribution","Time Distribution",clock(tracked)+" recorded · "+clock(timedItems.length?tracked/timedItems.length:null)+"/Q",Clock3)}>
      <div className="rs3-time-summary"><Stacked parts={[...distribution,...(unallocated!==null?[{label:"Unallocated",tone:"neutral",v:unallocated}]:[])]} total={distTotal} label="Time distribution" format={clock}/>
      <div className="rs3-head-number"><strong>{clock(timedItems.length?tracked/timedItems.length:null)}</strong><small>Average per timed question</small></div></div>
     </Panel>
-    <Panel title="Question coverage">
+    <Panel title="Question coverage" mobile={mobileCard("coverage","Question Coverage",visited+"/"+total+" visited · "+timedItems.length+" timed",CheckCircle2,"correct")}>
      <div className="rs3-time-summary"><div className="rs3-head-number"><strong>{visited} / {total}</strong><small>Visited or answered</small></div><Stacked parts={[{label:"Answered",v:Math.max(0,visited-visitedSkipped),tone:"blue"},{label:"Visited but skipped",v:visitedSkipped,tone:"skipped"},{label:"No recorded visit",v:Math.max(0,total-visited),tone:"neutral"}]} total={total} label="Question coverage" format={v=>fmt(v,0)}/><div className="rs3-coverage-recorded"><span>Timing captured</span><b>{timedItems.length} / {total}</b><Bar value={pct(timedItems.length,total)} label={timedItems.length+" questions with recorded time"}/></div></div>
     </Panel>
    </div>
    <div className="rs3-grid rs3-even rs3-pair-fixed">
-    <Panel title="Speed vs Accuracy">
+    <Panel title="Speed vs Accuracy" mobile={mobileCard("speed","Speed vs Accuracy",canReview&&threshold!==null?items.filter(x=>x.speed==="slow-incorrect").length+" slow & incorrect · "+items.filter(x=>x.speed==="fast-correct").length+" fast & correct":"Speed data unavailable",Activity)}>
      <div className="rs3-time-summary">{canReview&&threshold!==null?<><div className="rs3-speed-grid">{speeds.map(s=>{const n=items.filter(x=>x.speed===s.id).length;return <button type="button" className="rs3-speed" key={s.id} data-tone={s.tone} disabled={!n} onClick={()=>openReview(s.id)}><div><strong>{n}</strong><ChevronRight size={18}/></div><span>{s.label}</span></button>})}</div><small className="rs3-threshold">Fast ≤ {clock(threshold)} · Slow &gt; {clock(threshold)}</small></>:<Empty>Requires allowed question grading and a known test duration.</Empty>}</div>
     </Panel>
-    <section className="rs3-panel rs3-timing-panel">
-     <div className="rs3-panel-head"><h2>Question Timing Chart</h2></div>
+    <section className="rs3-panel rs3-timing-panel" data-mobile-card={timingCard.id} data-mobile-open={timingCard.open}>
+     <MobileCardToggle card={timingCard}/><div className="rs3-panel-head"><h2>Question Timing Chart</h2></div>
      <div className="rs3-time-summary">
       <div className="rs3-timing-readout" aria-live="polite">{activeItem?<><div><b>Q{activeItem.q.position}</b><strong>{activeItem.seconds===null?"Not recorded":fmt(activeItem.seconds,1)+"s"}</strong>{canReview&&<span data-tone={activeItem.status} style={{color:"var(--tone)"}}>{statusLabel[activeItem.status]}</span>}</div>{canReview&&<button type="button" className="rs3-btn" onClick={()=>openReview("all",activeItem.q.question_id)}>Review <ChevronRight size={12}/></button>}</>:<><div><span>Avg / timed Q</span><strong>{fmt(tracked/Math.max(1,timedItems.length),1)}s</strong></div><div><span>Longest</span><strong>{fmt(slowest[0]?.seconds,1)}s</strong></div></>}</div>
       {(()=>{const peak=Math.max(1,...timedItems.map(x=>x.seconds!)),bound=Math.max(peak,threshold!==null&&threshold<=peak*1.5?threshold:0),rough=bound/3,mag=10**Math.floor(Math.log10(rough)),step=([1,2,2.5,5,10].find(v=>v*mag>=rough)??10)*mag,max=step*3,ticks=[0,step,step*2,max],benchmark=threshold!==null&&threshold<=max;
@@ -280,11 +322,11 @@ export default function PracticeResultPage(){
        </div>
       </div><div className="rs3-chart-legend">{canReview&&(["correct","incorrect","skipped","ungraded"] as const).filter(s=>s!=="ungraded"||items.some(x=>x.status==="ungraded")).map(s=><span data-tone={s} key={s}><i/>{statusLabel[s]}</span>)}{items.some(x=>x.seconds===null)&&<span data-tone="neutral"><i/>No timing</span>}{threshold!==null&&<span className="rs3-benchmark-label">{benchmark&&<i/>}Avg allotted {fmt(threshold,1)}s{!benchmark?" (above chart)":""}</span>}</div></>;
       })()}
-     </div>
+     </div><MobileCardClose card={timingCard}/>
     </section>
    </div>
    <div className="rs3-grid rs3-even rs3-pair-scroll">
-    <Panel title="Most Time-consuming Questions" subtitle={slowest.length+" timed · longest first"}>
+    <Panel title="Most Time-consuming Questions" subtitle={slowest.length+" timed · longest first"} mobile={mobileCard("slowest","Most Time-consuming Questions",slowest.length?"Q"+slowest[0].q.position+" · "+clock(slowest[0].seconds)+" longest":"No recorded timing",Clock3)}>
      <div className="rs3-scroll-body rs3-comparison-list" tabIndex={0} role="region" aria-label="Scrollable longest question timings">{slowest.map(x=>{
       const tone=canReview?x.status:"blue";
       return <button type="button" className="rs3-compare-row rs3-slow-compare" key={x.q.question_id} disabled={!canReview} onClick={()=>openReview("all",x.q.question_id)} aria-label={"Review question "+x.q.position+", "+clock(x.seconds)+(canReview?", "+statusLabel[x.status]:"")}>
@@ -293,7 +335,7 @@ export default function PracticeResultPage(){
        <span className="rs3-compare-number"><strong>{clock(x.seconds)}</strong><Bar value={pct(x.seconds,slowest[0]?.seconds??null)} tone={tone} label={clock(x.seconds)+" recorded time; bar relative to longest recorded question"}/></span><ChevronRight size={14} aria-hidden="true"/>
       </button>})}</div>
     </Panel>
-    <Panel title="Unit-wise Time Efficiency" subtitle="Marks/min · relative to best unit">
+    <Panel title="Unit-wise Time Efficiency" subtitle="Marks/min · relative to best unit" mobile={mobileCard("efficiency","Unit-wise Time Efficiency",canReview&&hasUnitMetadata?units.filter(g=>g.timed>0&&g.key!=="__unclassified").length+" timed units · marks/min":"Unit timing unavailable",Activity)}>
      {canReview&&hasUnitMetadata?unitList(true):<Empty>Requires unit classification and released grading.</Empty>}
     </Panel>
    </div></>}
