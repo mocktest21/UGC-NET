@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
 import {useRouter} from "next/navigation";
-import {Activity,AlertCircle,ArrowLeft,ArrowRight,Bookmark,BookOpen,Check,CheckCircle2,ChevronRight,Clock3,Grid3X3,MinusCircle,RefreshCw,Target,X,XCircle,ZoomIn} from "lucide-react";
+import {Activity,AlertCircle,ArrowLeft,ArrowRight,Bookmark,BookOpen,Check,CheckCircle2,ChevronRight,Clock3,Grid3X3,RefreshCw,Target,X,XCircle,ZoomIn} from "lucide-react";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import PracticeShell from "../PracticeShell";
 import "./result.css";
@@ -62,7 +62,7 @@ function groupItems(items:Item[],by:"unit"|"topic"|"difficulty"|"type"):Group[]{
  for(const item of items){
   const m=item.meta;
   const label=by==="unit"?m?.unit:by==="topic"?m?.topic:by==="difficulty"?m?.difficulty:item.q.question_type;
-  const key=by==="unit"?m?.unit_id||m?.unit:by==="topic"?m?.topic_id||m?.topic:label;
+  const key=by==="unit"?m?.unit_id||(m?.unit?[m.paper||"",m.unit].join(" · "):undefined):by==="topic"?m?.topic_id||m?.topic:label;
   const k=key?String(key):"__unclassified";
   const name=label?((by==="unit"||by==="topic")&&m?.paper?m.paper+" · "+label:by==="difficulty"||by==="type"?nice(label):label):"Unclassified";
   if(!map.has(k))map.set(k,{name,items:[]});map.get(k)!.items.push(item);
@@ -180,7 +180,7 @@ export default function PracticeResultPage(){
   return <div className={"rs3-scroll-body rs3-unit-list"+(time?" rs3-time-unit-list":"")} tabIndex={0} role="region" aria-label={time?"Scrollable unit timing":"Scrollable unit performance"}>
    <div className="rs3-unit-head"><span>Unit</span><span>{time?"Time":"Accuracy"}</span><span>{time?"Avg / Q":"Correct"}</span><span>{time?"Marks/min":"Lost"}</span><span/></div>
    {papers.map(p=><div key={p}>{papers.length>1&&<div className="rs3-unit-paper">{p||"Unclassified paper"}</div>}{units.filter(g=>paperOf(g)===p).map(g=><button key={g.key} type="button" className="rs3-unit-row" disabled={!canReview} onClick={()=>openReview("all",undefined,g)} aria-label={"Review "+g.name}>
-    <b>{papers.length===1?g.name:unitName(g)}</b>{time?<span>{clock(g.seconds)}</span>:<span className="rs3-unit-accuracy"><span>{ptext(g.accuracy)}</span><Bar value={g.accuracy} tone={g.accuracy===null?"neutral":g.accuracy>=80?"correct":g.accuracy>=60?"skipped":"incorrect"} label={ptext(g.accuracy)+" accuracy"}/></span>}
+    <b>{papers.length===1?g.name:unitName(g)}{time&&<small style={{display:"block",fontWeight:500}}>{g.timed}/{g.items.length} timed · {ptext(g.accuracy)} accuracy</small>}</b>{time?<span>{clock(g.seconds)}</span>:<span className="rs3-unit-accuracy"><span>{ptext(g.accuracy)}</span><Bar value={g.accuracy} tone={g.accuracy===null?"neutral":g.accuracy>=80?"correct":g.accuracy>=60?"skipped":"incorrect"} label={ptext(g.accuracy)+" accuracy"}/></span>}
     <span>{time?clock(g.seconds!==null&&g.timed?g.seconds/g.timed:null):g.correct+"/"+g.items.length}</span><span style={!time&&g.loss!==null&&g.loss>0?{color:"#b91c1c",fontWeight:700}:undefined}>{fmt(time?efficiency(g):g.loss,2)}</span><ChevronRight size={14}/>
    </button>)}</div>)}
   </div>;
@@ -255,10 +255,11 @@ export default function PracticeResultPage(){
       {(()=>{const w=Math.max(320,items.length*15+42),h=112,max=Math.max(1,...timedItems.map(x=>x.seconds!),threshold??0),y=(n:number)=>89-n/max*73,dx=(w-42)/Math.max(total,1);return <svg viewBox={"0 0 "+w+" "+h} width={w} height={h} role="group" aria-label="Recorded time per question">
        <g stroke="#dbe0ee">{[0,.5,1].map(n=><line key={n} x1="31" x2={w-5} y1={y(max*n)} y2={y(max*n)}/>)}</g>{[0,.5,1].map(n=><text key={n} x="28" y={y(max*n)+3} fontSize="9" textAnchor="end" fill="#526079">{fmt(max*n,1)}s</text>)}
        {threshold!==null&&<line x1="31" x2={w-5} y1={y(threshold)} y2={y(threshold)} stroke="#6366f1" strokeDasharray="4 3"/>}
-       {items.map((x,i)=>{const id=x.q.question_id,xx=33+i*dx,bw=Math.max(3,Math.min(18,dx-4)),height=x.seconds===null?0:Math.max(1,89-y(x.seconds)),label="Question "+x.q.position+", "+(x.seconds===null?"time not recorded":fmt(x.seconds,1)+" seconds")+(canReview?", "+statusLabel[x.status]:"");return <g key={id} className="rs3-timing-target" role="button" tabIndex={0} aria-label={label} data-active={activeTiming===id} onPointerEnter={()=>setActiveTiming(id)} onPointerLeave={e=>{if(e.pointerType==="mouse")setActiveTiming(old=>old===id?null:old)}} onFocus={()=>setActiveTiming(id)} onClick={e=>{setActiveTiming(id);if(canReview&&e.detail>0&&window.matchMedia("(hover: hover) and (pointer: fine)").matches)openReview("all",id)}} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setActiveTiming(id);if(canReview)openReview("all",id)}}}>
+       {items.map((x,i)=>{const id=x.q.question_id,xx=33+i*dx,bw=Math.max(3,Math.min(18,dx-4)),height=x.seconds===null?0:Math.max(1,89-y(x.seconds)),label="Question "+x.q.position+", "+(x.seconds===null?"time not recorded":fmt(x.seconds,1)+" seconds")+(canReview?", "+statusLabel[x.status]:"");return <g key={id} className="rs3-timing-target" role="button" tabIndex={0} aria-label={label} data-active={activeTiming===id} onPointerEnter={()=>setActiveTiming(id)} onPointerLeave={e=>{if(e.pointerType==="mouse"&&document.activeElement!==e.currentTarget)setActiveTiming(old=>old===id?null:old)}} onBlur={()=>setActiveTiming(old=>old===id?null:old)} onFocus={()=>setActiveTiming(id)} onClick={e=>{setActiveTiming(id);if(canReview&&e.detail>0&&window.matchMedia("(hover: hover) and (pointer: fine)").matches)openReview("all",id)}} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setActiveTiming(id);if(canReview)openReview("all",id)}}}>
         <rect className="rs3-timing-hit" x={xx} y="9" width={dx} height="82" rx="2"/>{x.seconds!==null?<rect className="rs3-timing-bar" x={xx+(dx-bw)/2} y={89-height} width={bw} height={height} rx="2" fill={canReview?colors[x.status]:"#6478ed"}/>:<line x1={xx+dx*.3} x2={xx+dx*.7} y1="87" y2="87" stroke="#94a3b8" strokeWidth="2"/>}
         {(total<=12||i===0||(i+1)%Math.max(5,Math.ceil(total/12))===0||i===total-1)&&<text x={xx+dx/2} y="104" textAnchor="middle" fontSize="9" fill="#526079">{x.q.position}</text>}
        </g>})}
+       {activeItem&&(()=>{const index=items.findIndex(x=>x.q.question_id===activeItem.q.question_id),cx=33+(index+.5)*dx,label="Q"+activeItem.q.position+" · "+(activeItem.seconds===null?"No timing":fmt(activeItem.seconds,1)+"s"),tw=Math.min(140,Math.max(72,label.length*6.2+16)),tx=Math.max(32,Math.min(w-tw-5,cx-tw/2)),ty=Math.max(1,Math.min(65,(activeItem.seconds===null?89:y(activeItem.seconds))-24));return <g pointerEvents="none" aria-hidden="true"><rect x={tx} y={ty} width={tw} height="21" rx="5" fill="#202442"/><text x={tx+tw/2} y={ty+14} textAnchor="middle" fontSize="10" fontWeight="600" fill="white">{label}</text></g>})()}
       </svg>})()}
       </div>
       <div className="rs3-chart-legend">{canReview&&(["correct","incorrect","skipped","ungraded"] as const).filter(s=>s!=="ungraded"||items.some(x=>x.status==="ungraded")).map(s=><span data-tone={s} key={s}><i/>{statusLabel[s]}</span>)}{items.some(x=>x.seconds===null)&&<span data-tone="neutral"><i/>No timing</span>}{threshold!==null&&<span>– – Allotted avg</span>}</div>
