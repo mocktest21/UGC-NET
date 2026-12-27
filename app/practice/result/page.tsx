@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
 import {useRouter} from "next/navigation";
-import {Activity,ArrowLeft,ArrowRight,Bookmark,BookOpen,Check,CheckCircle2,ChevronRight,Clock3,Grid3X3,MinusCircle,RefreshCw,Target,X,XCircle,ZoomIn} from "lucide-react";
+import {Activity,AlertCircle,ArrowLeft,ArrowRight,Bookmark,BookOpen,Check,CheckCircle2,ChevronRight,Clock3,Grid3X3,MinusCircle,RefreshCw,Target,X,XCircle,ZoomIn} from "lucide-react";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import PracticeShell from "../PracticeShell";
 import "./result.css";
@@ -28,7 +28,7 @@ const clock=(v:unknown)=>{const n=finite(v);if(n===null||n<0)return "—";const 
 const hasResponse=(v:any):boolean=>v!==null&&v!==undefined&&(typeof v==="string"?v.trim().length>0:Array.isArray(v)?v.length>0:typeof v==="object"?Object.keys(v).length>0:true);
 const statusOf=(q:Q):Status=>!hasResponse(q.response)?"skipped":q.is_correct===true?"correct":q.is_correct===false?"incorrect":"ungraded";
 const statusLabel:Record<Status,string>={correct:"Correct",incorrect:"Incorrect",skipped:"Skipped",ungraded:"Ungraded"};
-const colors:Record<Status,string>={correct:"#15803d",incorrect:"#b91c1c",skipped:"#b45309",ungraded:"#94a3b8"};
+const colors:Record<Status,string>={correct:"#16a34a",incorrect:"#dc2626",skipped:"#eab308",ungraded:"#94a3b8"};
 const speeds:{id:Speed;label:string;tone:string;hint:string}[]=[{id:"fast-correct",label:"Fast & Correct",tone:"correct",hint:"Efficient solving"},{id:"slow-correct",label:"Slow & Correct",tone:"blue",hint:"Practise solving speed"},{id:"fast-incorrect",label:"Fast & Incorrect",tone:"skipped",hint:"Review quick responses"},{id:"slow-incorrect",label:"Slow & Incorrect",tone:"incorrect",hint:"Priority review"}];
 const textOf=(v:any):string=>typeof v==="string"?v:typeof v?.text==="string"?v.text:typeof v?.stem?.text==="string"?v.stem.text:typeof v?.content==="string"?v.content:"";
 const answerOf=(key:any)=>key?.correct_option_id??key?.correct_option_ids??key?.correct_answer??key?.answer??key;
@@ -85,7 +85,7 @@ export default function PracticeResultPage(){
  const [data,setData]=useState<ResultData|null>(null),[diagnostics,setDiagnostics]=useState<Diagnostics|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
  const [tab,setTab]=useState<Tab>("performance"),[filter,setFilter]=useState<Filter>("all"),[sort,setSort]=useState<Sort>("number"),[scope,setScope]=useState<string[]|null>(null),[scopeLabel,setScopeLabel]=useState(""),[selected,setSelected]=useState<string|null>(null);
  const [studentId,setStudentId]=useState(""),[bookmarked,setBookmarked]=useState<string[]>([]),[assetUrls,setAssetUrls]=useState<Record<string,string>>({});
- const [allSlow,setAllSlow]=useState(false),[chartMode,setChartMode]=useState<"questions"|"timeline">("questions"),[groupBy,setGroupBy]=useState<"unit"|"topic"|"difficulty"|"type">("unit");
+ const [activeTiming,setActiveTiming]=useState<string|null>(null);
  const [fontSize,setFontSize]=useState(16),[image,setImage]=useState<{src:string;alt:string}|null>(null),[zoom,setZoom]=useState(100);
  const paletteDialog=useRef<HTMLDialogElement>(null),imageDialog=useRef<HTMLDialogElement>(null),lock=useRef(false),bookmarkLock=useRef(new Set<string>()),mainRef=useRef<HTMLElement>(null);
  useEffect(()=>{const id=new URLSearchParams(window.location.search).get("attempt")||"";setAttemptId(id);if(!id){setError("Attempt reference is missing. Open a completed test from Practice Centre or Analytics.");setLoading(false);}},[]);
@@ -136,7 +136,7 @@ export default function PracticeResultPage(){
   const built=qs.map((q,index):Item=>{const status=statusOf(q),seconds=map.get(q.question_id)??null,max=finite(q.marks),earned=finite(q.awarded_marks);return {q,index,meta:metadata.get(q.question_id),status,seconds,loss:status!=="ungraded"&&max!==null&&earned!==null?max-earned:null,speed:seconds!==null&&limit!==null&&(status==="correct"||status==="incorrect")?((seconds<=limit?"fast":"slow")+"-"+status) as Speed:null};});
   return {items:built,segments:valid,threshold:limit,tracked:sum([...map.values()])};
  },[data,diagnostics]);
- const groups=useMemo(()=>groupItems(items,groupBy),[items,groupBy]),units=useMemo(()=>groupItems(items,"unit"),[items]);
+ const units=useMemo(()=>groupItems(items,"unit"),[items]);
  const visible=useMemo(()=>{const allowed=scope?new Set(scope):null;const arr=items.filter(x=>(!allowed||allowed.has(x.q.question_id))&&(filter==="all"||x.status===filter||x.speed===filter));if(sort!=="number")arr.sort((a,b)=>a.seconds===null?b.seconds===null?a.index-b.index:1:b.seconds===null?-1:sort==="longest"?b.seconds-a.seconds:a.seconds-b.seconds);return arr;},[items,scope,filter,sort]);
  const current=visible.find(x=>x.q.question_id===selected)||visible[0];
  const currentIndex=current?visible.indexOf(current):-1;
@@ -152,7 +152,7 @@ export default function PracticeResultPage(){
  const reconciled=perQuestionLoss!==null&&allLoss!==null&&Math.abs(perQuestionLoss-allLoss)<.05;
  const wrongLoss=reconciled?sum(items.filter(x=>x.status==="incorrect").map(x=>x.loss!)):null,skipLoss=reconciled?sum(items.filter(x=>x.status==="skipped").map(x=>x.loss!)):null;
  const otherLoss=reconciled?allLoss!-wrongLoss!-skipLoss!:null;
- const lossParts=wrongLoss!==null&&skipLoss!==null&&otherLoss!==null&&wrongLoss>=0&&skipLoss>=0&&otherLoss>=-.01?[{label:"Incorrect answers",v:wrongLoss,tone:"incorrect"},{label:"Skipped questions",v:skipLoss,tone:"skipped"},{label:"Other marks loss",v:Math.max(0,otherLoss),tone:"neutral"}].filter(x=>x.v>0):[];
+ const lossParts=wrongLoss!==null&&skipLoss!==null&&otherLoss!==null&&wrongLoss>=0&&skipLoss>=0&&otherLoss>=-.01?[{label:"Incorrect answers",v:wrongLoss,tone:"incorrect"},{label:"Skipped questions",v:skipLoss,tone:"skipped"},{label:"Other marks loss",v:Math.max(0,otherLoss),tone:"neutral"}]:[];
  const lossTotal=sum(lossParts.map(x=>x.v));
  const elapsed=finite(diagnostics?.elapsed_seconds)??finite(a.time_taken_seconds),duration=finite(diagnostics?.duration_seconds),remaining=elapsed!==null&&duration!==null&&elapsed>=0&&elapsed<=duration?duration-elapsed:null,used=remaining!==null?pct(elapsed,duration):null;
  const hasTiming=segments.length>0&&tracked>0;
@@ -160,100 +160,123 @@ export default function PracticeResultPage(){
  const distribution=canReview?(["correct","incorrect","skipped","ungraded"] as const).map(k=>({label:statusLabel[k]+" questions",tone:k,v:sum(items.filter(x=>x.status===k&&x.seconds!==null).map(x=>x.seconds!))})).filter(x=>x.tone!=="ungraded"||x.v>0):[{label:"Recorded question time",tone:"blue",v:tracked}];
  const unallocated=elapsed!==null&&elapsed>=tracked?elapsed-tracked:null;
  const distTotal=unallocated!==null?tracked+unallocated:tracked;
- const lostTime=canReview?sum(items.filter(x=>(x.status==="incorrect"||x.status==="skipped")&&x.seconds!==null&&finite(x.q.awarded_marks)===0).map(x=>x.seconds!)):0;
- const topUnit=units.find(g=>g.key!=="__unclassified"&&g.loss!==null&&g.loss>0),slowWrong=items.filter(x=>x.speed==="slow-incorrect"),slowCorrect=items.filter(x=>x.speed==="slow-correct");
- const hasUnitMetadata=items.some(x=>x.meta?.unit),hasTopicMetadata=items.some(x=>x.meta?.topic),hasDifficultyMetadata=items.some(x=>x.meta?.difficulty);
+ const slowWrong=items.filter(x=>x.speed==="slow-incorrect"),slowCorrect=items.filter(x=>x.speed==="slow-correct");
+ const hasUnitMetadata=items.some(x=>x.meta?.unit);
+ const priorities=units.filter(g=>g.key!=="__unclassified"&&g.loss!==null&&g.loss>0).slice(0,2);
+ const strengths=units.filter(g=>g.key!=="__unclassified"&&g.correct===g.items.length&&g.correct>0);
+ const paperOf=(g:Group)=>g.items[0]?.meta?.paper||"";
+ const unitName=(g:Group)=>g.items[0]?.meta?.unit||g.name;
+ const practiceHref=(g:Group)=>{const id=g.items[0]?.meta?.unit_id,p=paperOf(g).replace(/[^a-z0-9]/gi,"").toLowerCase(),paper=p==="paper1"||p==="paperi"?"PAPER_1":p==="paper2"||p==="paperii"?"PAPER_2":null;return id&&paper?"/practice/build-test?"+new URLSearchParams({paper,unit:id}).toString():null;};
+ const activeItem=items.find(x=>x.q.question_id===activeTiming);
+ const heroArt=()=> <svg className="rs3-hero-art" viewBox="0 0 1440 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#bdc7ff" strokeWidth="1.2" opacity=".13">{Array.from({length:33},(_,i)=><ellipse key={i} cx="1440" cy="0" rx={35+i*32} ry={40+i*24} transform="rotate(-12 1440 0)"/>)}</g></svg>;
  const history=(data.history||[]).slice().sort((x,y)=>x.attempt_number-y.attempt_number||Date.parse(x.submitted_at||"")-Date.parse(y.submitted_at||""));
  const previous=history.filter(h=>h.id!==a.id&&h.attempt_number<a.attempt_number).at(-1);
  const comparable=previous&&score!==null&&maximum!==null&&maximum>0&&finite(previous.score)!==null&&finite(previous.max_score)===maximum;
  const scoreChange=comparable?score!-Number(previous!.score):null;
  const palette=()=> <><div className="rs3-chart-legend">{(["correct","incorrect","skipped","ungraded"] as const).map(s=><span key={s} data-tone={s}><i/>{statusLabel[s]}</span>)}</div><div className="rs3-palette-grid">{items.map(x=><button key={x.q.question_id} type="button" data-tone={x.status} disabled={!visible.some(v=>v.q.question_id===x.q.question_id)} aria-current={current?.q.question_id===x.q.question_id} aria-label={"Question "+x.q.position+", "+statusLabel[x.status]} onClick={()=>pick(x.q.question_id)}>{x.q.position}</button>)}</div></>;
- const groupTable=(gs:Group[],time=false)=><div className="rs3-table-wrap"><table className="rs3-table"><thead><tr><th>{time?"Unit":groupBy==="unit"?"Unit":groupBy==="topic"?"Topic":groupBy==="type"?"Question type":"Difficulty"}</th>{time?<><th>Tracked time</th><th>Avg. / timed Q</th><th>Accuracy</th><th>Marks / tracked min</th></>:<><th>Correct / Total</th><th>Accuracy</th><th>Marks lost</th></>}<th>Action</th></tr></thead><tbody>{gs.map(g=><tr key={g.key}><td><b>{g.name}</b><small>{time?g.timed+"/"+g.items.length+" timed":g.incorrect+" wrong · "+g.skipped+" skipped"+(g.ungraded?" · "+g.ungraded+" ungraded":"")}</small></td>{time?<><td>{clock(g.seconds)}</td><td>{clock(g.seconds!==null&&g.timed?g.seconds/g.timed:null)}</td><td>{ptext(g.accuracy)}</td><td>{fmt(g.seconds!==null&&g.seconds>0&&g.timedMarks!==null?g.timedMarks/(g.seconds/60):null)}</td></>:<><td>{g.correct}/{g.items.length}</td><td>{ptext(g.accuracy)}</td><td>{fmt(g.loss)}</td></>}<td><button className="rs3-btn tone" type="button" disabled={!canReview} onClick={()=>openReview("all",undefined,g)}>Review <ChevronRight size={14}/></button></td></tr>)}</tbody></table></div>;
- const groupBars=(gs:Group[],time=false)=>{
-  const values=gs.map(g=>time?(g.seconds!==null&&g.seconds>0&&g.timedMarks!==null?g.timedMarks/(g.seconds/60):null):g.accuracy);
-  const scale=time?Math.max(1,...values.map(v=>v??0)):100;
-  return <div className="rs3-group-bars">{gs.map((g,i)=>{const v=values[i],tone=time?"blue":v===null?"neutral":v>=80?"correct":v>=60?"skipped":"incorrect";return <button type="button" key={g.key} className="rs3-group-bar" disabled={!canReview} onClick={()=>openReview("all",undefined,g)} aria-label={"Review "+g.name+", "+(time?fmt(v)+" marks per recorded minute":ptext(v)+" accuracy")}><div><b>{g.name}</b><strong>{time?fmt(v):ptext(v)}</strong><ChevronRight size={15}/></div><Bar value={v===null?null:v/scale*100} tone={tone} label={time?fmt(v)+" marks per recorded minute":ptext(v)+" accuracy"}/></button>})}</div>
+ const unitList=(time=false)=>{
+  const papers=Array.from(new Set(units.map(paperOf))).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  const efficiency=(g:Group)=>g.seconds!==null&&g.seconds>0&&g.timedMarks!==null?g.timedMarks/(g.seconds/60):null;
+  return <div className={"rs3-scroll-body rs3-unit-list"+(time?" rs3-time-unit-list":"")} tabIndex={0} role="region" aria-label={time?"Scrollable unit timing":"Scrollable unit performance"}>
+   <div className="rs3-unit-head"><span>Unit</span><span>{time?"Time":"Accuracy"}</span><span>{time?"Avg / Q":"Correct"}</span><span>{time?"Marks/min":"Lost"}</span><span/></div>
+   {papers.map(p=><div key={p}>{papers.length>1&&<div className="rs3-unit-paper">{p||"Unclassified paper"}</div>}{units.filter(g=>paperOf(g)===p).map(g=><button key={g.key} type="button" className="rs3-unit-row" disabled={!canReview} onClick={()=>openReview("all",undefined,g)} aria-label={"Review "+g.name}>
+    <b>{papers.length===1?g.name:unitName(g)}</b>{time?<span>{clock(g.seconds)}</span>:<span className="rs3-unit-accuracy"><span>{ptext(g.accuracy)}</span><Bar value={g.accuracy} tone={g.accuracy===null?"neutral":g.accuracy>=80?"correct":g.accuracy>=60?"skipped":"incorrect"} label={ptext(g.accuracy)+" accuracy"}/></span>}
+    <span>{time?clock(g.seconds!==null&&g.timed?g.seconds/g.timed:null):g.correct+"/"+g.items.length}</span><span style={!time&&g.loss!==null&&g.loss>0?{color:"#b91c1c",fontWeight:700}:undefined}>{fmt(time?efficiency(g):g.loss,2)}</span><ChevronRight size={14}/>
+   </button>)}</div>)}
+  </div>;
  };
  return <PracticeShell><main className="rs3" ref={mainRef}>
-  <div className="rs3-heading"><Link className="rs3-back rs3-back-icon" href="/practice" aria-label="Back to Practice Centre" title="Practice Centre"><ArrowLeft size={18}/></Link><div className="rs3-heading-copy"><h1>{displayTitle(data.test.title||"")}</h1><p>{total?total+" questions · ":""}Attempt {String(a.attempt_number).padStart(2,"0")}{dateOf(a.submitted_at)?" · "+dateOf(a.submitted_at):""}</p></div><span className="rs3-completed"><Check size={15}/> Completed</span></div>
+  <div className="rs3-heading rs3-branded-heading">{heroArt()}<Link className="rs3-back rs3-back-icon" href="/practice" aria-label="Back to Practice Centre" title="Practice Centre"><ArrowLeft size={18}/></Link><div className="rs3-heading-copy"><h1>{displayTitle(data.test.title||"")}</h1><p>{total?total+" questions · ":""}Attempt {String(a.attempt_number).padStart(2,"0")}{dateOf(a.submitted_at)?" · "+dateOf(a.submitted_at):""}</p></div><span className="rs3-completed"><Check size={15}/> Completed</span></div>
   <div className="rs3-tabs" role="group" aria-label="Result sections">{([{id:"performance",label:"Performance",Icon:Activity},{id:"time",label:"Time Analysis",Icon:Clock3},{id:"solutions",label:"Solutions",Icon:BookOpen}] as const).map(t=><button key={t.id} type="button" aria-pressed={tab===t.id} onClick={()=>setView(t.id)}><t.Icon size={18} aria-hidden="true"/>{t.label}{t.id==="solutions"&&total>0?" ("+total+")":""}</button>)}</div>
   {(notice||error)&&<p className="rs3-error" role="alert">{notice||error}</p>}
   {tab==="performance"&&<div className="rs3-stack">
-   <section className="rs3-hero rs3-summary-hero">
+   <section className="rs3-hero rs3-summary-hero">{heroArt()}
     <div className="rs3-summary-cell rs3-hero-score"><small>Your score</small><div><strong>{fmt(score,2)}</strong><span>/ {fmt(maximum,2)}</span></div><div className="rs3-summary-progress"><Bar value={pct(score,maximum)} label={ptext(pct(score,maximum))+" of maximum score"}/><small>{ptext(pct(score,maximum))}</small></div></div>
     <div className="rs3-summary-cell"><small>Accuracy</small><strong>{ptext(accuracy)}</strong><Bar value={accuracy} label={ptext(accuracy)+" accuracy"}/></div>
     <div className="rs3-summary-cell"><small>Attempt rate</small><strong>{ptext(pct(attempted,total))}</strong><div className="rs3-summary-progress"><Bar value={pct(attempted,total)} label={fmt(attempted)+" of "+total+" attempted"}/><small>{fmt(attempted)}/{total}</small></div></div>
     <div className="rs3-summary-cell"><small>Time taken</small><strong>{clock(elapsed)}</strong>{used!==null?<div className="rs3-summary-progress"><Bar value={used} label={ptext(used)+" of allotted time"}/><small>{ptext(used)}</small></div>:<small>{duration!==null?"of "+clock(duration):"Recorded test time"}</small>}</div>
    </section>
-   <div className="rs3-metrics"><Metric value={fmt(a.correct_count)} label="Correct" tone="correct" Icon={CheckCircle2}/><Metric value={fmt(a.incorrect_count)} label="Incorrect" tone="incorrect" Icon={XCircle}/><Metric value={fmt(a.unanswered_count)} label="Skipped" tone="skipped" Icon={MinusCircle}/><Metric value={fmt(allLoss,2)} label="Marks lost" tone="purple" Icon={Target}/></div>
-   <div className="rs3-grid rs3-even rs3-compact-pair">
-    <Panel title="Marks lost">
-     <div className="rs3-head-number"><strong>{fmt(allLoss,2)}</strong><small>marks · {ptext(pct(allLoss,maximum))} of maximum</small></div>
-     {lossParts.length?<Stacked parts={lossParts} total={lossTotal} label="Marks loss breakdown" format={v=>fmt(v,2)+" marks"}/>:<Empty>{allLoss===0?"No marks lost.":canReview?"Loss breakdown unavailable.":"Question-level grading is restricted."}</Empty>}
-     {canReview&&<div className="rs3-actions rs3-card-actions"><button className="rs3-btn tone" data-tone="incorrect" disabled={!a.incorrect_count} onClick={()=>openReview("incorrect")}>Review mistakes</button><button className="rs3-btn tone" data-tone="skipped" disabled={!a.unanswered_count} onClick={()=>openReview("skipped")}>Review skipped</button></div>}
-     <Detail label="How marks loss is calculated"><small>Maximum marks minus score, including any negative marking. Breakdown is shown only when the recorded question marks reconcile with the score.</small></Detail>
-    </Panel>
-    <Panel title="Attempt history">
-     {history.length?<>{history.length===1?<div className="rs3-single-history"><div className="rs3-head-number"><strong>{fmt(history[0].score,2)} / {fmt(history[0].max_score,2)}</strong><small>First completed attempt</small></div><Bar value={pct(finite(history[0].score),finite(history[0].max_score))} label="Score as share of maximum"/><div className="rs3-coverage-stats"><div><strong>{history[0].correct_count+history[0].incorrect_count>0?ptext(history[0].accuracy):"—"}</strong><small>Accuracy</small></div><div><strong>{clock(history[0].time_taken_seconds)}</strong><small>Time taken</small></div></div></div>:<><div className="rs3-history-chart" role="group" aria-label="Recent attempt scores, scaled to maximum marks">{history.slice(-8).map(h=>{const percent=pct(finite(h.score),finite(h.max_score));return <div key={h.id} className="rs3-history-col" data-current={h.id===a.id} title={fmt(h.score,2)+" / "+fmt(h.max_score,2)+" marks"}><b>{fmt(h.score,2)}</b><div className="rs3-history-track"><i style={{height:Math.max(0,Math.min(100,percent??0))+"%"}}/></div><small>#{h.attempt_number}{h.id===a.id?" · Current":""}</small></div>})}</div><small>{scoreChange!==null?(scoreChange>0?"+":"")+fmt(scoreChange,2)+" marks vs previous · ":""}Bars show share of maximum marks; question sets may differ.</small></>}<Detail label="All attempt details"><div className="rs3-table-wrap"><table className="rs3-table"><thead><tr><th>Attempt</th><th>Score</th><th>Accuracy</th><th>Time</th><th>Submitted</th></tr></thead><tbody>{history.map(h=><tr key={h.id}><td>#{h.attempt_number}{h.id===a.id?" · Current":""}</td><td>{fmt(h.score,2)} / {fmt(h.max_score,2)}</td><td>{h.correct_count+h.incorrect_count>0?ptext(h.accuracy):"—"}</td><td>{clock(h.time_taken_seconds)}</td><td>{dateOf(h.submitted_at)||"—"}</td></tr>)}</tbody></table></div></Detail></>:<Empty>No completed attempt history.</Empty>}
+   <div className="rs3-metrics"><Metric value={fmt(a.correct_count)} label="Correct" tone="correct" Icon={CheckCircle2}/><Metric value={fmt(a.incorrect_count)} label="Incorrect" tone="incorrect" Icon={XCircle}/><Metric value={fmt(a.unanswered_count)} label="Skipped" tone="skipped" Icon={AlertCircle}/><Metric value={fmt(allLoss,2)} label="Marks lost" tone="purple" Icon={Target}/></div>
+   <div className="rs3-grid rs3-even rs3-pair-fixed">
+    <section className="rs3-panel rs3-loss-panel">
+     <div className="rs3-loss-heading"><h2>Marks Lost</h2><strong>{fmt(allLoss,2)} <small>/ {fmt(maximum,2)}</small></strong></div>
+     <div className="rs3-loss-content">
+      {lossParts.length>0?<><div className="rs3-bar rs3-loss-bar" role="img" aria-label={lossParts.map(p=>p.label+": "+fmt(p.v,2)).join(", ")}>{lossParts.filter(p=>p.v>0).map(p=><span key={p.label} data-tone={p.tone} style={{width:(p.v/Math.max(maximum??0,lossTotal,1)*100)+"%"}}/>)}</div>
+      <button type="button" className="rs3-loss-line" data-tone="incorrect" disabled={!canReview||!a.incorrect_count} onClick={()=>openReview("incorrect")}><XCircle size={21}/><span><b>Incorrect</b><small>{a.incorrect_count} questions</small></span><strong>{wrongLoss?"−"+fmt(wrongLoss,2):"0"}</strong><ChevronRight size={16}/></button>
+      <button type="button" className="rs3-loss-line" data-tone="skipped" disabled={!canReview||!a.unanswered_count} onClick={()=>openReview("skipped")}><AlertCircle size={21}/><span><b>Skipped</b><small>{a.unanswered_count} questions</small></span><strong>{skipLoss?"−"+fmt(skipLoss,2):"0"}</strong><ChevronRight size={16}/></button>
+      {otherLoss!==null&&otherLoss>.01&&<div className="rs3-loss-line" data-tone="neutral"><Target size={20}/><span><b>Other loss</b><small>Other scoring adjustments</small></span><strong>−{fmt(otherLoss,2)}</strong><span/></div>}
+      {maximum!==null&&allLoss!==null&&allLoss>maximum&&<small>Loss includes negative marking; bar scaled to total loss.</small>}</>:<Empty>{allLoss===0?"No marks lost.":canReview?"Question-level loss breakdown unavailable.":"Question-level grading is restricted."}</Empty>}
+     </div>
+    </section>
+    <Panel title="Your Next Steps">
+     <div className="rs3-next-list">
+      {canReview&&priorities.map(g=>{const href=practiceHref(g);return <div className="rs3-next-step" key={g.key}><b>{g.incorrect>0?"Revise ":"Practise "}{unitName(g)}</b><small>{fmt(g.loss,2)} marks lost · {g.incorrect} incorrect · {g.skipped} skipped{g.accuracy!==null?" · "+ptext(g.accuracy)+" accuracy":""}</small><div className="rs3-next-actions"><button type="button" className="rs3-btn tone" onClick={()=>openReview(g.incorrect?"incorrect":g.skipped?"skipped":"all",undefined,g)}>{g.incorrect?"Review mistakes":g.skipped?"Review skipped":"Review unit"}</button>{href&&<Link className="rs3-btn" href={href}>Practise unit <ChevronRight size={13}/></Link>}</div></div>})}
+      {canReview&&!priorities.length&&a.incorrect_count>0&&<div className="rs3-next-step"><b>Review incorrect answers</b><small>{a.incorrect_count} incorrect responses in this attempt.</small><div className="rs3-next-actions"><button type="button" className="rs3-btn" onClick={()=>openReview("incorrect")}>Review mistakes</button></div></div>}
+      {canReview&&!priorities.length&&a.unanswered_count>0&&<div className="rs3-next-step"><b>Improve attempt coverage</b><small>{a.unanswered_count} skipped questions.</small><div className="rs3-next-actions"><button type="button" className="rs3-btn" onClick={()=>openReview("skipped")}>Review skipped</button></div></div>}
+      {canReview&&strengths.length>0&&<p className="rs3-next-strength">All correct in this attempt: {strengths.slice(0,3).map(unitName).join(", ")}{strengths.length>3?" +"+(strengths.length-3)+" more":""} ({sum(strengths.map(g=>g.correct))} questions).</p>}
+      {!canReview?<Empty>Personalised recommendations appear when solutions are released.</Empty>:!priorities.length&&!a.incorrect_count&&!a.unanswered_count&&<Empty>Keep practising to maintain your performance.</Empty>}
+      {canReview&&priorities.length>0&&!priorities.some(g=>practiceHref(g))&&<Link className="rs3-btn" href="/practice/build-test">Build targeted practice <ArrowRight size={14}/></Link>}
+     </div>
     </Panel>
    </div>
-   <div className="rs3-grid rs3-even rs3-detail-pair">
-    <Panel title="Performance breakdown">
-     {!canReview?<Empty>Available when solutions are released.</Empty>:<><label className="rs3-group-select"><span>Group by</span><select className="rs3-select" value={groupBy} onChange={e=>setGroupBy(e.target.value as typeof groupBy)}><option value="unit">Unit</option><option value="topic">Topic</option><option value="difficulty">Difficulty</option><option value="type">Question type</option></select></label>{(groupBy==="unit"&&!hasUnitMetadata||groupBy==="topic"&&!hasTopicMetadata||groupBy==="difficulty"&&!hasDifficultyMetadata)?<Empty>No classification available. Try question type.</Empty>:<>{groupBars(groups)}<Detail label="Detailed accuracy and marks lost">{groupTable(groups)}<small>Accuracy uses graded attempted questions.</small></Detail></>}</>}
+   <div className="rs3-grid rs3-even rs3-pair-scroll">
+    <Panel title="Unit-wise Performance" subtitle="Accuracy based on graded attempted questions">
+     {!canReview?<Empty>Available when solutions are released.</Empty>:hasUnitMetadata?unitList():<Empty>No unit classification available for this attempt.</Empty>}
     </Panel>
-    <Panel title="Improvement priorities">
-     {topUnit&&<div className="rs3-row"><span className="rs3-icon" data-tone="incorrect"><Target size={19}/></span><div><b>{topUnit.name}</b><small>{fmt(topUnit.loss,2)} marks lost · {ptext(topUnit.accuracy)} accuracy · {topUnit.skipped} skipped</small></div><button className="rs3-btn" onClick={()=>openReview("all",undefined,topUnit)} aria-label="Review highest marks loss unit"><ChevronRight size={17}/></button></div>}
-     {a.incorrect_count>0&&<div className="rs3-row"><span className="rs3-icon" data-tone="incorrect"><XCircle size={19}/></span><div><b>Review mistakes</b><small>{a.incorrect_count} incorrect responses</small></div><button className="rs3-btn" disabled={!canReview} onClick={()=>openReview("incorrect")}>Review</button></div>}
-     {a.unanswered_count>0&&<div className="rs3-row"><span className="rs3-icon" data-tone="skipped"><MinusCircle size={19}/></span><div><b>Review skipped questions</b><small>{a.unanswered_count} questions</small></div><button className="rs3-btn" disabled={!canReview} onClick={()=>openReview("skipped")}>Review</button></div>}
-     {!a.incorrect_count&&!a.unanswered_count&&<Empty>No incorrect or skipped responses recorded.</Empty>}
-     <Link className="rs3-btn rs3-card-actions" href="/practice/build-test">Build targeted practice <ArrowRight size={15}/></Link>
+    <Panel title="Attempt History">
+     <div className="rs3-scroll-body rs3-history-body" tabIndex={0} role="region" aria-label="Scrollable attempt history">
+      {history.length===1?<div className="rs3-single-history"><div className="rs3-head-number"><strong>{fmt(history[0].score,2)} / {fmt(history[0].max_score,2)}</strong><small>First completed attempt</small></div><Bar value={pct(finite(history[0].score),finite(history[0].max_score))} label="Score as share of maximum"/><div className="rs3-coverage-stats"><div><strong>{history[0].correct_count+history[0].incorrect_count>0?ptext(history[0].accuracy):"—"}</strong><small>Accuracy</small></div><div><strong>{clock(history[0].time_taken_seconds)}</strong><small>Time taken</small></div></div></div>:history.length>1?<><div className="rs3-history-chart" role="group" aria-label="Recent attempt scores, scaled to maximum marks">{history.slice(-8).map(h=>{const percent=pct(finite(h.score),finite(h.max_score));return <div key={h.id} className="rs3-history-col" data-current={h.id===a.id} title={fmt(h.score,2)+" / "+fmt(h.max_score,2)+" marks"}><b>{fmt(h.score,2)}</b><div className="rs3-history-track"><i style={{height:Math.max(0,Math.min(100,percent??0))+"%"}}/></div><small>#{h.attempt_number}{h.id===a.id?" · Current":""}</small></div>})}</div><small>{scoreChange!==null?(scoreChange>0?"+":"")+fmt(scoreChange,2)+" marks vs previous · ":""}Question sets may differ.</small><table className="rs3-table"><thead><tr><th>Attempt</th><th>Score</th><th>Accuracy</th><th>Time</th></tr></thead><tbody>{history.map(h=><tr key={h.id} title={dateOf(h.submitted_at)}><td>#{h.attempt_number}{h.id===a.id?" · Current":""}</td><td>{fmt(h.score,2)} / {fmt(h.max_score,2)}</td><td>{h.correct_count+h.incorrect_count>0?ptext(h.accuracy):"—"}</td><td>{clock(h.time_taken_seconds)}</td></tr>)}</tbody></table></>:<Empty>No completed attempt history.</Empty>}
+     </div>
     </Panel>
    </div>
-   <Panel title="Time management">
-    <div className="rs3-row rs3-inline-insight"><span className="rs3-icon" data-tone="blue"><Clock3 size={19}/></span><div><b>{hasTiming?(canReview&&lostTime>0?clock(lostTime)+" spent on zero-mark questions":clock(tracked)+" recorded question time"):"Question timing not recorded"}</b>{canReview&&hasTiming&&slowWrong.length>0&&<small>{slowWrong.length} slow &amp; incorrect responses</small>}</div><button className="rs3-btn" onClick={()=>setView("time")}>Time analysis <ArrowRight size={15}/></button></div>
-   </Panel>
    <div className="rs3-actions"><Link className="rs3-btn" href="/dashboard">Dashboard</Link>{data.test.mode==="practice"&&<button className="rs3-btn" disabled={busy} onClick={()=>void reattempt()}><RefreshCw size={16}/>{busy?"Preparing…":"Reattempt test"}</button>}<button className="rs3-btn primary" onClick={()=>openReview("all")} disabled={!canReview}>View solutions <ArrowRight size={16}/></button></div>
   </div>}
   {tab==="time"&&<div className="rs3-stack">
-   <section className="rs3-hero rs3-time-hero"><h2>Time utilisation</h2><div className="rs3-time-stats">{[{label:"Allotted time",v:clock(duration)},{label:"Time taken",v:clock(elapsed)},{label:"Time remaining",v:clock(remaining)},{label:"Time utilised",v:ptext(used)}].map(x=><div key={x.label}><strong>{x.v}</strong><small>{x.label}</small></div>)}</div>{used!==null&&<div className="rs3-bar" role="img" aria-label={fmt(used)+" percent time utilised"}><span style={{width:Math.max(0,Math.min(100,used))+"%"}}/></div>}</section>
+   <section className="rs3-hero rs3-time-hero">{heroArt()}<h2>Time utilisation</h2><div className="rs3-time-stats">{[{label:"Allotted time",v:clock(duration)},{label:"Time taken",v:clock(elapsed)},{label:"Time remaining",v:clock(remaining)},{label:"Time utilised",v:ptext(used)}].map(x=><div key={x.label}><strong>{x.v}</strong><small>{x.label}</small></div>)}</div>{used!==null&&<div className="rs3-bar" role="img" aria-label={fmt(used)+" percent time utilised"}><span style={{width:Math.max(0,Math.min(100,used))+"%"}}/></div>}</section>
    {!hasTiming?<Panel title="Question timing unavailable"><Empty>No recorded timing for this attempt. Older attempts are not estimated.</Empty></Panel>:<>
-   <div className="rs3-grid rs3-even rs3-compact-pair">
+   <div className="rs3-grid rs3-even rs3-pair-fixed">
     <Panel title="Time distribution">
-     <Stacked parts={[...distribution,...(unallocated!==null?[{label:"Unallocated",tone:"neutral",v:unallocated}]:[])]} total={distTotal} label="Time distribution" format={clock}/>
-     <div className="rs3-head-number"><strong>{clock(timedItems.length?tracked/timedItems.length:null)}</strong><small>Average per timed question</small></div>
-     <Detail label="About recorded time"><small>Recorded foreground visits only. Unallocated time may include background tabs, gaps or unsaved telemetry.</small></Detail>
+     <div className="rs3-time-summary"><Stacked parts={[...distribution,...(unallocated!==null?[{label:"Unallocated",tone:"neutral",v:unallocated}]:[])]} total={distTotal} label="Time distribution" format={clock}/>
+     <div className="rs3-head-number"><strong>{clock(timedItems.length?tracked/timedItems.length:null)}</strong><small>Average per timed question</small></div></div>
     </Panel>
     <Panel title="Question coverage">
-     <div className="rs3-head-number"><strong>{visited} / {total}</strong><small>Visited or answered</small></div><Stacked parts={[{label:"Answered",v:Math.max(0,visited-visitedSkipped),tone:"blue"},{label:"Visited but skipped",v:visitedSkipped,tone:"skipped"},{label:"No recorded visit",v:Math.max(0,total-visited),tone:"neutral"}]} total={total} label="Question coverage" format={v=>fmt(v,0)}/><div className="rs3-coverage-recorded"><span>Timing captured</span><b>{timedItems.length} / {total}</b><Bar value={pct(timedItems.length,total)} label={timedItems.length+" questions with recorded time"}/></div><Detail label="Coverage definition"><small>No recorded visit is not proof of never visiting if timing was incomplete.</small></Detail>
+     <div className="rs3-time-summary"><div className="rs3-head-number"><strong>{visited} / {total}</strong><small>Visited or answered</small></div><Stacked parts={[{label:"Answered",v:Math.max(0,visited-visitedSkipped),tone:"blue"},{label:"Visited but skipped",v:visitedSkipped,tone:"skipped"},{label:"No recorded visit",v:Math.max(0,total-visited),tone:"neutral"}]} total={total} label="Question coverage" format={v=>fmt(v,0)}/><div className="rs3-coverage-recorded"><span>Timing captured</span><b>{timedItems.length} / {total}</b><Bar value={pct(timedItems.length,total)} label={timedItems.length+" questions with recorded time"}/></div></div>
     </Panel>
    </div>
-   <div className="rs3-grid rs3-even rs3-detail-pair">
+   <div className="rs3-grid rs3-even rs3-pair-fixed">
     <Panel title="Speed vs Accuracy">
-     {canReview&&threshold!==null?<><div className="rs3-speed-grid">{speeds.map(s=>{const n=items.filter(x=>x.speed===s.id).length;return <button type="button" className="rs3-speed" key={s.id} data-tone={s.tone} disabled={!n} onClick={()=>openReview(s.id)}><div><strong>{n}</strong><ChevronRight size={18}/></div><span>{s.label}</span></button>})}</div><small className="rs3-threshold">Fast ≤ {clock(threshold)} · Slow &gt; {clock(threshold)}</small><Detail label="How speed is classified"><small>Allotted time ÷ question count. Only timed, graded responses are classified. Question difficulty can affect speed. Select any category to review those exact questions.</small></Detail></>:<Empty>Requires allowed question grading and a known test duration.</Empty>}
+     <div className="rs3-time-summary">{canReview&&threshold!==null?<><div className="rs3-speed-grid">{speeds.map(s=>{const n=items.filter(x=>x.speed===s.id).length;return <button type="button" className="rs3-speed" key={s.id} data-tone={s.tone} disabled={!n} onClick={()=>openReview(s.id)}><div><strong>{n}</strong><ChevronRight size={18}/></div><span>{s.label}</span></button>})}</div><small className="rs3-threshold">Fast ≤ {clock(threshold)} · Slow &gt; {clock(threshold)}</small></>:<Empty>Requires allowed question grading and a known test duration.</Empty>}</div>
     </Panel>
-    <Panel title="Most time-consuming questions">
-     <div className="rs3-rows">{slowest.slice(0,allSlow?slowest.length:5).map(x=><div className="rs3-row" key={x.q.question_id}><span className="rs3-icon">Q{x.q.position}</span><div className="rs3-slow-copy"><small>{x.meta?.unit||nice(x.q.question_type)||"Question"}{canReview?" · "+statusLabel[x.status]:""}</small><Bar value={pct(x.seconds,slowest[0]?.seconds??null)} tone={canReview?x.status:"blue"} label={clock(x.seconds)+" recorded time"}/></div><strong>{clock(x.seconds)}</strong><button className="rs3-btn" disabled={!canReview} aria-label={"Review question "+x.q.position} onClick={()=>openReview("all",x.q.question_id)}><ChevronRight size={17}/></button></div>)}</div>{slowest.length>5&&<button className="rs3-btn" onClick={()=>setAllSlow(v=>!v)}>{allSlow?"Show top 5":"View all "+slowest.length}</button>}
-    </Panel>
+    <section className="rs3-panel rs3-timing-panel">
+     <div className="rs3-panel-head"><h2>Question Timing Chart</h2></div>
+     <div className="rs3-time-summary">
+      <div className="rs3-timing-detail" aria-live="polite">{activeItem?<><b>Q{activeItem.q.position}</b><span>{activeItem.seconds===null?"Time not recorded":fmt(activeItem.seconds,1)+"s"}</span>{canReview&&<span data-tone={activeItem.status} style={{color:"var(--tone)"}}>· {statusLabel[activeItem.status]}</span>}{canReview&&<button type="button" className="rs3-btn" onClick={()=>openReview("all",activeItem.q.question_id)}>Review <ChevronRight size={12}/></button>}</>:<span>Hover or tap a bar for recorded time</span>}</div>
+      <div className="rs3-chart rs3-timing-chart" tabIndex={0} role="region" aria-label="Scrollable question timing chart">
+      {(()=>{const w=Math.max(320,items.length*15+42),h=112,max=Math.max(1,...timedItems.map(x=>x.seconds!),threshold??0),y=(n:number)=>89-n/max*73,dx=(w-42)/Math.max(total,1);return <svg viewBox={"0 0 "+w+" "+h} width={w} height={h} role="group" aria-label="Recorded time per question">
+       <g stroke="#dbe0ee">{[0,.5,1].map(n=><line key={n} x1="31" x2={w-5} y1={y(max*n)} y2={y(max*n)}/>)}</g>{[0,.5,1].map(n=><text key={n} x="28" y={y(max*n)+3} fontSize="9" textAnchor="end" fill="#526079">{fmt(max*n,1)}s</text>)}
+       {threshold!==null&&<line x1="31" x2={w-5} y1={y(threshold)} y2={y(threshold)} stroke="#6366f1" strokeDasharray="4 3"/>}
+       {items.map((x,i)=>{const id=x.q.question_id,xx=33+i*dx,bw=Math.max(3,Math.min(18,dx-4)),height=x.seconds===null?0:Math.max(1,89-y(x.seconds)),label="Question "+x.q.position+", "+(x.seconds===null?"time not recorded":fmt(x.seconds,1)+" seconds")+(canReview?", "+statusLabel[x.status]:"");return <g key={id} className="rs3-timing-target" role="button" tabIndex={0} aria-label={label} data-active={activeTiming===id} onPointerEnter={()=>setActiveTiming(id)} onPointerLeave={e=>{if(e.pointerType==="mouse")setActiveTiming(old=>old===id?null:old)}} onFocus={()=>setActiveTiming(id)} onClick={e=>{setActiveTiming(id);if(canReview&&e.detail>0&&window.matchMedia("(hover: hover) and (pointer: fine)").matches)openReview("all",id)}} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setActiveTiming(id);if(canReview)openReview("all",id)}}}>
+        <rect className="rs3-timing-hit" x={xx} y="9" width={dx} height="82" rx="2"/>{x.seconds!==null?<rect className="rs3-timing-bar" x={xx+(dx-bw)/2} y={89-height} width={bw} height={height} rx="2" fill={canReview?colors[x.status]:"#6478ed"}/>:<line x1={xx+dx*.3} x2={xx+dx*.7} y1="87" y2="87" stroke="#94a3b8" strokeWidth="2"/>}
+        {(total<=12||i===0||(i+1)%Math.max(5,Math.ceil(total/12))===0||i===total-1)&&<text x={xx+dx/2} y="104" textAnchor="middle" fontSize="9" fill="#526079">{x.q.position}</text>}
+       </g>})}
+      </svg>})()}
+      </div>
+      <div className="rs3-chart-legend">{canReview&&(["correct","incorrect","skipped","ungraded"] as const).filter(s=>s!=="ungraded"||items.some(x=>x.status==="ungraded")).map(s=><span data-tone={s} key={s}><i/>{statusLabel[s]}</span>)}{items.some(x=>x.seconds===null)&&<span data-tone="neutral"><i/>No timing</span>}{threshold!==null&&<span>– – Allotted avg</span>}</div>
+     </div>
+    </section>
    </div>
-   <div className="rs3-grid rs3-even rs3-detail-pair">
-   <Panel title="Unit-wise time efficiency" subtitle="Marks per recorded minute">
-    {canReview&&hasUnitMetadata?<>{groupBars(units,true)}<Detail label="Detailed unit timing">{groupTable(units,true)}<small>Marks per minute uses marks from timed questions and recorded time only.</small></Detail></>:<Empty>Requires unit classification and released grading.</Empty>}
-   </Panel>
-   <Panel title="Question timing chart">
-    <div className="rs3-chart-controls"><div className="rs3-filter-row"><button aria-pressed={chartMode==="questions"} onClick={()=>setChartMode("questions")}>By question</button><button aria-pressed={chartMode==="timeline"} onClick={()=>setChartMode("timeline")}>Timeline</button></div></div>
-    <div className="rs3-chart">
-     {chartMode==="questions"?(()=>{
-      const w=Math.max(340,items.length*11+60),h=176,max=Math.max(1,...timedItems.map(x=>x.seconds!),threshold??0),y=(s:number)=>145-s/max*125;
-      return <svg viewBox={"0 0 "+w+" "+h} width={w} role="img" aria-label="Recorded time per question"><g stroke="#dbe0ee">{[0,.25,.5,.75,1].map(n=><line key={n} x1="43" x2={w-10} y1={y(max*n)} y2={y(max*n)}/>)}</g>{[0,.5,1].map(n=><text key={n} x="39" y={y(max*n)+4} fontSize="10" textAnchor="end" fill="#526079">{Math.round(max*n)}s</text>)}{items.map((x,i)=>{const dx=(w-57)/Math.max(1,total),height=x.seconds===null?0:Math.max(1,145-y(x.seconds));return <g key={x.q.question_id}>{x.seconds!==null&&<rect x={45+i*dx} y={145-height} width={Math.max(3,dx-4)} height={height} rx="2" fill={canReview?colors[x.status]:"#6478ed"}><title>{"Q"+x.q.position+": "+clock(x.seconds)}</title></rect>}{(total<=12||i===0||i%Math.max(5,Math.ceil(total/12))===0||i===total-1)&&<text x={45+i*dx+dx/2} y="163" textAnchor="middle" fontSize="10" fill="#526079">{x.q.position}</text>}</g>})}{threshold!==null&&<line x1="43" x2={w-10} y1={y(threshold)} y2={y(threshold)} stroke="#3538cd" strokeDasharray="5 4"/>}</svg>;
-     })():(()=>{const w=420,max=Math.max(elapsed??0,...segments.map(s=>s.end_ms/1000),1),byId=new Map(items.map(x=>[x.q.question_id,x]));return <svg width={w} viewBox="0 0 420 90" role="img" aria-label="Chronological recorded question visits"><rect x="15" y="20" width="390" height="26" rx="6" fill="#e9edf5"/>{segments.map((s,i)=><rect key={i} x={15+s.start_ms/1000/max*390} y="20" width={Math.max(.3,(s.end_ms-s.start_ms)/1000/max*390)} height="26" fill={canReview?colors[byId.get(s.question_id)?.status||"ungraded"]:"#6478ed"}><title>{"Q"+byId.get(s.question_id)?.q.position+" · "+clock((s.end_ms-s.start_ms)/1000)}</title></rect>)}{[0,.25,.5,.75,1].map(n=><text key={n} x={15+390*n} y="67" textAnchor={n===0?"start":n===1?"end":"middle"} fontSize="12" fill="#526079">{clock(max*n)}</text>)}</svg>})()}
-    </div>{canReview&&<div className="rs3-chart-legend">{(["correct","incorrect","skipped","ungraded"] as const).map(s=><span data-tone={s} key={s}><i/>{statusLabel[s]}</span>)}</div>}
-   </Panel>
+   <div className="rs3-grid rs3-even rs3-pair-scroll">
+    <Panel title="Most time-consuming questions">
+     <div className="rs3-scroll-body rs3-rows" tabIndex={0} role="region" aria-label="Scrollable longest question timings">{slowest.map(x=><div className="rs3-row" key={x.q.question_id}><span className="rs3-icon">Q{x.q.position}</span><div className="rs3-slow-copy"><small>{x.meta?.unit||nice(x.q.question_type)||"Question"}{canReview?" · "+statusLabel[x.status]:""}</small><Bar value={pct(x.seconds,slowest[0]?.seconds??null)} tone={canReview?x.status:"blue"} label={clock(x.seconds)+" recorded time"}/></div><strong>{clock(x.seconds)}</strong><button className="rs3-btn" disabled={!canReview} aria-label={"Review question "+x.q.position} onClick={()=>openReview("all",x.q.question_id)}><ChevronRight size={17}/></button></div>)}</div>
+    </Panel>
+    <Panel title="Unit-wise Time Efficiency" subtitle="Marks per recorded minute">
+     {canReview&&hasUnitMetadata?unitList(true):<Empty>Requires unit classification and released grading.</Empty>}
+    </Panel>
    </div>
    <Panel title="Your time improvement plan">
     {canReview&&slowWrong.length>0&&<div className="rs3-row"><span className="rs3-icon" data-tone="incorrect"><Target size={18}/></span><div><b>Review slow & incorrect responses</b><small>{slowWrong.length} slow & incorrect responses.</small></div><button className="rs3-btn" onClick={()=>openReview("slow-incorrect")}>Review</button></div>}
     {canReview&&slowCorrect.length>0&&<div className="rs3-row"><span className="rs3-icon" data-tone="blue"><Clock3 size={18}/></span><div><b>Improve solving speed</b><small>{slowCorrect.length} slow & correct responses.</small></div><button className="rs3-btn" onClick={()=>openReview("slow-correct")}>Review</button></div>}
     {total>visited&&<div className="rs3-finding"><strong>Check your question coverage</strong><p>{total-visited} questions have no recorded visit or saved answer.</p></div>}
-    <Detail label="About these recommendations"><small>Timing is a strategy indicator, not a diagnosis of ability or carelessness. Missing timings are not zero.</small></Detail>
    </Panel></>}
   </div>}
   {tab==="solutions"&&<div className="rs3-stack">
