@@ -46,10 +46,10 @@ const sum=(ns:number[])=>ns.reduce((a,b)=>a+b,0);
 const displayTitle=(title:string)=>{
  const raw=title.trim(),base=raw.replace(/^(?:Reattempt\s*·\s*)+/i,"");
  const generated=base.replace(/\s*·\s*\d{4}-\d{2}-\d{2}(?:\s+\d{2}:\d{2})?$/,"");
- if(/^(?:Personalised Practice|Smart Practice|Smart Quiz)$/i.test(generated))return "Smart Practice";
+ if(/^(?:Personalised Practice|Smart Practice)$/i.test(generated))return "Smart Practice";
  if(/^(?:Quick Practice|Quick Drill)(?:\s*·\s*\d+ Questions?)?$/i.test(generated))return "Quick Drill";
  if(/^(?:Unit Focus Practice|Unit-wise Practice|Unit Drill)$/i.test(generated))return "Unit Drill";
- if(/^(?:Weak Area Practice|Weak Topic Practice|Target Drill)$/i.test(generated))return "Target Drill";
+ if(/^(?:Weak Area Practice|Weak Topic Practice|Smart Quiz|Target Drill)$/i.test(generated))return "Target Drill";
  if(/^(?:PYQ Practice|PYQ Drill)$/i.test(generated))return "PYQ Drill";
  if(/^(?:Full Length Mock Test|Full Length Test|Full Mock)(?:\s+\d+)?$/i.test(generated))return generated.replace(/^Full Length (?:Mock )?Test/i,"Full Mock");
  if(/^(?:Live Test|Live Mock)(?:\s+\d+)?$/i.test(generated))return generated.replace(/^Live Test/i,"Live Mock");
