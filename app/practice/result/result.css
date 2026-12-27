@@ -562,11 +562,11 @@
 .rs3-timing-axis{position:relative;height:var(--plot-h);font-size:10px;color:var(--rs-muted);font-variant-numeric:tabular-nums}
 .rs3-timing-axis>span{position:absolute;right:0;transform:translateY(50%);white-space:nowrap}
 .rs3-timing-scroll{min-width:0;overflow-x:auto;overflow-y:hidden;padding-bottom:3px;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}
-.rs3-timing-track{position:relative;min-width:100%;display:flex;gap:0;padding:0 1px}
+.rs3-timing-track{position:relative;width:max-content;min-width:100%;display:flex;gap:0;padding:0 1px}
 .rs3-timing-grid{position:absolute;left:0;right:0;top:0;height:var(--plot-h);pointer-events:none;background:linear-gradient(to bottom,#f8f9fc,#fff)}
 .rs3-timing-grid>i{position:absolute;left:0;right:0;border-top:1px solid #e0e5ef}
 .rs3-timing-grid>i.rs3-benchmark{border-top:1px dashed #6366f1;z-index:2}
-.rs3-timing-column{position:relative;flex:1 0 20px;min-width:20px;display:grid;grid-template-rows:var(--plot-h) 16px;gap:3px;padding:0 2px;background:none;border:0;color:var(--rs-muted);cursor:pointer;font-size:10px;text-align:center;min-height:0;border-radius:4px}
+.rs3-timing-column{position:relative;flex:1 0 24px;min-width:24px;display:grid;grid-template-rows:var(--plot-h) 16px;gap:3px;padding:0 2px;background:none;border:0;color:var(--rs-muted);cursor:pointer;font-size:10px;text-align:center;min-height:0;border-radius:4px}
 .rs3-timing-column:focus-visible{outline:2px solid #4338ca;outline-offset:-2px}
 .rs3-timing-column[data-active=true]{background:#4338ca0e;color:#4338ca;font-weight:750}
 .rs3-timing-slot{position:relative;display:flex;align-items:flex-end;justify-content:center;min-width:0}
