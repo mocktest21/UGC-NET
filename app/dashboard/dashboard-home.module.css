@@ -697,3 +697,7 @@ a.prepTile:hover{box-shadow:0 4px 14px #17213b0b;border-color:currentColor}
  .mobileQuickFinal .finalQuickCount{width:27px;flex-basis:27px;font-size:21px}
  .mobileQuickFinal .finalQuickCopy strong{font-size:12px;overflow-wrap:anywhere}
 }
+
+/* Match the shared fluid student workspace edges on all screen sizes. */
+.page .headerInner,.page.mobilePremiumPage .headerInner{max-width:none;width:100%;padding-inline:var(--mb-workspace-gutter,24px);box-sizing:border-box}
+.page .content,.page.mobilePremiumPage .content{max-width:none;width:100%;padding-inline:var(--mb-workspace-gutter,24px);box-sizing:border-box}
