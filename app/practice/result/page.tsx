@@ -177,7 +177,17 @@ export default function PracticeResultPage(){
  const unitList=(time=false)=>{
   const papers=Array.from(new Set(units.map(paperOf))).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
   const efficiency=(g:Group)=>g.seconds!==null&&g.seconds>0&&g.timedMarks!==null?g.timedMarks/(g.seconds/60):null;
-  return <div className={"rs3-scroll-body rs3-unit-list"+(time?" rs3-time-unit-list":"")} tabIndex={0} role="region" aria-label={time?"Scrollable unit timing":"Scrollable unit performance"}>
+  if(time){
+   const scale=Math.max(0,...units.map(g=>efficiency(g)??0));
+   return <div className="rs3-scroll-body rs3-efficiency-list" tabIndex={0} role="region" aria-label="Scrollable unit time efficiency">
+    {papers.map(p=><div key={p}>{p&&<div className="rs3-efficiency-paper">{p}</div>}{units.filter(g=>paperOf(g)===p).map(g=>{const rate=efficiency(g);return <button type="button" key={g.key} className="rs3-efficiency-row" disabled={!canReview} onClick={()=>openReview("all",undefined,g)} aria-label={"Review "+g.name+", "+fmt(rate,2)+" marks per recorded minute"}>
+     <b>{unitName(g)}</b><span className="rs3-eff-rate"><strong>{fmt(rate,2)}</strong><small>marks/min</small></span><ChevronRight size={14}/>
+     <Bar value={rate===null||scale<=0?null:Math.max(0,rate)/scale*100} tone="blue" label={rate===null?"Efficiency unavailable":fmt(rate,2)+" marks per recorded minute; bar relative to highest positive rate in this attempt"}/>
+     <span className="rs3-efficiency-meta"><span><b>{clock(g.seconds)}</b> total</span><span><b>{clock(g.seconds!==null&&g.timed?g.seconds/g.timed:null)}</b> / Q</span><span><b>{ptext(g.accuracy)}</b> accuracy</span><span><b>{g.timed}/{g.items.length}</b> timed</span></span>
+    </button>})}</div>)}
+   </div>;
+  }
+  return <div className="rs3-scroll-body rs3-unit-list" tabIndex={0} role="region" aria-label={time?"Scrollable unit timing":"Scrollable unit performance"}>
    <div className="rs3-unit-head"><span>Unit</span><span>{time?"Time":"Accuracy"}</span><span>{time?"Avg / Q":"Correct"}</span><span>{time?"Marks/min":"Lost"}</span><span/></div>
    {papers.map(p=><div key={p}>{papers.length>1&&<div className="rs3-unit-paper">{p||"Unclassified paper"}</div>}{units.filter(g=>paperOf(g)===p).map(g=><button key={g.key} type="button" className="rs3-unit-row" disabled={!canReview} onClick={()=>openReview("all",undefined,g)} aria-label={"Review "+g.name}>
     <b>{papers.length===1?g.name:unitName(g)}{time&&<small style={{display:"block",fontWeight:500}}>{g.timed}/{g.items.length} timed · {ptext(g.accuracy)} accuracy</small>}</b>{time?<span>{clock(g.seconds)}</span>:<span className="rs3-unit-accuracy"><span>{ptext(g.accuracy)}</span><Bar value={g.accuracy} tone={g.accuracy===null?"neutral":g.accuracy>=80?"correct":g.accuracy>=60?"skipped":"incorrect"} label={ptext(g.accuracy)+" accuracy"}/></span>}
@@ -210,7 +220,11 @@ export default function PracticeResultPage(){
     </section>
     <Panel title="Your Next Steps">
      <div className="rs3-next-list">
-      {canReview&&priorities.map(g=>{const href=practiceHref(g);return <div className="rs3-next-step" key={g.key}><b>{g.incorrect>0?"Revise ":"Practise "}{unitName(g)}</b><small>{fmt(g.loss,2)} marks lost · {g.incorrect} incorrect · {g.skipped} skipped{g.accuracy!==null?" · "+ptext(g.accuracy)+" accuracy":""}</small><div className="rs3-next-actions"><button type="button" className="rs3-btn tone" onClick={()=>openReview(g.incorrect?"incorrect":g.skipped?"skipped":"all",undefined,g)}>{g.incorrect?"Review mistakes":g.skipped?"Review skipped":"Review unit"}</button>{href&&<Link className="rs3-btn" href={href}>Practise unit <ChevronRight size={13}/></Link>}</div></div>})}
+      {canReview&&priorities.map((g,index)=>{const href=practiceHref(g);return <div className="rs3-next-step rs3-priority-step" key={g.key}>
+       <span className="rs3-priority-number">{String(index+1).padStart(2,"0")}</span><b className="rs3-priority-title">{g.incorrect>0?"Revise ":"Practise "}{unitName(g)}</b><span className="rs3-priority-loss">−{fmt(g.loss,2)} marks</span>
+       <div className="rs3-priority-evidence"><span className="rs3-priority-accuracy"><Bar value={g.accuracy} tone={g.accuracy===null?"neutral":g.accuracy>=80?"correct":g.accuracy>=60?"skipped":"incorrect"} label={ptext(g.accuracy)+" accuracy"}/><b>{ptext(g.accuracy)}</b> accuracy</span>{g.incorrect>0&&<span className="rs3-priority-wrong">{g.incorrect} incorrect</span>}{g.skipped>0&&<span className="rs3-priority-skipped">{g.skipped} skipped</span>}</div>
+       <div className="rs3-next-actions"><button type="button" className="rs3-btn" onClick={()=>openReview(g.incorrect?"incorrect":g.skipped?"skipped":"all",undefined,g)}>{g.incorrect?"Review mistakes":g.skipped?"Review skipped":"Review unit"}</button>{href&&<Link className="rs3-btn rs3-practise" href={href}>Practise unit <ChevronRight size={13}/></Link>}</div>
+      </div>})}
       {canReview&&!priorities.length&&a.incorrect_count>0&&<div className="rs3-next-step"><b>Review incorrect answers</b><small>{a.incorrect_count} incorrect responses in this attempt.</small><div className="rs3-next-actions"><button type="button" className="rs3-btn" onClick={()=>openReview("incorrect")}>Review mistakes</button></div></div>}
       {canReview&&!priorities.length&&a.unanswered_count>0&&<div className="rs3-next-step"><b>Improve attempt coverage</b><small>{a.unanswered_count} skipped questions.</small><div className="rs3-next-actions"><button type="button" className="rs3-btn" onClick={()=>openReview("skipped")}>Review skipped</button></div></div>}
       {canReview&&strengths.length>0&&<p className="rs3-next-strength">All correct in this attempt: {strengths.slice(0,3).map(unitName).join(", ")}{strengths.length>3?" +"+(strengths.length-3)+" more":""} ({sum(strengths.map(g=>g.correct))} questions).</p>}
@@ -250,19 +264,20 @@ export default function PracticeResultPage(){
     <section className="rs3-panel rs3-timing-panel">
      <div className="rs3-panel-head"><h2>Question Timing Chart</h2></div>
      <div className="rs3-time-summary">
-      <div className="rs3-timing-detail" aria-live="polite">{activeItem?<><b>Q{activeItem.q.position}</b><span>{activeItem.seconds===null?"Time not recorded":fmt(activeItem.seconds,1)+"s"}</span>{canReview&&<span data-tone={activeItem.status} style={{color:"var(--tone)"}}>· {statusLabel[activeItem.status]}</span>}{canReview&&<button type="button" className="rs3-btn" onClick={()=>openReview("all",activeItem.q.question_id)}>Review <ChevronRight size={12}/></button>}</>:<span>Hover or tap a bar for recorded time</span>}</div>
-      <div className="rs3-chart rs3-timing-chart" tabIndex={0} role="region" aria-label="Scrollable question timing chart">
-      {(()=>{const w=Math.max(320,items.length*15+42),h=112,max=Math.max(1,...timedItems.map(x=>x.seconds!),threshold??0),y=(n:number)=>89-n/max*73,dx=(w-42)/Math.max(total,1);return <svg viewBox={"0 0 "+w+" "+h} width={w} height={h} role="group" aria-label="Recorded time per question">
-       <g stroke="#dbe0ee">{[0,.5,1].map(n=><line key={n} x1="31" x2={w-5} y1={y(max*n)} y2={y(max*n)}/>)}</g>{[0,.5,1].map(n=><text key={n} x="28" y={y(max*n)+3} fontSize="9" textAnchor="end" fill="#526079">{fmt(max*n,1)}s</text>)}
-       {threshold!==null&&<line x1="31" x2={w-5} y1={y(threshold)} y2={y(threshold)} stroke="#6366f1" strokeDasharray="4 3"/>}
-       {items.map((x,i)=>{const id=x.q.question_id,xx=33+i*dx,bw=Math.max(3,Math.min(18,dx-4)),height=x.seconds===null?0:Math.max(1,89-y(x.seconds)),label="Question "+x.q.position+", "+(x.seconds===null?"time not recorded":fmt(x.seconds,1)+" seconds")+(canReview?", "+statusLabel[x.status]:"");return <g key={id} className="rs3-timing-target" role="button" tabIndex={0} aria-label={label} data-active={activeTiming===id} onPointerEnter={()=>setActiveTiming(id)} onPointerLeave={e=>{if(e.pointerType==="mouse"&&document.activeElement!==e.currentTarget)setActiveTiming(old=>old===id?null:old)}} onBlur={()=>setActiveTiming(old=>old===id?null:old)} onFocus={()=>setActiveTiming(id)} onClick={e=>{setActiveTiming(id);if(canReview&&e.detail>0&&window.matchMedia("(hover: hover) and (pointer: fine)").matches)openReview("all",id)}} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setActiveTiming(id);if(canReview)openReview("all",id)}}}>
-        <rect className="rs3-timing-hit" x={xx} y="9" width={dx} height="82" rx="2"/>{x.seconds!==null?<rect className="rs3-timing-bar" x={xx+(dx-bw)/2} y={89-height} width={bw} height={height} rx="2" fill={canReview?colors[x.status]:"#6478ed"}/>:<line x1={xx+dx*.3} x2={xx+dx*.7} y1="87" y2="87" stroke="#94a3b8" strokeWidth="2"/>}
-        {(total<=12||i===0||(i+1)%Math.max(5,Math.ceil(total/12))===0||i===total-1)&&<text x={xx+dx/2} y="104" textAnchor="middle" fontSize="9" fill="#526079">{x.q.position}</text>}
-       </g>})}
-       {activeItem&&(()=>{const index=items.findIndex(x=>x.q.question_id===activeItem.q.question_id),cx=33+(index+.5)*dx,label="Q"+activeItem.q.position+" · "+(activeItem.seconds===null?"No timing":fmt(activeItem.seconds,1)+"s"),tw=Math.min(140,Math.max(72,label.length*6.2+16)),tx=Math.max(32,Math.min(w-tw-5,cx-tw/2)),ty=Math.max(1,Math.min(65,(activeItem.seconds===null?89:y(activeItem.seconds))-24));return <g pointerEvents="none" aria-hidden="true"><rect x={tx} y={ty} width={tw} height="21" rx="5" fill="#202442"/><text x={tx+tw/2} y={ty+14} textAnchor="middle" fontSize="10" fontWeight="600" fill="white">{label}</text></g>})()}
-      </svg>})()}
-      </div>
-      <div className="rs3-chart-legend">{canReview&&(["correct","incorrect","skipped","ungraded"] as const).filter(s=>s!=="ungraded"||items.some(x=>x.status==="ungraded")).map(s=><span data-tone={s} key={s}><i/>{statusLabel[s]}</span>)}{items.some(x=>x.seconds===null)&&<span data-tone="neutral"><i/>No timing</span>}{threshold!==null&&<span>– – Allotted avg</span>}</div>
+      <div className="rs3-timing-readout" aria-live="polite">{activeItem?<><div><b>Q{activeItem.q.position}</b><strong>{activeItem.seconds===null?"Not recorded":fmt(activeItem.seconds,1)+"s"}</strong>{canReview&&<span data-tone={activeItem.status} style={{color:"var(--tone)"}}>{statusLabel[activeItem.status]}</span>}</div>{canReview&&<button type="button" className="rs3-btn" onClick={()=>openReview("all",activeItem.q.question_id)}>Review <ChevronRight size={12}/></button>}</>:<><div><span>Avg / timed Q</span><strong>{fmt(tracked/Math.max(1,timedItems.length),1)}s</strong></div><div><span>Longest</span><strong>{fmt(slowest[0]?.seconds,1)}s</strong></div></>}</div>
+      {(()=>{const peak=Math.max(1,...timedItems.map(x=>x.seconds!)),bound=Math.max(peak,threshold!==null&&threshold<=peak*1.5?threshold:0),rough=bound/3,mag=10**Math.floor(Math.log10(rough)),step=([1,2,2.5,5,10].find(v=>v*mag>=rough)??10)*mag,max=step*3,ticks=[0,step,step*2,max],benchmark=threshold!==null&&threshold<=max;
+      return <><div className="rs3-timing-plot" role="group" aria-label="Recorded question timings in seconds">
+       <div className="rs3-timing-axis" aria-hidden="true">{ticks.map(t=><span key={t} style={{bottom:t/max*100+"%"}}>{fmt(t,2)}s</span>)}</div>
+       <div className="rs3-timing-scroll" tabIndex={0} role="region" aria-label="Scroll through question timing bars">
+        <div className="rs3-timing-track">
+         <div className="rs3-timing-grid" aria-hidden="true">{ticks.map(t=><i key={t} style={{bottom:t/max*100+"%"}}/>)}{benchmark&&<i className="rs3-benchmark" style={{bottom:threshold!/max*100+"%"}}/>}</div>
+         {items.map((x,i)=>{const id=x.q.question_id,label="Question "+x.q.position+", "+(x.seconds===null?"time not recorded":fmt(x.seconds,1)+" seconds")+(canReview?", "+statusLabel[x.status]:"");return <button key={id} type="button" className="rs3-timing-column" data-active={activeTiming===id} aria-label={label} onPointerEnter={()=>setActiveTiming(id)} onPointerLeave={e=>{if(e.pointerType==="mouse"&&document.activeElement!==e.currentTarget)setActiveTiming(old=>old===id?null:old)}} onFocus={()=>setActiveTiming(id)} onBlur={()=>setActiveTiming(old=>old===id?null:old)} onClick={e=>{setActiveTiming(id);if(canReview&&(e.detail===0||window.matchMedia("(hover: hover) and (pointer: fine)").matches))openReview("all",id)}}>
+          <span className="rs3-timing-slot">{x.seconds!==null?<span className="rs3-timing-fill" style={{height:Math.min(100,x.seconds/max*100)+"%",background:canReview?colors[x.status]:"#6478ed"}}/>:<span className="rs3-timing-missing"/>}</span><span className="rs3-timing-label">{total<=20||i===0||(i+1)%5===0||i===total-1?"Q"+x.q.position:""}</span>
+         </button>})}
+        </div>
+       </div>
+      </div><div className="rs3-chart-legend">{canReview&&(["correct","incorrect","skipped","ungraded"] as const).filter(s=>s!=="ungraded"||items.some(x=>x.status==="ungraded")).map(s=><span data-tone={s} key={s}><i/>{statusLabel[s]}</span>)}{items.some(x=>x.seconds===null)&&<span data-tone="neutral"><i/>No timing</span>}{threshold!==null&&<span className="rs3-benchmark-label">{benchmark&&<i/>}Avg allotted {fmt(threshold,1)}s{!benchmark?" (above chart)":""}</span>}</div></>;
+      })()}
      </div>
     </section>
    </div>
@@ -270,7 +285,7 @@ export default function PracticeResultPage(){
     <Panel title="Most time-consuming questions">
      <div className="rs3-scroll-body rs3-rows" tabIndex={0} role="region" aria-label="Scrollable longest question timings">{slowest.map(x=><div className="rs3-row" key={x.q.question_id}><span className="rs3-icon">Q{x.q.position}</span><div className="rs3-slow-copy"><small>{x.meta?.unit||nice(x.q.question_type)||"Question"}{canReview?" · "+statusLabel[x.status]:""}</small><Bar value={pct(x.seconds,slowest[0]?.seconds??null)} tone={canReview?x.status:"blue"} label={clock(x.seconds)+" recorded time"}/></div><strong>{clock(x.seconds)}</strong><button className="rs3-btn" disabled={!canReview} aria-label={"Review question "+x.q.position} onClick={()=>openReview("all",x.q.question_id)}><ChevronRight size={17}/></button></div>)}</div>
     </Panel>
-    <Panel title="Unit-wise Time Efficiency" subtitle="Marks per recorded minute">
+    <Panel title="Unit-wise Time Efficiency" subtitle="Marks per recorded minute · bars relative to best positive rate">
      {canReview&&hasUnitMetadata?unitList(true):<Empty>Requires unit classification and released grading.</Empty>}
     </Panel>
    </div>
