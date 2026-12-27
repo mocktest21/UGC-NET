@@ -10,6 +10,7 @@ import TestSessionLoading from "./loading";
 
 const inter=Inter({subsets:["latin"],display:"swap"});
 const hasResponse=(value:any):boolean=>value!==undefined&&value!==null&&(typeof value==="string"?value.trim().length>0:Array.isArray(value)?value.length>0:typeof value==="object"?Object.keys(value).length>0:true);
+type TimingSegment={segment_id:string;test_question_id:string;started_ms:number;ended_ms:number};
 type Option={id?:string;value?:string;text?:string;label?:string;[key:string]:unknown};
 type Q={id:string;questionId:string;type:string;prompt:any;stimulus:any;groupId:string|null;groupOrder:number|null;options:Option[];marks:number;negative:number;responseId:string};
 export default function PracticeSessionPage(){
@@ -46,6 +47,62 @@ export default function PracticeSessionPage(){
  const pendingSaves=useRef(new Map<string,{value:any;flag:boolean}>());
  const saveTimers=useRef(new Map<string,ReturnType<typeof setTimeout>>());
  const testId=params?.get("test")||"",attemptId=params?.get("attempt")||"";
+ // Observed foreground question visits; kept separate from answer saving and the exam clock.
+ const timingQueue=useRef<TimingSegment[]>([]);
+ const timingFlight=useRef<Promise<void>|null>(null);
+ const timingUnavailable=useRef(false);
+ const closeTimingRef=useRef<()=>void>(()=>{});
+ const flushTiming=useCallback(()=>{
+  if(!db||!attemptId||timingUnavailable.current)return Promise.resolve();
+  if(timingFlight.current)return timingFlight.current;
+  if(!timingQueue.current.length)return Promise.resolve();
+  const run=async()=>{
+   const batch=timingQueue.current.slice(0,100);
+   try{
+    const {error}=await db.rpc("student_record_attempt_timing",{p_attempt_id:attemptId,p_segments:batch});
+    if(error){
+     if(error.code==="PGRST202"||error.code==="42883"){timingUnavailable.current=true;timingQueue.current=[];}
+     return;
+    }
+    const sent=new Set(batch.map(s=>s.segment_id));timingQueue.current=timingQueue.current.filter(s=>!sent.has(s.segment_id));
+   }catch{/* Timing is best effort; never block answers. Retry at the next checkpoint. */}
+  };
+  const task=run();timingFlight.current=task;void task.finally(()=>{if(timingFlight.current===task)timingFlight.current=null;});return task;
+ },[db,attemptId]);
+ const flushTimingBeforeSubmit=useCallback(async()=>{
+  closeTimingRef.current();
+  // Bound telemetry wait; scoring and submission remain independent.
+  const drain=async()=>{await flushTiming();if(timingQueue.current.length&&!timingUnavailable.current)await flushTiming();};
+  let timeout:ReturnType<typeof setTimeout>|undefined;
+  try{await Promise.race([drain(),new Promise<void>(resolve=>{timeout=setTimeout(resolve,1600);})]);}finally{if(timeout)clearTimeout(timeout);}
+ },[flushTiming]);
+ const trackedQuestionId=questions[current]?.id;
+ useEffect(()=>{
+  if(!trackedQuestionId||!testStarted||loading||submitted||submitting||!expiresAt||!attemptId)return;
+  let start:{wall:number;mono:number}|null=null;
+  const expiry=Date.parse(expiresAt);
+  if(!Number.isFinite(expiry))return;
+  const open=()=>{if(!start&&document.visibilityState==="visible"&&Date.now()<expiry&&!finishLock.current&&!exitLock.current&&!timingUnavailable.current)start={wall:Date.now(),mono:performance.now()};};
+  const close=()=>{
+   if(!start)return;
+   const elapsed=Math.max(0,Math.min(60000,performance.now()-start.mono));
+   const end=Math.floor(Math.min(expiry,start.wall+elapsed));
+   if(end>start.wall&&timingQueue.current.length<1500&&!timingUnavailable.current){
+    timingQueue.current.push({segment_id:crypto.randomUUID(),test_question_id:trackedQuestionId,started_ms:start.wall,ended_ms:end});
+   }
+   start=null;
+  };
+  closeTimingRef.current=close;
+  const checkpoint=()=>{close();open();void flushTiming();};
+  const visible=()=>{close();if(document.visibilityState==="visible")open();void flushTiming();};
+  const pagehide=()=>{close();void flushTiming();};
+  open();
+  const interval=window.setInterval(checkpoint,12000);
+  document.addEventListener("visibilitychange",visible);
+  window.addEventListener("pagehide",pagehide);
+  window.addEventListener("online",checkpoint);
+  return()=>{window.clearInterval(interval);document.removeEventListener("visibilitychange",visible);window.removeEventListener("pagehide",pagehide);window.removeEventListener("online",checkpoint);close();closeTimingRef.current=()=>{};void flushTiming();};
+ },[trackedQuestionId,testStarted,loading,submitted,submitting,expiresAt,attemptId,flushTiming]);
  const fmt=(n:number)=>String(Math.floor(n/3600)).padStart(2,"0")+":"+String(Math.floor(n%3600/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
 
  useEffect(()=>{if(!db||!params)return;let live=true;void(async()=>{
@@ -136,14 +193,15 @@ export default function PracticeSessionPage(){
  const backToPrevious=async()=>{await exitAttempt();};
  const finish=useCallback(async()=>{
   if(!db||!attemptId||finishLock.current||exitLock.current)return;
-  finishLock.current=true;setSubmitting(true);setConfirm(false);setShowPalette(false);setShowExitConfirm(false);setError("");
+  finishLock.current=true;closeTimingRef.current();setSubmitting(true);setConfirm(false);setShowPalette(false);setShowExitConfirm(false);setError("");
   try{
    if(!await flushPending()){setError("Submission paused because some answers could not be saved. Retry saving and submitting.");return;}
+   await flushTimingBeforeSubmit();
    const {error}=await db.rpc("student_submit_practice_test",{p_attempt_id:attemptId});
    if(error)throw error;
    allowUnload.current=true;setSubmitted(true);router.replace("/practice/result?"+new URLSearchParams({attempt:attemptId}).toString());
   }catch{setError("Submission could not be confirmed. Please retry.");}finally{finishLock.current=false;setSubmitting(false);}
- },[db,attemptId,router,flushPending]);
+ },[db,attemptId,router,flushPending,flushTimingBeforeSubmit]);
  useEffect(()=>{
   if(launchCountdown===null)return;
   if(launchCountdown<=0){
