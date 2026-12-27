@@ -234,7 +234,7 @@ export default function PracticeResultPage(){
   </div>;
  };
  return <PracticeShell><main className="rs3" ref={mainRef}>
-  <div className="rs3-heading rs3-branded-heading">{heroArt()}<Link className="rs3-back rs3-back-icon" href="/practice" aria-label="Back to Practice Centre" title="Practice Centre"><ArrowLeft size={18}/></Link><div className="rs3-heading-copy"><h1>{displayTitle(data.test.title||"")}</h1><p>{total?total+" questions · ":""}Attempt {String(a.attempt_number).padStart(2,"0")}{dateOf(a.submitted_at)?" · "+dateOf(a.submitted_at):""}</p></div><span className="rs3-completed"><Check size={15}/> Completed</span></div>
+  <div className="rs3-heading rs3-branded-heading">{heroArt()}<Link className="rs3-back rs3-back-icon" href="/practice" aria-label="Back to Practice Centre" title="Practice Centre"><ArrowLeft size={18}/></Link><div className="rs3-heading-copy"><h1>{displayTitle(data.test.title||"")}</h1></div><span className="rs3-completed"><Check size={15}/> Completed</span></div>
   <div className="rs3-tabs" role="group" aria-label="Result sections">{([{id:"performance",label:"Performance",Icon:Activity},{id:"time",label:"Time Analysis",Icon:Clock3},{id:"solutions",label:"Solutions",Icon:BookOpen}] as const).map(t=><button key={t.id} type="button" aria-pressed={tab===t.id} onClick={()=>setView(t.id)}><t.Icon size={18} aria-hidden="true"/>{t.label}{t.id==="solutions"&&total>0?" ("+total+")":""}</button>)}</div>
   {(notice||error)&&<p className="rs3-error" role="alert">{notice||error}</p>}
   {tab==="performance"&&<div className="rs3-stack rs3-accordion-view">
