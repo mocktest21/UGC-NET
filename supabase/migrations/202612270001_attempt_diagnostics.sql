@@ -139,8 +139,8 @@ begin
     'options', qv.options,
     'explanation', case when v_solutions then qv.explanation else null end,
     'response', sr.response,
-    'is_correct', sr.is_correct,
-    'awarded_marks', sr.awarded_marks,
+    'is_correct', case when v_solutions then sr.is_correct else null end,
+    'awarded_marks', case when v_solutions then sr.awarded_marks else null end,
     'marks', tq.marks,
     'negative_marks', tq.negative_marks,
     'answer_key', case when v_solutions then ak.answer_key else null end
