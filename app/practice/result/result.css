@@ -689,3 +689,19 @@
 
 /* Align question prose on both edges; retain explicit paragraph breaks and natural last lines. */
 .rs3-question .rs3-stem,.rs3-question .rs3-stimulus{text-align:justify;text-align-last:start}
+
+
+/* Plain test title, with a more distinct result tab selection. */
+.rs3-heading.rs3-branded-heading{background:none;color:var(--rs-ink);padding:2px 0 4px;border-radius:0;overflow:visible;isolation:auto}
+.rs3-branded-heading>.rs3-hero-art{display:none}
+.rs3-branded-heading h1{color:var(--rs-ink)}
+.rs3-branded-heading p{color:var(--rs-muted)}
+.rs3-heading.rs3-branded-heading .rs3-back-icon{background:#fff;border-color:var(--rs-border);color:var(--rs-primary)}
+.rs3-branded-heading .rs3-completed{color:#166534;background:#e6f3ef}
+.rs3-tabs{background:#f4f6fb;gap:6px;padding:4px}
+.rs3-tabs button{background:#eeedff;border-color:#e1dffd;color:#4338ca;transition:background-color .15s,border-color .15s,color .15s}
+.rs3-tabs button:hover:not([aria-pressed=true]){background:#e1dfff;border-color:#cfccfa}
+.rs3-tabs button[aria-pressed=true]{background:#4338ca;border-color:#4338ca;color:#fff;box-shadow:0 2px 6px #4338ca26}
+.rs3-tabs button:focus-visible{outline:2px solid #4338ca;outline-offset:2px}
+@media(max-width:700px){.rs3-heading.rs3-branded-heading{padding:2px 0 3px}.rs3-tabs{gap:4px;padding:3px}}
+@media(prefers-reduced-motion:reduce){.rs3-tabs button{transition:none}}
