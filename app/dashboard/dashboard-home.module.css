@@ -570,3 +570,130 @@ a.prepTile:hover{box-shadow:0 4px 14px #17213b0b;border-color:currentColor}
  .mobileTile[data-tone=mock] .mobileTileIcon{background:#fff2de;color:#92400e}
  .mobileTile[data-tone=live] .mobileTileIcon{background:#eeefff;color:#3538cd}
 }
+
+
+/* Approved final responsive hero: preserve legibility and 44px+ controls. */
+.finalQuickCard{display:flex;align-items:center;gap:9px;text-align:left;min-width:0;min-height:59px;border:1px solid #ffffff55;border-radius:10px;padding:8px 10px;background:#ffffff12;color:white;cursor:pointer;font-family:inherit}
+.finalQuickCard[data-primary=true]{background:#ffd36b;color:#17213b;border-color:#ffd36b}
+.finalQuickCard:disabled{opacity:.55;cursor:not-allowed}
+.finalQuickCount{display:grid;place-items:center;flex:0 0 37px;width:37px;height:37px;background:#ffffff19;border-radius:8px;font-size:24px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.finalQuickCard[data-primary=true] .finalQuickCount{background:#17213b0e}
+.finalQuickCopy{display:grid;gap:2px;min-width:0;flex:1}
+.finalQuickCopy strong{font-size:14px;font-weight:750;line-height:1.3;color:inherit}
+.finalQuickCopy small{font-size:12px;font-weight:550;line-height:1.3;color:#e1e4ff}
+.finalQuickCard[data-primary=true] .finalQuickCopy small{color:#594412}
+.finalQuickCard>svg{flex-shrink:0}
+.finalQuickCard:focus-visible{outline:3px solid #6478ed;outline-offset:3px}
+@media(hover:hover) and (pointer:fine){.finalQuickCard:hover:not(:disabled){background:#ffffff25}.finalQuickCard[data-primary=true]:hover:not(:disabled){background:#ffe39a}}
+.finalRemaining{display:grid;gap:4px;min-width:0}
+.finalRemaining strong{font-size:29px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.finalRemaining small{font-size:12px;line-height:1.4;font-weight:550;overflow-wrap:anywhere}
+.finalMetrics{display:grid;gap:10px;min-width:0}
+.finalMetric{display:flex;align-items:center;gap:8px;min-width:0}
+.finalMetric>svg{flex-shrink:0}
+.finalMetric>span{display:grid;gap:3px;min-width:0}
+.finalMetric strong{font-size:20px;line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.finalMetric small{font-size:12px;font-weight:550;line-height:1.35;overflow-wrap:anywhere}
+@media(min-width:701px){
+ .mobilePremiumPage .dpHero{grid-template-columns:minmax(0,1.05fr) minmax(0,1.05fr) minmax(0,.9fr);align-items:stretch;gap:16px;padding:18px;min-height:0}
+ .dpIntro{display:flex;flex-direction:column;justify-content:center;padding:4px 7px;min-width:0}
+ .dpIntro h1{font-size:clamp(25px,2.5vw,34px)}
+ .dpIntro>p{margin:4px 0 15px;font-size:14px}
+ .dpExamLabel{font-size:12px;font-weight:700;letter-spacing:.07em;color:#dce0ff;margin-bottom:6px}
+ .dpIntro .dpExam{width:100%;max-width:295px;justify-content:flex-start;gap:10px;padding:8px 10px;min-height:60px;border-radius:11px}
+ .dpIntro .dpExamIcon{width:36px;height:36px;flex-basis:36px;border-radius:9px}
+ .dpIntro .dpExamCopy{flex:1;gap:2px}
+ .dpIntro .dpExamCopy strong{font-size:17px}
+ .dpIntro .dpExamCopy span{font-size:12px;line-height:1.4}
+ .dpExam>svg{flex-shrink:0;color:#dce0ff}
+ .dpGoalFinal{display:flex;flex-direction:column;gap:9px;min-width:0;padding:11px 13px;border:1px solid #ffffff29;border-radius:13px;background:#ffffff12}
+ .dpGoalFinal .dpGoalHead{min-height:44px}
+ .dpGoalFinal .dpGoalHead h2{font-size:17px}
+ .dpGoalFinal .dpEdit{background:#ffffff16;border-radius:7px;padding:7px 10px}
+ .dpGoalContentFinal{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;align-items:center;flex:1}
+ .dpGoalFinal .dpRing{width:88px;height:88px;flex-basis:88px}
+ .dpGoalFinal .dpRingText strong{font-size:26px}
+ .dpGoalFinal .dpRingText small{font-size:12px}
+ .dpGoalFinal .finalRemaining strong{color:#ffd36b}
+ .dpGoalFinal .finalRemaining small,.dpGoalFinal .finalMetric small{color:#e1e4ff}
+ .dpGoalFinal .finalMetrics{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid #ffffff29;padding-top:10px}
+ .dpGoalFinal .finalMetric>svg{color:#c5ceff}
+ .dpGoalFinal .finalMetric+.finalMetric{border-left:1px solid #ffffff29;padding-left:10px}
+ .dpGoalFinal .goalEdit{border-color:#ffffff40;color:white;margin-top:4px;padding-top:8px}
+ .dpGoalFinal .goalEdit p,.dpGoalFinal .goalEdit label{color:#e1e4ff}
+ .dpGoalFinal .goalEdit .primary{background:#ffd36b;color:#20234e;border-color:#ffd36b;min-height:44px}
+ .dpQuickFinal{display:flex;flex-direction:column;justify-content:center;gap:9px;min-width:0}
+ .dpQuickFinal h2{display:flex;align-items:center;gap:6px;font-size:17px;font-weight:800;color:white;margin:0;line-height:1.35}
+ .dpQuickFinal h2 svg{color:#ffd36b;flex-shrink:0}
+ .finalQuickCards{display:grid;gap:8px}
+ .dpQuickFinal .finalQuickCard{width:100%}
+ .dpUpdateCopy small{font-size:12px}
+ .dpRecCopy strong,.dpUpdateCopy strong{font-size:14px}
+}
+@media(min-width:701px) and (max-width:1100px){
+ .mobilePremiumPage .dpHero{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px}
+ .dpQuickFinal{grid-column:1/-1;display:grid;grid-template-columns:140px minmax(0,1fr);align-items:center}
+ .dpQuickFinal .finalQuickCards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dpQuickFinal>.note,.dpQuickFinal>.inlineError{grid-column:1/-1}
+ .dpGoalFinal .finalMetric>svg{display:none}
+ .dpGoalFinal .finalMetric small{font-size:12px}
+}
+@media(min-width:951px) and (max-width:1100px){.dpGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.dpUpdates{grid-column:1/-1}}
+@media(max-width:700px){
+ .mobilePremiumPage .header{padding-bottom:10px}
+ .mobilePremiumPage .mobileHero{padding-top:4px}
+ .mobilePremiumPage .mobileHero h1{font-size:22px;margin-bottom:8px}
+ .mobilePremiumPage .mobileExam{padding:7px 9px;min-height:49px;gap:9px}
+ .mobileExam .mobileExamIcon{width:34px;height:34px;flex-basis:34px}
+ .mobileExam .mobileExamCopy>strong{font-size:15px;gap:5px}
+ .mobileExam .mobileExamCopy>strong small,.mobileExam .mobileExamMeta,.mobileExam .mobileExamExtra{font-size:12px;line-height:1.35}
+ .mobileExam>svg{flex-shrink:0;color:#e1e4ff}
+ .mobileHome{gap:13px}
+ .mobileGoal{padding:12px;gap:8px}
+ .mobileGoalTitle button{min-height:44px;background:#eeefff;border-radius:7px;padding:5px 8px}
+ .mobileGoalFinalGrid{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(84px,.85fr);gap:9px;align-items:center}
+ .mobileGoalFinalGrid .mobileRing{width:72px;height:72px;flex-basis:72px}
+ .mobileGoalFinalGrid .mobileRingText strong{font-size:23px;max-width:62px;line-height:1.1}
+ .mobileGoalFinalGrid .mobileRingText small{font-size:11px}
+ .mobileGoalFinalGrid .finalRemaining strong{font-size:26px;color:#3538cd}
+ .mobileGoalFinalGrid .finalRemaining small{font-size:12px;color:#545c7a}
+ .mobileGoalFinalGrid .finalMetrics{grid-template-columns:1fr;gap:6px;border-left:1px solid #e4e7f2;padding-left:8px}
+ .mobileGoalFinalGrid .finalMetric>svg{display:none}
+ .mobileGoalFinalGrid .finalMetric strong{font-size:17px;color:#101736}
+ .mobileGoalFinalGrid .finalMetric small{font-size:11px;color:#545c7a}
+ .mobileGoalFinalGrid .finalMetric+.finalMetric{border-top:1px solid #e4e7f2;padding-top:6px}
+ .mobileQuickFinal{display:grid;gap:7px;min-width:0}
+ .mobileQuickFinal h2{display:flex;align-items:center;gap:5px}
+ .mobileQuickFinal h2 svg{color:#b45309}
+ .mobileQuickFinal .finalQuickCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .mobileQuickFinal .finalQuickCard{min-height:53px;background:white;color:#3538cd;border-color:#c9cbf3;gap:6px;padding:6px 8px}
+ .mobileQuickFinal .finalQuickCard[data-primary=true]{background:#ffd36b;color:#17213b;border-color:#ffd36b}
+ .mobileQuickFinal .finalQuickCount{width:31px;height:35px;flex-basis:31px;font-size:23px;background:#eeefff}
+ .mobileQuickFinal .finalQuickCard[data-primary=true] .finalQuickCount{background:#17213b0e}
+ .mobileQuickFinal .finalQuickCopy strong{font-size:12px}
+ .mobileQuickFinal .finalQuickCopy small{font-size:12px;color:#545c7a}
+ .mobileQuickFinal .finalQuickCard[data-primary=true] .finalQuickCopy small{color:#594412}
+ .mobileQuickFinal .finalQuickCard>svg{width:16px;height:16px}
+ .mobileHome .mobileTile{min-height:98px;padding:12px;gap:8px}
+ .mobileTile[data-tone=smart] strong{color:#6d28d9}
+ .mobileTile[data-tone=build] strong{color:#0f766e}
+ .mobileTile>span:last-child small{display:block;line-height:1.4;font-size:12px}
+ .mobileUpdatesFinal{display:grid;gap:8px}
+ .mobileUpdatesFinal .dpPanelHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .mobileUpdatesFinal .dpPanelHead button{min-height:44px;border:0;background:transparent;color:#3538cd;font-size:12px;font-weight:750;cursor:pointer}
+ .mobileUpdateFinalRow{display:flex;align-items:center;gap:10px;min-height:60px;padding:10px 12px;background:white;border:1px solid #e4e7f2;border-radius:11px;color:#101736}
+ .mobileUpdateFinalRow .dpUpdateIcon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:9px;background:#eeefff;color:#3538cd}
+ .mobileUpdateFinalRow .dpUpdateCopy{display:grid;gap:3px;flex:1;min-width:0}
+ .mobileUpdateFinalRow .dpUpdateCopy strong{font-size:13px;font-weight:650;line-height:1.4;overflow-wrap:anywhere}
+ .mobileUpdateFinalRow .dpUpdateCopy small{font-size:12px;color:#545c7a}
+ .mobileUpdateFinalRow>svg{flex-shrink:0;color:#545c7a}
+}
+@media(max-width:350px){
+ .mobileGoalFinalGrid{grid-template-columns:64px minmax(0,1fr) minmax(76px,.85fr);gap:6px}
+ .mobileGoalFinalGrid .mobileRing{width:64px;height:64px}
+ .mobileGoalFinalGrid .finalRemaining strong{font-size:23px}
+ .mobileGoalFinalGrid .finalMetrics{padding-left:6px}
+ .mobileQuickFinal .finalQuickCard{gap:5px;padding-inline:6px}
+ .mobileQuickFinal .finalQuickCount{width:27px;flex-basis:27px;font-size:21px}
+ .mobileQuickFinal .finalQuickCopy strong{font-size:12px;overflow-wrap:anywhere}
+}
