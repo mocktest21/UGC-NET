@@ -160,7 +160,6 @@ export default function PracticeResultPage(){
  const distribution=canReview?(["correct","incorrect","skipped","ungraded"] as const).map(k=>({label:statusLabel[k]+" questions",tone:k,v:sum(items.filter(x=>x.status===k&&x.seconds!==null).map(x=>x.seconds!))})).filter(x=>x.tone!=="ungraded"||x.v>0):[{label:"Recorded question time",tone:"blue",v:tracked}];
  const unallocated=elapsed!==null&&elapsed>=tracked?elapsed-tracked:null;
  const distTotal=unallocated!==null?tracked+unallocated:tracked;
- const slowWrong=items.filter(x=>x.speed==="slow-incorrect"),slowCorrect=items.filter(x=>x.speed==="slow-correct");
  const hasUnitMetadata=items.some(x=>x.meta?.unit);
  const priorities=units.filter(g=>g.key!=="__unclassified"&&g.loss!==null&&g.loss>0).slice(0,2);
  const strengths=units.filter(g=>g.key!=="__unclassified"&&g.correct===g.items.length&&g.correct>0);
@@ -179,11 +178,10 @@ export default function PracticeResultPage(){
   const efficiency=(g:Group)=>g.seconds!==null&&g.seconds>0&&g.timedMarks!==null?g.timedMarks/(g.seconds/60):null;
   if(time){
    const scale=Math.max(0,...units.map(g=>efficiency(g)??0));
-   return <div className="rs3-scroll-body rs3-efficiency-list" tabIndex={0} role="region" aria-label="Scrollable unit time efficiency">
-    {papers.map(p=><div key={p}>{p&&<div className="rs3-efficiency-paper">{p}</div>}{units.filter(g=>paperOf(g)===p).map(g=>{const rate=efficiency(g);return <button type="button" key={g.key} className="rs3-efficiency-row" disabled={!canReview} onClick={()=>openReview("all",undefined,g)} aria-label={"Review "+g.name+", "+fmt(rate,2)+" marks per recorded minute"}>
-     <b>{unitName(g)}</b><span className="rs3-eff-rate"><strong>{fmt(rate,2)}</strong></span><ChevronRight size={14}/>
-     <Bar value={rate===null||scale<=0?null:Math.max(0,rate)/scale*100} tone="blue" label={rate===null?"Efficiency unavailable":fmt(rate,2)+" marks per recorded minute; bar relative to highest positive rate in this attempt"}/>
-     <span className="rs3-efficiency-meta"><span title="Total recorded time">{clock(g.seconds)} total</span><span title="Average per timed question">{clock(g.seconds!==null&&g.timed?g.seconds/g.timed:null)}/Q</span><span title="Accuracy">{ptext(g.accuracy)} acc.</span>{g.timed<g.items.length&&<span title="Questions with recorded timing">{g.timed}/{g.items.length} timed</span>}</span>
+   return <div className="rs3-scroll-body rs3-efficiency-list rs3-comparison-list" tabIndex={0} role="region" aria-label="Scrollable unit time efficiency">
+    {papers.map(p=><div key={p}>{p&&<div className="rs3-efficiency-paper">{p}</div>}{units.filter(g=>paperOf(g)===p).map(g=>{const rate=efficiency(g);return <button type="button" key={g.key} className="rs3-compare-row rs3-eff-compare" disabled={!canReview} onClick={()=>openReview("all",undefined,g)} aria-label={"Review "+g.name+", "+fmt(rate,2)+" marks per recorded minute"}>
+     <span className="rs3-compare-copy"><b>{unitName(g)}</b><span className="rs3-compare-meta"><span title="Total recorded time">{clock(g.seconds)} total</span><span title="Average per timed question">{clock(g.seconds!==null&&g.timed?g.seconds/g.timed:null)}/Q</span><span title="Accuracy">{ptext(g.accuracy)} acc.</span>{g.timed<g.items.length&&<span title="Questions with recorded timing">{g.timed}/{g.items.length} timed</span>}</span></span>
+     <span className="rs3-compare-number"><strong>{fmt(rate,2)}</strong><Bar value={rate===null||scale<=0?null:Math.max(0,rate)/scale*100} tone="blue" label={rate===null?"Efficiency unavailable":fmt(rate,2)+" marks per recorded minute; bar relative to highest positive rate in this attempt"}/></span><ChevronRight size={14} aria-hidden="true"/>
     </button>})}</div>)}
    </div>;
   }
@@ -282,18 +280,19 @@ export default function PracticeResultPage(){
     </section>
    </div>
    <div className="rs3-grid rs3-even rs3-pair-scroll">
-    <Panel title="Most time-consuming questions">
-     <div className="rs3-scroll-body rs3-rows" tabIndex={0} role="region" aria-label="Scrollable longest question timings">{slowest.map(x=><div className="rs3-row" key={x.q.question_id}><span className="rs3-icon">Q{x.q.position}</span><div className="rs3-slow-copy"><small>{x.meta?.unit||nice(x.q.question_type)||"Question"}{canReview?" · "+statusLabel[x.status]:""}</small><Bar value={pct(x.seconds,slowest[0]?.seconds??null)} tone={canReview?x.status:"blue"} label={clock(x.seconds)+" recorded time"}/></div><strong>{clock(x.seconds)}</strong><button className="rs3-btn" disabled={!canReview} aria-label={"Review question "+x.q.position} onClick={()=>openReview("all",x.q.question_id)}><ChevronRight size={17}/></button></div>)}</div>
+    <Panel title="Most Time-consuming Questions" subtitle={slowest.length+" timed · longest first"}>
+     <div className="rs3-scroll-body rs3-comparison-list" tabIndex={0} role="region" aria-label="Scrollable longest question timings">{slowest.map(x=>{
+      const tone=canReview?x.status:"blue";
+      return <button type="button" className="rs3-compare-row rs3-slow-compare" key={x.q.question_id} disabled={!canReview} onClick={()=>openReview("all",x.q.question_id)} aria-label={"Review question "+x.q.position+", "+clock(x.seconds)+(canReview?", "+statusLabel[x.status]:"")}>
+       <span className="rs3-compare-q" data-tone={tone}>Q{x.q.position}</span>
+       <span className="rs3-compare-copy"><b>{x.meta?.unit||nice(x.q.question_type)||"Question"}</b>{canReview&&<span className="rs3-compare-status" data-tone={tone}><i/>{statusLabel[x.status]}</span>}</span>
+       <span className="rs3-compare-number"><strong>{clock(x.seconds)}</strong><Bar value={pct(x.seconds,slowest[0]?.seconds??null)} tone={tone} label={clock(x.seconds)+" recorded time; bar relative to longest recorded question"}/></span><ChevronRight size={14} aria-hidden="true"/>
+      </button>})}</div>
     </Panel>
     <Panel title="Unit-wise Time Efficiency" subtitle="Marks/min · relative to best unit">
      {canReview&&hasUnitMetadata?unitList(true):<Empty>Requires unit classification and released grading.</Empty>}
     </Panel>
-   </div>
-   <Panel title="Your time improvement plan">
-    {canReview&&slowWrong.length>0&&<div className="rs3-row"><span className="rs3-icon" data-tone="incorrect"><Target size={18}/></span><div><b>Review slow & incorrect responses</b><small>{slowWrong.length} slow & incorrect responses.</small></div><button className="rs3-btn" onClick={()=>openReview("slow-incorrect")}>Review</button></div>}
-    {canReview&&slowCorrect.length>0&&<div className="rs3-row"><span className="rs3-icon" data-tone="blue"><Clock3 size={18}/></span><div><b>Improve solving speed</b><small>{slowCorrect.length} slow & correct responses.</small></div><button className="rs3-btn" onClick={()=>openReview("slow-correct")}>Review</button></div>}
-    {total>visited&&<div className="rs3-finding"><strong>Check your question coverage</strong><p>{total-visited} questions have no recorded visit or saved answer.</p></div>}
-   </Panel></>}
+   </div></>}
   </div>}
   {tab==="solutions"&&<div className="rs3-stack">
    {!canReview?<Panel title="Solutions not available"><Empty>Question solutions are restricted or have not been released for this test.</Empty></Panel>:<>
