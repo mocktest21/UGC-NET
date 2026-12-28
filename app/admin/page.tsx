@@ -16,7 +16,7 @@ const modules = [
   { title:"Test Builder", description:"Create practice tests and schedule live examinations.", href:"/admin/tests", icon:"▤", status:"Available" },
   { title:"Student Management", description:"View registrations, profiles and exam preferences.", href:"#", icon:"♙", status:"Coming next" },
   { title:"Analytics & Reports", description:"Monitor attempts, scores and question performance.", href:"#", icon:"⌁", status:"Coming next" },
-  { title:"Syllabus Manager", description:"Maintain examinations, papers, subjects, units and topics.", href:"/admin/syllabus", icon:"☷", status:"Available" },
+  { title:"Exam & Syllabus", description:"Configure exams, papers, subjects, units and topics.", href:"/admin/exams", icon:"☷", status:"Available" },
 ];
 
 export default function AdminDashboardPage(){
@@ -129,7 +129,7 @@ export default function AdminDashboardPage(){
           <section className="aw-welcome"><div><span>CONTROL CENTRE</span><h2>Welcome back, {adminName}.</h2><p>Manage your question content, imports and examination operations from one place.</p></div></section>
           <details className="aw-schedule-disclosure">
             <summary><span><b>Exam schedule settings</b><small>Manage Paper 2 subject dates and Excel uploads</small></span><i>＋</i></summary>
-            <section className="aw-exam-schedule">
+            <section id="exam-schedule" className="aw-exam-schedule">
             <div><span>EXAM OPERATIONS</span><h2>Paper 2 subject-wise exam dates</h2><p>Countdown is based only on the student's selected Paper 2 subject. Paper 1 has no role in the countdown. Manage dates manually or upload Excel.</p></div>
             <div className="aw-exam-schedule-form">
               <label>Exam cycle<input value={examCycle} onChange={e=>setExamCycle(e.target.value)} placeholder="December 2026"/></label>

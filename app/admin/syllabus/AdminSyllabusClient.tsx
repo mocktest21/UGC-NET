@@ -20,10 +20,10 @@ export default function AdminSyllabusPage(){
  const router=useRouter();
  const [supabase]=useState(()=>createSupabaseBrowserClient());
  const [checking,setChecking]=useState(true),[admin,setAdmin]=useState(false);
- const [level,setLevel]=useState<Level>("exams");
+ const [level,setLevel]=useState<Level>(()=>{const l=new URLSearchParams(window.location.search).get("level");return l==="subjects"||l==="units"||l==="topics"?l:"papers";});
  const [rows,setRows]=useState<Record<Level,Row[]>>({exams:[],papers:[],subjects:[],units:[],topics:[]});
  const [counts,setCounts]=useState<QRef[]>([]);
- const [exam,setExam]=useState(""),[paper,setPaper]=useState(""),[subject,setSubject]=useState(""),[unit,setUnit]=useState("");
+ const [exam,setExam]=useState(()=>new URLSearchParams(window.location.search).get("exam")||""),[paper,setPaper]=useState(""),[subject,setSubject]=useState(""),[unit,setUnit]=useState("");
  const [form,setForm]=useState(EMPTY),[editing,setEditing]=useState<string|null>(null),[showForm,setShowForm]=useState(false);
  const [includeInactive,setIncludeInactive]=useState(false),[search,setSearch]=useState("");
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
@@ -41,8 +41,10 @@ export default function AdminSyllabusPage(){
    if(e)throw e;allRefs.push(...((data||[]) as QRef[]));if(!data||data.length<1000)break;
   }
   setCounts(allRefs);
-  setExam(v=>v||next.exams[0]?.id||"");setPaper(v=>v||next.papers[0]?.id||"");
-  setSubject(v=>v||next.subjects[0]?.id||"");setUnit(v=>v||next.units[0]?.id||"");
+  const requested=new URLSearchParams(window.location.search).get("exam");
+  const preferred=next.exams.find(x=>x.id===requested)||next.exams[0];
+  setExam(v=>next.exams.some(x=>x.id===v)?v:preferred?.id||"");
+  if(preferred&&!preferred.is_active)setIncludeInactive(true);
  },[supabase]);
 
  useEffect(()=>{let alive=true;(async()=>{
@@ -123,6 +125,7 @@ export default function AdminSyllabusPage(){
    parsed.forEach(r=>{
     const requiredValues=[r.exam_code,r.exam_name,r.paper_code,r.paper_name,r.subject_name,r.unit_number,r.unit_name];
     if(requiredValues.some(x=>!x))r.error="Required hierarchy field is blank.";
+    else if(!rows.exams.some(x=>x.code?.toLowerCase()===r.exam_code.toLowerCase()))r.error="Create this examination in Exam & Syllabus first.";
     else if(!/^[1-9]\d*$/.test(r.unit_number))r.error="Unit number must be a positive integer.";
     else{
      const key=[r.exam_code,r.paper_code,r.subject_name,r.unit_number,r.unit_name,r.topic_name].map(x=>x.toLowerCase()).join("|");
@@ -150,7 +153,9 @@ export default function AdminSyllabusPage(){
   }
   for(const r of importRows){
    try{
-    const ex=await findOrCreate("exams",x=>x.code?.toLowerCase()===r.exam_code.toLowerCase(),{code:r.exam_code,name:r.exam_name,description:null,is_active:false,display_order:0});
+    const ex=cache.exams.find(x=>x.code?.toLowerCase()===r.exam_code.toLowerCase());
+    if(!ex)throw new Error("Create this examination in Exam & Syllabus first.");
+    reused.exams++;
     if(ex.name.trim().toLowerCase()!==r.exam_name.toLowerCase())throw new Error("Exam code already exists with a different exam name.");
     const pa=await findOrCreate("papers",x=>x.exam_id===ex.id&&(x.code?.toLowerCase()===r.paper_code.toLowerCase()||x.name.toLowerCase()===r.paper_name.toLowerCase()),{exam_id:ex.id,code:r.paper_code,name:r.paper_name,description:null,is_compulsory:r.paper_code.toUpperCase()==="PAPER_1",is_active:true,display_order:0});
     if(pa.code?.toLowerCase()!==r.paper_code.toLowerCase()||pa.name.toLowerCase()!==r.paper_name.toLowerCase())throw new Error("Paper code/name conflicts with an existing paper under this exam.");
@@ -174,15 +179,15 @@ export default function AdminSyllabusPage(){
  if(!admin)return <main className="sy-state"><section><BrandLogo size="wide"/><h1>Administrator access required</h1><p>This module is restricted to authorised administrators.</p><button onClick={()=>router.replace("/admin/login")}>Go to admin login</button></section></main>;
  return <main className="sy-shell">
   <AdminNavigation onSignOut={async()=>{await supabase.auth.signOut();router.replace("/admin/login");}} />
-  <header className="sy-header"><div><span>CONTENT MANAGEMENT</span><h1>Syllabus Manager</h1><p>Manage the exam hierarchy used by Question Bank and student practice.</p></div><div className="sy-header-actions"><button className="sy-secondary" onClick={()=>{setShowImport(v=>!v);setShowForm(false);}}>⇧ Excel Import</button><button className="sy-primary" onClick={openCreate}>＋ Add {LEVELS.find(x=>x.key===level)!.singular}</button></div></header>
-  {showImport&&<section className="sy-import"><div className="sy-import-head"><div><span>EXCEL BULK UPLOAD</span><h2>Import complete syllabus hierarchy</h2><p>One row per topic. Parent records are matched within their selected parent; existing records are reused, missing records are created.</p></div><button onClick={()=>setShowImport(false)}>×</button></div><div className="sy-import-format"><b>Required columns</b><code>exam_code, exam_name, paper_code, paper_name, subject_name, unit_number, unit_name</code><b>Optional columns</b><code>subject_code, unit_code, topic_name, description, display_order</code><small>Example: UGC_NET → PAPER_2 → Commerce → Unit 1 → Business Environment and International Business → Topic name</small></div><div className="sy-import-actions"><button className="sy-secondary" onClick={downloadTemplate}>↓ Download Excel template</button><label className="sy-file">Choose Excel file<input type="file" accept=".xlsx,.xls" onChange={parseImportFile}/></label></div>{importFile&&<p className="sy-file-name">Selected: {importFile}</p>}{importRows.length>0&&<><div className="sy-preview-head"><b>Import preview</b><span>{importRows.length} rows · {importRows.filter(r=>r.error).length} errors</span></div><div className="sy-preview-wrap"><table className="sy-preview"><thead><tr><th>Row</th><th>Exam</th><th>Paper</th><th>Subject</th><th>Unit</th><th>Topic</th><th>Validation</th></tr></thead><tbody>{importRows.slice(0,100).map(r=><tr key={r.row}><td>{r.row}</td><td>{r.exam_name}</td><td>{r.paper_name}</td><td>{r.subject_name}</td><td>{r.unit_number}: {r.unit_name}</td><td>{r.topic_name||"—"}</td><td className={r.error?"bad":"good"}>{r.error||"Ready"}</td></tr>)}</tbody></table></div>{importRows.length>100&&<small>Showing first 100 rows in preview. All {importRows.length} rows will be processed.</small>}<button className="sy-primary" disabled={importing||importRows.some(r=>r.error)} onClick={()=>void importSyllabus()}>{importing?"Importing…":"Import "+importRows.length+" rows"}</button></>}{importSummary&&<div className="sy-message">{importSummary}</div>}</section>}
+  <header className="sy-header"><div><span>CONTENT MANAGEMENT</span><h1>Syllabus Manager</h1><a className="sy-secondary" href="/admin/exams" style={{display:"inline-block",textDecoration:"none",padding:"6px 10px",margin:"6px 0"}}>← Exam workspace</a><p>Manage the exam hierarchy used by Question Bank and student practice.</p></div><div className="sy-header-actions"><button className="sy-secondary" onClick={()=>{setShowImport(v=>!v);setShowForm(false);}}>⇧ Excel Import</button><button className="sy-primary" onClick={openCreate}>＋ Add {LEVELS.find(x=>x.key===level)!.singular}</button></div></header>
+  {showImport&&<section className="sy-import"><div className="sy-import-head"><div><span>EXCEL BULK UPLOAD</span><h2>Import complete syllabus hierarchy</h2><p>One row per topic. Examination must already exist. Matching records are reused and missing papers, subjects, units and topics are created.</p></div><button onClick={()=>setShowImport(false)}>×</button></div><div className="sy-import-format"><b>Required columns</b><code>exam_code, exam_name, paper_code, paper_name, subject_name, unit_number, unit_name</code><b>Optional columns</b><code>subject_code, unit_code, topic_name, description, display_order</code><small>Example: UGC_NET → PAPER_2 → Commerce → Unit 1 → Business Environment and International Business → Topic name</small></div><div className="sy-import-actions"><button className="sy-secondary" onClick={downloadTemplate}>↓ Download Excel template</button><label className="sy-file">Choose Excel file<input type="file" accept=".xlsx,.xls" onChange={parseImportFile}/></label></div>{importFile&&<p className="sy-file-name">Selected: {importFile}</p>}{importRows.length>0&&<><div className="sy-preview-head"><b>Import preview</b><span>{importRows.length} rows · {importRows.filter(r=>r.error).length} errors</span></div><div className="sy-preview-wrap"><table className="sy-preview"><thead><tr><th>Row</th><th>Exam</th><th>Paper</th><th>Subject</th><th>Unit</th><th>Topic</th><th>Validation</th></tr></thead><tbody>{importRows.slice(0,100).map(r=><tr key={r.row}><td>{r.row}</td><td>{r.exam_name}</td><td>{r.paper_name}</td><td>{r.subject_name}</td><td>{r.unit_number}: {r.unit_name}</td><td>{r.topic_name||"—"}</td><td className={r.error?"bad":"good"}>{r.error||"Ready"}</td></tr>)}</tbody></table></div>{importRows.length>100&&<small>Showing first 100 rows in preview. All {importRows.length} rows will be processed.</small>}<button className="sy-primary" disabled={importing||importRows.some(r=>r.error)} onClick={()=>void importSyllabus()}>{importing?"Importing…":"Import "+importRows.length+" rows"}</button></>}{importSummary&&<div className="sy-message">{importSummary}</div>}</section>}
   <section className="sy-summary"><article><small>Total {LEVELS.find(x=>x.key===level)!.label}</small><b>{rows[level].length}</b></article><article><small>Active</small><b>{active}</b></article><article><small>Inactive</small><b>{rows[level].length-active}</b></article><article><small>Questions mapped</small><b>{level==="units"?counts.filter(x=>x.unit_id).length:level==="topics"?counts.filter(x=>x.topic_id).length:"—"}</b></article></section>
   <section className="sy-workspace">
-   <nav className="sy-levels">{LEVELS.map((x,i)=><button key={x.key} className={level===x.key?"active":""} onClick={()=>{setLevel(x.key);setShowForm(false);setSearch("");setMessage("");setError("");}}><span>{String(i+1).padStart(2,"0")}</span>{x.label}<small>{rows[x.key].filter(r=>r.is_active).length}</small></button>)}</nav>
+   <nav className="sy-levels">{LEVELS.filter(x=>x.key!=="exams").map((x,i)=><button key={x.key} className={level===x.key?"active":""} onClick={()=>{setLevel(x.key);setShowForm(false);setSearch("");setMessage("");setError("");}}><span>{String(i+1).padStart(2,"0")}</span>{x.label}<small>{rows[x.key].filter(r=>r.is_active).length}</small></button>)}</nav>
    <div className="sy-content">
     <div className="sy-toolbar"><div><h2>{LEVELS.find(x=>x.key===level)!.label}</h2><p>Choose a record to edit or change its active status.</p></div><label className="sy-search"><span>⌕</span><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by name or code"/></label></div>
     {level!=="exams"&&<div className="sy-parent-filters">
-     {level!=="papers"&&<label>Examination<select value={exam} onChange={e=>{setExam(e.target.value);setPaper("");setSubject("");setUnit("");}}><option value="">Select examination</option>{rows.exams.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
+     {<label>Examination<select value={exam} onChange={e=>{setExam(e.target.value);setPaper("");setSubject("");setUnit("");}}><option value="">Select examination</option>{rows.exams.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
      {["subjects","units","topics"].includes(level)&&<label>Paper<select value={paper} onChange={e=>{setPaper(e.target.value);setSubject("");setUnit("");}}><option value="">Select paper</option>{rows.papers.filter(x=>x.exam_id===exam).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
      {["units","topics"].includes(level)&&<label>Subject<select value={subject} onChange={e=>{setSubject(e.target.value);setUnit("");}}><option value="">Select subject</option>{rows.subjects.filter(x=>x.paper_id===paper).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
      {level==="topics"&&<label>Unit<select value={unit} onChange={e=>setUnit(e.target.value)}><option value="">Select unit</option>{rows.units.filter(x=>x.subject_id===subject).map(x=><option key={x.id} value={x.id}>{x.unit_number?"Unit "+x.unit_number+" · ":""}{x.name}</option>)}</select></label>}
