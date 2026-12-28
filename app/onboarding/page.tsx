@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Inter } from "next/font/google";
 import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, Flag, GraduationCap, Loader2, ShieldCheck, Target } from "lucide-react";
+import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import theme from "@/app/styles/design-system.module.css";
 import s from "./onboarding-redesign.module.css";
 const inter=Inter({subsets:["latin"],display:"swap"});
@@ -126,6 +127,7 @@ export default function OnboardingPage() {
     finally {submitting.current=false;setSaving(false);}
   }
 
+  if(loading)return <MockMasterLoading title="Loading your exam and subjects…"/>;
   const Icon=stepIcons[step];
   const selectedSubject=subjects.find(subject=>subject.id===subjectId);
   return <main className={`${theme.theme} ${inter.className} ${s.page}`}>

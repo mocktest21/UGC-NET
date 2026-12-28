@@ -6,6 +6,7 @@ import {ArrowLeft,Trophy,Medal,Search,X,ChevronLeft,ChevronRight,Clock3} from "l
 import StudentWorkspaceHeader from "@/components/navigation/StudentWorkspaceHeader";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import "./rankings.css";
+import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 
 type Row={rank:number;name:string;score:number;max_score:number;accuracy:number|null;time_taken_seconds:number|null;is_me:boolean};
 type Board={status:"pending"|"ready";title:string;total?:number;highest?:number|null;average?:number|null;percentile?:number|null;mine?:Row|null;top?:Row[];rows?:Row[];filtered_total?:number};
@@ -26,7 +27,7 @@ export function LiveRankings({testId,compact=false}:{testId:string;compact?:bool
  return <section className="mb-rankings">
   {!compact&&<div className="mb-rank-heading"><Link href="/live-test" aria-label="Back to Live Tests"><ArrowLeft size={19}/></Link><div><h1>Leaderboard</h1><p>{board?.title||"Live test"}</p></div>{board?.status==="ready"&&<small>Final rankings</small>}</div>}
   {error&&<div role="alert" className="mb-rank-panel">{error} <button onClick={()=>setRetry(x=>x+1)}>Retry</button></div>}
-  {!board&&!error&&<div className="mb-rank-panel">Loading rankings…</div>}
+  {!board&&!error&&<MockMasterLoading variant="table" title="Loading rankings…"/>}
   {board?.status==="pending"&&<div className="mb-rank-panel mb-rank-pending"><Clock3 size={25}/><h2>Rankings awaited</h2><p>Rankings are available after the test window closes and competitive results are published.</p><button onClick={()=>setRetry(x=>x+1)} disabled={loading}>Refresh</button></div>}
   {board?.status==="ready"&&<>
    <div className="mb-rank-summary"><div className="mb-rank-summary-top"><span className="mb-rank-trophy"><Trophy size={24}/></span><div><small>Your rank</small><strong>{mine?"#"+mine.rank:"Unranked"} <em>{mine?" / "+board.total+" ranked":""}</em></strong></div><div className="mb-rank-score"><small>Your score</small><strong>{mine?number(mine.score)+"/"+number(mine.max_score):"—"}</strong></div></div>
@@ -47,5 +48,5 @@ export function LiveRankings({testId,compact=false}:{testId:string;compact?:bool
 export default function LeaderboardClient(){
  const router=useRouter();const [testId,setTestId]=useState(""),[name,setName]=useState("Student"),[ready,setReady]=useState(false);
  useEffect(()=>{let active=true;setTestId(new URLSearchParams(window.location.search).get("test")||"");void createSupabaseBrowserClient().auth.getUser().then(({data})=>{if(!active)return;if(!data.user){router.replace("/login");return;}setName(String(data.user.user_metadata?.full_name||"Student").split(/\\s+/)[0]);setReady(true);});return()=>{active=false;};},[router]);
- return <main className="mm-workspace-page"><StudentWorkspaceHeader name={name}/><section className="mm-workspace-content">{ready?(testId?<LiveRankings testId={testId}/>:<p>Test reference missing.</p>):<p>Loading leaderboard…</p>}</section></main>;
+ return <main className="mm-workspace-page"><StudentWorkspaceHeader name={name}/><section className="mm-workspace-content">{ready?(testId?<LiveRankings testId={testId}/>:<p>Test reference missing.</p>):<MockMasterLoading variant="table" title="Loading leaderboard…"/>}</section></main>;
 }
