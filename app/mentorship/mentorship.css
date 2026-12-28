@@ -189,3 +189,52 @@
  .mb-checkout-mobile-pay .mb-mentor-primary{min-height:44px}
  .mb-checkout-confirmation{margin:0 auto}
 }
+
+/* Approved My Sessions: no payment amounts on cards; joining is a direct list action. */
+.mb-session-list{display:grid;gap:10px;min-width:0}
+.mb-session-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-width:600px;width:100%}
+.mb-session-filters button{min-height:40px;padding:8px 5px;border:1px solid #e0e4ed;border-radius:8px;background:#fff;color:#64748b;font-size:12px;font-weight:600;cursor:pointer}
+.mb-session-filters button[aria-pressed=true]{background:#eeedff;border-color:#8b7cda;color:#4338ca}
+.mb-session-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(150px,.85fr);align-items:center;gap:14px;padding:14px;border-top:3px solid #7566d8}
+.mb-session-row[data-status="Completed"]{border-top-color:#68ad8c}
+.mb-session-row[data-status="Cancelled"]{border-top-color:#cbd0da}
+.mb-session-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.mb-session-identity>div:last-child{display:grid;gap:3px;min-width:0}
+.mb-session-identity h2{overflow-wrap:anywhere}
+.mb-session-identity p{font-size:12px}
+.mb-session-timing{display:grid;gap:7px;min-width:0}
+.mb-session-timing span{display:flex;align-items:center;gap:7px;font-size:12px;color:#334155}
+.mb-session-timing svg{color:#64748b;flex:none}
+.mb-session-row-actions{display:grid;gap:6px;align-items:center;min-width:0}
+.mb-session-row-actions small{text-align:center;font-size:10px!important}
+.mb-session-row-actions .mb-mentor-primary:disabled{background:#e9e7f4;border-color:#e9e7f4;color:#8074b5!important;opacity:1}
+.mb-session-outline{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:39px;padding:8px 10px;border:1px solid #dcd7f4;background:#fff;border-radius:8px;color:#4338ca;font-size:12px;font-weight:650;cursor:pointer;text-align:center}
+.mb-session-outline:hover{background:#f3f0ff}
+.mb-session-detail-wrap{display:grid;gap:10px;width:100%;max-width:600px;margin:0 auto}
+.mb-session-back{background:none;border:0;cursor:pointer}
+.mb-session-detail-card{gap:14px;padding:18px}
+.mb-session-detail-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mb-session-status{color:#64748b;font-size:11px;font-weight:650}
+.mb-session-status[data-status="Upcoming"],.mb-session-status[data-status="Completed"]{color:#21845b}
+.mb-session-facts{display:grid;gap:10px;margin:0;padding:13px;border-radius:9px;background:#f6f5fc}
+.mb-session-facts>div{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;font-size:12px}
+.mb-session-facts dt{color:#64748b;flex:none}
+.mb-session-facts dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere;min-width:0}
+.mb-session-detail-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mb-session-detail-actions>button:only-child{grid-column:1/-1}
+.mb-session-policy-actions{display:flex;justify-content:space-between;gap:8px;padding-top:9px;border-top:1px solid #e8eaf0}
+.mb-session-policy-actions button{background:none;border:0;padding:5px 0;font-size:12px;font-weight:600;color:#4338ca;cursor:pointer}
+.mb-session-policy-actions .mb-session-cancel{color:#b91c1c}
+.mb-session-row-actions button:focus-visible,.mb-session-filters button:focus-visible,.mb-session-detail-card button:focus-visible{outline:2px solid #7566d8;outline-offset:2px}
+@media(max-width:760px){
+ .mb-session-list{gap:9px}
+ .mb-session-filters button{font-size:11px;min-height:41px}
+ .mb-session-row{grid-template-columns:minmax(0,1fr);gap:10px;padding:12px}
+ .mb-session-row .mb-mentor-avatar{width:44px;height:44px;flex-basis:44px}
+ .mb-session-timing{padding:9px;background:#f6f7fb;border-radius:8px;gap:6px}
+ .mb-session-row-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mb-session-row-actions>.mb-session-outline:only-child{grid-column:1/-1}
+ .mb-session-row-actions>small{grid-column:1/-1}
+ .mb-session-row-actions button,.mb-session-row-actions a{min-height:42px}
+ .mb-session-detail-card{padding:12px;gap:12px}
+}
