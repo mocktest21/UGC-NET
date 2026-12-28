@@ -339,8 +339,8 @@
 .mn-review-nav small{font-size:11px;color:#64748b}
 .mn-no-review{min-height:200px;justify-items:center;align-content:center;color:#64748b}
 .mn-redesign .mn-empty{padding:30px 12px;border:0}
-@media(min-width:701px) and (max-width:1050px){.mn-toolbar{flex-wrap:wrap}.mn-search{flex:1 1 100%}.mn-workspace{grid-template-columns:minmax(210px,.8fr) minmax(0,1.25fr)}.mn-question-list{top:115px}.mn-list-scroll{max-height:calc(100dvh - 180px)}}
-@media(max-width:700px){
+@media(min-width:761px) and (max-width:1050px){.mn-toolbar{flex-wrap:wrap}.mn-search{flex:1 1 100%}.mn-workspace{grid-template-columns:minmax(210px,.8fr) minmax(0,1.25fr)}.mn-question-list{top:115px}.mn-list-scroll{max-height:calc(100dvh - 180px)}}
+@media(max-width:760px){
  .mn-redesign{padding:10px var(--mb-workspace-gutter,12px) 24px;gap:9px}
  .mn-overview{gap:8px}.mn-title-row h1{font-size:21px}.mn-title-row p{font-size:11px}
  .mn-target{padding:10px;gap:7px}.mn-target-icon{width:30px;height:30px}.mn-target-icon svg{width:17px}.mn-target strong{font-size:14px}.mn-target small{font-size:10px}.mn-target button{min-height:38px;font-size:11px;padding:5px 8px}.mn-target button svg{width:13px}
@@ -350,4 +350,56 @@
  .mn-review{display:none;padding:12px;gap:10px;scroll-margin-top:70px}.mn-show-detail .mn-overview,.mn-show-detail .mn-question-list{display:none}.mn-show-detail .mn-review{display:grid}
  .mn-mobile-back{display:inline-flex;align-items:center;gap:6px;justify-self:start;padding:6px 0;min-height:36px;background:none;border:0;color:#4338ca;font-weight:700}
  .mn-review-nav .mn-btn{min-height:42px}.mn-bookmark{min-height:40px}.mn-stem{font-size:14px}
+}
+
+/* Mobile rendering: one fluid column, one workspace gutter and natural page scrolling.
+   Scope to the redesigned notebook so the desktop split view is unchanged. */
+@media(max-width:760px){
+ .mn-shell{width:100%;max-width:100%;min-width:0}
+ .mn-shell .mn-content.mn-redesign{
+   box-sizing:border-box;width:100%;max-width:100%;min-width:0;
+   margin:0;min-height:0;padding:10px var(--mb-workspace-gutter,12px) calc(24px + env(safe-area-inset-bottom,0px));
+   grid-template-columns:minmax(0,1fr);align-content:start;
+ }
+ .mn-shell .mn-redesign :is(.mn-overview,.mn-workspace,.mn-question-list,.mn-list-scroll,.mn-review,.mn-review-options,.mn-review-option,.mn-assets,.mn-note,.mn-explain,.mn-answer-pair){
+   min-width:0;max-width:100%;
+ }
+ .mn-shell .mn-redesign :is(.mn-overview,.mn-review,.mn-list-scroll,.mn-review-options,.mn-assets,.mn-note,.mn-explain){grid-template-columns:minmax(0,1fr)}
+ .mn-shell .mn-redesign .mn-question-list{width:100%;overflow:visible;position:static}
+ .mn-shell .mn-redesign .mn-list-scroll{width:100%;min-height:0;max-height:none;height:auto;overflow:visible;overscroll-behavior:auto}
+ .mn-shell .mn-redesign .mn-list-item{width:100%;max-width:100%;grid-template-columns:minmax(0,1fr)}
+ .mn-shell .mn-redesign .mn-list-item:last-child{border-bottom-left-radius:12px;border-bottom-right-radius:12px}
+ .mn-shell .mn-redesign .mn-list-item>strong{overflow-wrap:anywhere;word-break:break-word}
+ .mn-shell .mn-redesign .mn-list-meta>span:first-child{white-space:normal;overflow-wrap:anywhere}
+ .mn-shell .mn-redesign .mn-list-top>span:first-child{min-width:0;overflow-wrap:anywhere}
+ .mn-shell .mn-redesign .mn-review{width:100%;max-height:none;height:auto;overflow:visible;scroll-margin-top:76px}
+ .mn-shell .mn-redesign .mn-review-top>div,.mn-shell .mn-redesign .mn-recall,.mn-shell .mn-redesign .mn-note-head>h3,.mn-shell .mn-redesign .mn-note-actions>small{min-width:0;overflow-wrap:anywhere}
+ .mn-shell .mn-redesign .mn-answer-pair{grid-template-columns:minmax(0,1fr)}
+ .mn-shell .mn-redesign .mn-assets a{min-width:0;max-width:100%;width:fit-content}
+ .mn-shell .mn-redesign .mn-assets img{display:block;max-width:100%;width:auto;height:auto;max-height:none}
+ .mn-shell .mn-redesign .mn-review-option .mn-assets{padding:0 9px 9px}
+ .mn-shell .mn-redesign .mn-option-button{grid-template-columns:26px minmax(0,1fr) auto;max-width:100%;min-height:44px;padding:9px;gap:6px}
+ .mn-shell .mn-redesign .mn-option-button>b{min-width:0;overflow-wrap:anywhere}
+ .mn-shell .mn-redesign .mn-search{flex:1 1 0;min-width:0}
+ .mn-shell .mn-redesign .mn-search input,.mn-shell .mn-redesign .mn-note textarea{font-size:16px}
+ .mn-shell .mn-redesign .mn-filters{flex-basis:100%;min-width:0;max-width:100%}
+ .mn-shell .mn-redesign .mn-filters select{min-width:0;max-width:100%;width:100%}
+ .mn-shell .mn-redesign .mn-note-head,.mn-shell .mn-redesign .mn-note-actions{flex-wrap:wrap}
+ .mn-shell .mn-redesign .mn-review-nav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+ .mn-shell .mn-redesign .mn-review-nav .mn-btn{padding:7px 6px;min-width:0;min-height:44px}
+ .mn-shell .mn-redesign .mn-review-nav small{text-align:center}
+ .mn-shell .mn-redesign :is(.mn-mobile-back,.mn-filter-toggle,.mn-bookmark,.mn-note-actions button,.mn-more){min-height:44px}
+ .mn-shell .mn-redesign .mn-categories button{min-height:64px}
+ .mn-shell .mn-redesign .mn-categories small{font-size:10px;white-space:normal}
+ .mn-shell .mn-redesign .mn-target button{min-height:44px}
+ .mn-shell .mn-footer{flex-wrap:wrap;gap:6px}
+}
+@media(max-width:360px){
+ .mn-shell .mn-redesign .mn-target{display:grid;grid-template-columns:30px minmax(0,1fr)}
+ .mn-shell .mn-redesign .mn-target button{grid-column:1/-1;width:100%}
+ .mn-shell .mn-redesign .mn-categories{gap:4px}
+ .mn-shell .mn-redesign .mn-categories button{padding-inline:2px}
+ .mn-shell .mn-redesign .mn-categories small{font-size:9px}
+ .mn-shell .mn-redesign .mn-review{padding:10px}
+ .mn-shell .mn-redesign .mn-review-nav .mn-btn{font-size:11px;gap:3px}
 }
