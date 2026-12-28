@@ -4,6 +4,7 @@ import {useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
 import {UserRound,BookOpen,GraduationCap,CalendarDays,ShieldCheck,Edit3,Save,ArrowLeft,ArrowRight,Crown,Receipt,Settings,Headphones,ChevronRight,LogOut,LockKeyhole,Bell,Trash2,Mail,FileText} from "lucide-react";
+import {InstallAppCard} from "@/components/pwa/PwaProvider";
 import StudentWorkspaceHeader from "@/components/navigation/StudentWorkspaceHeader";
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
@@ -129,6 +130,7 @@ export default function StudentProfilePage(){
  <div className="mb-profile-logout-row mb-profile-logout-desktop"><button type="button" className="mb-profile-logout" disabled={signingOut} onClick={()=>void logout()}><LogOut size={17}/>{signingOut?"Logging out…":"Log Out"}</button></div>
  </div>
  <div className="mb-profile-groups">{groups.map(g=><section className="mb-profile-group" key={g.title}><h2>{g.title}</h2><div className="mb-profile-card mb-profile-menu">{g.items.map(({id,title,description,Icon})=><button type="button" key={id} onClick={()=>open(id)}><span className="mb-profile-menu-icon"><Icon size={21}/></span><span className="mb-profile-menu-copy"><strong>{title}</strong><small>{description}</small></span><ChevronRight size={16} className="mb-profile-chevron"/></button>)}</div></section>)}</div>
+ <InstallAppCard/>
  <div className="mb-profile-logout-row mb-profile-logout-mobile"><button type="button" className="mb-profile-logout" disabled={signingOut} onClick={()=>void logout()}><LogOut size={17}/>{signingOut?"Logging out…":"Log Out"}</button></div>
  </div>
  </>:<div className="mb-profile-detail">

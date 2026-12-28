@@ -1,0 +1,10 @@
+/* Online-only: no Cache Storage, offline tests, background sync, push,
+ * skipWaiting, clients.claim or forced reload. All APIs bypass this worker. */
+const offlinePage='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#211b50"><title>Mock Buddy | Connection required</title><style>body{margin:0;background:#f6f7fb;color:#211b50;font:16px system-ui,sans-serif;min-height:100dvh;display:grid;place-items:center}main{box-sizing:border-box;max-width:420px;width:calc(100% - 32px);text-align:center;background:#fff;padding:32px 24px;border:1px solid #e4e5ef;border-radius:20px}h1{font-size:25px;margin:22px 0 12px}p{color:#64748b;line-height:1.6}a{display:block;background:#4338ca;color:#fff;text-decoration:none;padding:14px;border-radius:10px;font-weight:600;margin:24px 0}small{color:#64748b}</style></head><body><main><svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="32" fill="#eeedff"/><path d="M15 25c9-8 24-8 34 0M22 33c6-5 14-5 20 0M29 41c2-2 4-2 6 0M17 16l30 30" stroke="#4338ca" stroke-width="3" stroke-linecap="round"/></svg><h1>Connection required</h1><p>Mock Buddy requires an internet connection to continue your preparation. Reconnect and try again.</p><a href="">Try again</a><small>A Buddy for Every Attempt.</small></main></body></html>';
+self.addEventListener("fetch",event=>{
+ const request=event.request;
+ if(request.method!=="GET"||request.mode!=="navigate"||new URL(request.url).origin!==self.location.origin)return;
+ const path=new URL(request.url).pathname;
+ if(path.startsWith("/auth/")||path==="/admin"||path.startsWith("/admin/"))return;
+ event.respondWith(fetch(request,{cache:"no-store"}).catch(()=>new Response(offlinePage,{status:503,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}})));
+});
