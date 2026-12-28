@@ -701,3 +701,6 @@ a.prepTile:hover{box-shadow:0 4px 14px #17213b0b;border-color:currentColor}
 /* Match the shared fluid student workspace edges on all screen sizes. */
 .page .headerInner,.page.mobilePremiumPage .headerInner{max-width:none;width:100%;padding-inline:var(--mb-workspace-gutter,24px);box-sizing:border-box}
 .page .content,.page.mobilePremiumPage .content{max-width:none;width:100%;padding-inline:var(--mb-workspace-gutter,24px);box-sizing:border-box}
+
+.mobileHeroShell{display:none}
+@media(max-width:760px){.mobilePremiumPage .mobileHeroShell{display:block;background:radial-gradient(circle at 0% 100%,rgba(120,130,255,.3),transparent 50%),linear-gradient(160deg,#211b50,#2b2f8f);color:white;padding:10px 0 12px}.mobilePremiumPage .mobileHeroShell .mobileHero{display:block;padding:0 var(--mb-workspace-gutter,12px)}}

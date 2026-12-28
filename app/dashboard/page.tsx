@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import StudentWorkspaceHeader from "@/components/navigation/StudentWorkspaceHeader";
 import { Inter, Manrope } from "next/font/google";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -200,18 +201,14 @@ export default function StudyDesk(){
  const quickCards=<div className={s.finalQuickCards}>{[10,20].map(n=><button key={n} type="button" className={s.finalQuickCard} data-primary={n===10} disabled={busy} aria-label={n+" questions, "+n+" minutes"} onClick={()=>{if(n===10)void startQuick("ten");else void previewQuick();}}><span className={s.finalQuickCount}>{n}</span><span className={s.finalQuickCopy}><strong>Questions</strong><small>{n} min</small></span><ArrowRight size={19} aria-hidden="true"/></button>)}</div>;
  const quickStatus=<>{quickLoading&&<p className={s.note} role="status">Preparing practice options…</p>}{starting&&<p className={s.note} role="status">Preparing your test…</p>}{quickError&&!distribution&&<p className={s.inlineError} role="alert">{quickError}</p>}</>;
  return <div className={`${theme.theme} ${inter.className} ${manrope.variable} ${s.page} ${s.mobilePremiumPage}`}>
-  <header className={s.header} data-loading={loading}><div className={s.headerInner}>
-   <Brand/><nav className={s.nav} aria-label="Student navigation">{nav.map(({href,label,Icon})=><Link key={href} href={href} aria-current={href==="/dashboard"?"page":undefined}><Icon size={19} aria-hidden="true"/><span>{label}</span></Link>)}</nav>
-   <div className={s.headerActions}><details className={s.noticeMenu} ref={notification}><summary aria-label={safeNotices.length?"Official updates, active notices available":"Official updates"}><Bell size={22} aria-hidden="true"/>{safeNotices.length>0&&<span className={s.noticeDot} aria-hidden="true"/>}</summary><div className={s.noticePopover}><h2>Official updates</h2>{safeNotices.length?safeNotices.map(n=><a key={n.id} href={n.source_url} target="_blank" rel="noopener noreferrer">{n.title}<ExternalLink size={15} aria-hidden="true"/></a>):<p className={s.note}>{notices===null?"Notices unavailable.":"No active notices."}</p>}<a href="https://ugcnet.nta.nic.in/" target="_blank" rel="noopener noreferrer">Official NTA website <ExternalLink size={15} aria-hidden="true"/></a></div></details>
-   <details ref={account} className={s.account}><summary aria-label="Account menu"><span className={s.avatar}>{initials||"S"}</span><span className={s.accountName}>{first}</span><ChevronDown size={16} aria-hidden="true"/></summary><div className={s.menu}><Link href="/profile"><UserRound size={18}/> My profile</Link><Link href="/mentorship"><GraduationCap size={18}/> Mentorship</Link><Link href="/contact"><LifeBuoy size={18}/> Help & support</Link><button type="button" disabled={signingOut} onClick={()=>void signOut()}><LogOut size={18}/>{signingOut?"Logging out…":"Log out"}</button>{accountError&&<p className={s.inlineError} role="alert">{accountError}</p>}</div></details></div>
-  </div>
-   {!loading&&<div className={s.mobileHero}>
+  <StudentWorkspaceHeader name={name}/>
+  {!loading&&<div className={s.mobileHeroShell}>{!loading&&<div className={s.mobileHero}>
     <h1>Hello, {first}!</h1>
     <Link href="/profile" className={s.mobileExam} aria-label="View or edit your exam and goal">
      <span className={s.mobileExamIcon}><GraduationCap size={20} aria-hidden="true"/></span><div className={s.mobileExamCopy}><strong><small>My exam</small><span className={s.mobileExamName}>UGC NET</span></strong><span className={s.mobileExamMeta}>{[profile?.subject,profile?.cycle].filter(Boolean).join(" · ")||"Set your exam goal"}</span>{(profile?.goal||showCountdown)&&<span className={s.mobileExamExtra}>{[profile?.goal==="Both"?"JRF & Assistant Professor":profile?.goal,showCountdown?(countdown===0?"Exam today":countdown+" days to go"):null].filter(Boolean).join(" · ")}</span>}</div><ChevronRight size={16} aria-hidden="true"/>
     </Link>
    </div>}
-  </header>
+  </div>}
   {loading?<main className={s.loading} role="status"><RefreshCw size={20} className={s.spin} aria-hidden="true"/> Preparing your dashboard…</main>:<main className={s.content}>
    <div className={s.mobileHome}>
     <section className={`${s.mobileCard} ${s.mobileGoal}`} aria-labelledby="mobile-goal-heading">
