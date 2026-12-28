@@ -3,12 +3,16 @@ import BrandLogo from "@/components/brand/BrandLogo";
 
 import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
-import {useEffect,useRef,useState,type ReactNode} from "react";
+import {createContext,useContext,useEffect,useRef,useState,type ReactNode,type Dispatch,type SetStateAction} from "react";
+export type MobileHeaderInfo={path:string;name?:string;proPreview:boolean};
+export const MobileHeaderContext=createContext<Dispatch<SetStateAction<MobileHeaderInfo|null>>|null>(null);
 import {BookOpen,NotebookPen,House,Info,Radio,Activity,GraduationCap,UserRound,LogOut,ChevronDown,Mail} from "lucide-react";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 const items=[{href:"/dashboard",label:"Home",Icon:House},{href:"/analytics",label:"Analytics",Icon:Activity},{href:"/practice",label:"Practice",Icon:BookOpen},{href:"/live-test",label:"Live Test",Icon:Radio},{href:"/personal-notebook",label:"Notebook",Icon:NotebookPen},{href:"/mentorship",label:"Mentorship",Icon:GraduationCap}];
-export default function StudentWorkspaceHeader({name,rightSlot,leftSlot,mobileMenuExtra,showNav=true,proPreview=false}:{name?:string;rightSlot?:ReactNode;leftSlot?:ReactNode;mobileMenuExtra?:ReactNode;showNav?:boolean;proPreview?:boolean}){
+export default function StudentWorkspaceHeader({name,rightSlot,leftSlot,mobileMenuExtra,showNav=true,proPreview=false,persistent=false}:{name?:string;rightSlot?:ReactNode;leftSlot?:ReactNode;mobileMenuExtra?:ReactNode;showNav?:boolean;proPreview?:boolean;persistent?:boolean}){
  const pathname=usePathname(),router=useRouter();
+ const publish=useContext(MobileHeaderContext);
+ useEffect(()=>{if(publish&&!persistent)publish({path:pathname,name:name&&name!=="Student"?name:undefined,proPreview});},[publish,persistent,pathname,name,proPreview]);
  const [resolvedName,setResolvedName]=useState(name||"Student"),[signingOut,setSigningOut]=useState(false),[error,setError]=useState("");
  const profile=useRef<HTMLDetailsElement>(null);
  useEffect(()=>{if(name){setResolvedName(name);return;}let active=true;void createSupabaseBrowserClient().auth.getUser().then(({data})=>{if(active&&data.user)setResolvedName(String(data.user.user_metadata?.full_name||data.user.user_metadata?.name||data.user.email?.split("@")[0]||"Student"))}).catch(()=>{});return()=>{active=false}},[name]);

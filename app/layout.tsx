@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./styles/brand.css";
 import "./styles/pwa.css";
+import "./styles/persistent-mobile-header.css";
+import PersistentMobileHeader from "@/components/navigation/PersistentMobileHeader";
 import PwaProvider from "@/components/pwa/PwaProvider";
 import {Poppins} from "next/font/google";
 import StudentOnboardingGate from "@/components/auth/StudentOnboardingGate";
@@ -28,7 +30,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={poppins.variable}>
-      <body><PwaProvider><StudentOnboardingGate>{children}</StudentOnboardingGate><StudentMobileNav /></PwaProvider></body>
+      <body><PwaProvider><PersistentMobileHeader><StudentOnboardingGate>{children}</StudentOnboardingGate></PersistentMobileHeader><StudentMobileNav /></PwaProvider></body>
     </html>
   );
 }

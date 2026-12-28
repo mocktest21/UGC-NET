@@ -1,0 +1,11 @@
+/* Keep the approved signature header mounted above route content, including loaders.
+Desktop page-local headers and timed test windows remain unchanged. */
+.mb-mobile-workspace,.mb-mobile-workspace-inactive,.mb-mobile-workspace-content{display:contents}
+.mb-persistent-mobile-header{display:none}
+@media(max-width:760px){
+ .mb-mobile-workspace>.mb-persistent-mobile-header{display:block;position:sticky;top:0;z-index:500;background:#211b50}
+ .mb-persistent-mobile-header>header.mb-signature-header.mm-shared-student-header{position:relative;top:auto}
+ .mb-mobile-workspace>.mb-mobile-workspace-content header.mb-signature-header.mm-shared-student-header{display:none!important}
+ .mb-mobile-workspace>.mb-mobile-workspace-content .mb-signature-loader-workspace,.mb-mobile-workspace>.mb-mobile-workspace-content .mb-signature-loader-notebook{min-height:calc(100svh - 140px)}
+ html:has(.mb-persistent-mobile-header){scroll-padding-top:64px}
+}

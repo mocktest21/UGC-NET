@@ -204,23 +204,21 @@ export default function StudyDesk(){
  const quickStatus=<>{quickLoading&&<p className={s.note} role="status">Preparing practice options…</p>}{starting&&<p className={s.note} role="status">Preparing your test…</p>}{quickError&&!distribution&&<p className={s.inlineError} role="alert">{quickError}</p>}</>;
  return <div className={`${theme.theme} ${s.page} ${s.mobilePremiumPage}`}>
   <StudentWorkspaceHeader name={name}/>
-  {!loading&&<div className={s.mobileHeroShell}>{!loading&&<div className={s.mobileHero}>
-    <h1>Hello, {first}!</h1>
+  {!loading&&<div className={s.mobileHeroShell}><div className={s.mobileHero}>
+    <div className={s.mobileGreeting}><span>Welcome back</span><h1>{first}!</h1></div>
     <Link href="/profile" className={s.mobileExam} aria-label="View or edit your exam and goal">
-     <span className={s.mobileExamIcon}><GraduationCap size={20} aria-hidden="true"/></span><div className={s.mobileExamCopy}><strong><small>My exam</small><span className={s.mobileExamName}>UGC NET</span></strong><span className={s.mobileExamMeta}>{[profile?.subject,profile?.cycle].filter(Boolean).join(" · ")||"Set your exam goal"}</span>{(profile?.goal||scheduleLabel)&&<span className={s.mobileExamExtra}>{[profile?.goal==="Both"?"JRF & Assistant Professor":profile?.goal,scheduleLabel].filter(Boolean).join(" · ")}</span>}</div><ChevronRight size={16} aria-hidden="true"/>
+     <span className={s.mobileExamIcon}><GraduationCap size={18} aria-hidden="true"/></span><div className={s.mobileExamCopy}><small>My exam</small><strong>UGC NET</strong></div><ChevronRight size={15} aria-hidden="true"/>
     </Link>
-   </div>}
-  </div>}
+   </div></div>}
   {loading?<MockMasterLoading title="Preparing your dashboard…"/>:<main className={s.content}>
    <div className={s.mobileHome}>
     <section className={`${s.mobileCard} ${s.mobileGoal}`} aria-labelledby="mobile-goal-heading">
      <div className={s.mobileGoalTitle}><h2 id="mobile-goal-heading">Today's goal</h2><button type="button" disabled={!goals||busy||saving} aria-expanded={editing} onClick={()=>{if(goals)setDraft(goals.questions);setGoalError("");setEditing(v=>!v)}}>{editing?"Close":"Edit goal"}</button></div>
-     <div className={s.mobileGoalFinalGrid}>
-      <div className={s.mobileRing} role="img" aria-label={goals&&goals.questions>0&&questionsToday!==null?questionsToday+" of "+goals.questions+" questions today":"Questions today: "+fmt(questionsToday)}>
-       <svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="39" fill="none" stroke="#e6e8f8" strokeWidth="10"/>{dailyPercent!==null&&dailyPercent>0&&<circle cx="46" cy="46" r="39" fill="none" stroke={dailyPercent>=100?"#15803d":"#3538cd"} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${dailyPercent/100*245.044} 245.044`} transform="rotate(-90 46 46)"/>}</svg>
-       <span className={s.mobileRingText}><strong>{fmt(questionsToday)}</strong><small>{goals&&goals.questions>0?"of "+fmt(goals.questions):"today"}</small></span>
+     <div className={s.mobileGoalCompact}>
+      <div className={s.mobileGoalProgress}><div className={s.mobileGoalAmount}><strong>{fmt(remaining)}</strong><small>{remainingLabel==="Questions remaining"?"remaining":remainingLabel}</small></div>
+       {goals&&goals.questions>0&&questionsToday!==null?<><Track value={questionsToday} total={goals.questions} label="Today's question goal"/><small className={s.mobileGoalCompleted}>{fmt(questionsToday)} of {fmt(goals.questions)} completed</small></>:<small className={s.mobileGoalCompleted}>{questionsToday===null?"Progress unavailable":fmt(questionsToday)+" questions today"}</small>}
       </div>
-      <div className={s.finalRemaining}><strong>{fmt(remaining)}</strong><small>{remainingLabel}</small></div>{goalMetrics}
+      <div className={s.mobileGoalMetrics}><div><strong>{accuracy}</strong><small>Accuracy</small></div><div><strong>{fmt(overall?.completed_tests)}</strong><small>Tests completed</small></div></div>
      </div>
      {editing&&<form className={s.goalEdit} onSubmit={saveGoal}><label>Questions per day<input type="number" min={0} max={1000} step={1} required value={Number.isNaN(draft)?"":draft} onChange={e=>setDraft(e.target.valueAsNumber)}/></label><p>Use 0 to switch off the goal.</p>{goalError&&<p className={s.inlineError} role="alert">{goalError}</p>}<button className={s.primary} type="submit" disabled={saving}>{saving?"Saving…":"Save goal"}</button></form>}
     </section>
