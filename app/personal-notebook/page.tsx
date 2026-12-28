@@ -62,6 +62,7 @@ export default function PersonalNotebookPage(){
   }catch(e){setError(e instanceof Error?e.message:"Notebook could not be loaded.");setLoading(false);}
  },[router]);
  useEffect(()=>{void load()},[load]);
+ useEffect(()=>{const p=new URLSearchParams(window.location.search);if(p.get("category")==="incorrect"){setTab("incorrect");setPaper(p.get("paper")||"");setUnit(p.get("unit")||"");}},[]);
  const rows=useMemo(()=>{
   const map=new Map<string,Row>();
   for(const q of bookmarks)map.set(q.id,{id:q.id,q,saved:true,latest:"unknown",paper:meta[q.id]?.paper||"Paper not tagged",eligible:meta[q.id]?.eligible??true});

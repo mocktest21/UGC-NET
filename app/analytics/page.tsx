@@ -1,243 +1,167 @@
 "use client";
 
-import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {useEffect,useMemo,useRef,useState,type ReactNode} from "react";
 import {useRouter} from "next/navigation";
-import {Activity,BarChart3,BookOpenCheck,CalendarDays,ChevronDown,Clock3,Play,RefreshCw,Target} from "lucide-react";
+import Link from "next/link";
+import {Activity,BarChart3,BookOpenCheck,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,Clock3,GraduationCap,LayoutDashboard,Layers,Play,RefreshCw,Sparkles,Target,Grid2X2} from "lucide-react";
 import StudentWorkspaceHeader from "@/components/navigation/StudentWorkspaceHeader";
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import "./analytics.css";
 
-type DailyRow={activity_date:string;questions:number;question_ids:string[]};
-type AnalyticsData={
- overall:{completed_tests:number;answered_responses:number;correct_answers:number;incorrect_answers:number;unique_questions_attempted:number;accuracy:number|null;average_time_per_question:number|null};
- papers:Array<{paper_code:string;paper_name:string;subject_name:string;attempted:number;correct:number;incorrect:number;accuracy:number|null}>;
- units:Array<{id:string;name:string;unit_number:number;paper_name:string;attempted:number;correct:number;incorrect:number;accuracy:number|null}>;
- topics:Array<{id:string;name:string;unit_id:string;unit_name:string;attempted:number;correct:number;incorrect:number;accuracy:number|null}>;
- difficulty:Array<{paper_code:string;difficulty:string;attempted:number;correct:number;incorrect:number}>;
- consistency:DailyRow[];
-};
-type TrackerUnit={id:string;name:string;unit_number:number|null;total_questions:number;attempted_questions:number;remaining_questions:number;completion:number};
-type TrackerPaper={paper_code:string;paper_name:string;subject_name:string;total_questions:number;attempted_questions:number;remaining_questions:number;completion:number;units:TrackerUnit[]};
-type TrackerData={papers:TrackerPaper[]};
-type SyllabusTopic={id:string;unit_id:string;name:string;total_questions:number;attempted_questions:number;remaining_questions:number;completion:number};
-type RangeKey="today"|"week"|"month"|"3months"|"all"|"custom";
-type ConsistencyKey="daily"|"weekly"|"monthly";
+type Range="today"|"week"|"month"|"quarter"|"all"|"custom";
+type Tab="overview"|"performance"|"syllabus";
+type Stats={answered?:number;unique_questions?:number;tests?:number;accuracy?:number|null;avg_seconds?:number|null;timed?:number};
+type Unit={id:string;name:string;unit_number:number|null;paper_code:string;total:number;covered:number;answered:number;unique_questions:number;incorrect:number;accuracy:number|null;avg_seconds:number|null};
+type Topic=Omit<Unit,"paper_code"|"unit_number"|"avg_seconds">&{unit_id:string};
+type Paper={paper_code:string;paper_name:string;subject_name:string;total:number;attempted:number};
+type Day={activity_day:string;questions:number;tests:number;accuracy:number|null};
+type Mock={id:string;title:string;at_time:string;activity_date:string;score:number;paper1:number;paper2:number};
+type Difficulty={paper_code:string;difficulty:string;answered:number;incorrect:number;accuracy:number|null};
+type Timing={paper_code:string;timed:number;total:number;fast_correct:number;slow_correct:number;fast_incorrect:number;slow_incorrect:number};
+type Data={current:Stats;previous:Stats|null;bank:{total:number;attempted:number};papers:Paper[];units:Unit[];topics:Topic[];difficulty:Difficulty[];timing:Timing[];activity:Day[];mocks:Mock[];mock_best:number|null;mock_avg:number|null;previous_mock_avg:number|null;from:string|null;to:string;today:string};
 
-const pct=(v:number|null|undefined)=>Math.max(0,Math.min(100,Number(v)||0));
-const completionTone=(v:number|null|undefined)=>{const n=pct(v);return n>=100?"complete":n>=75?"high":n>=40?"medium":n>0?"low":"none";};
-const fmt=(v:number)=>Number(v||0).toLocaleString("en-IN");
-const dateKey=(d:Date)=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");};
-const startOfWeek=(d:Date)=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x;};
-const labelDate=(s:string)=>new Date(s+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
-const timeLabel=(s:number|null)=>s===null||s===undefined?"—":s<60?Math.round(s)+" sec":Math.floor(s/60)+"m "+Math.round(s%60)+"s";
-
+const fmt=(n:number|undefined|null)=>n==null?"—":Number(n).toLocaleString("en-IN",{maximumFractionDigits:1});
+const pct=(n:number|undefined|null)=>n==null?"—":fmt(n)+"%";
+const cov=(a:number,b:number)=>b>0?100*a/b:null;
+const cap=(v:number|null|undefined)=>Math.max(0,Math.min(100,Number(v)||0));
+const date=(d:Date)=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d).filter(x=>x.type!=="literal").reduce((o,x)=>({...o,[x.type]:x.value}),{} as Record<string,string>);
+const todayKey=()=>{const d=date(new Date());return d.year+"-"+d.month+"-"+d.day};
+const shift=(s:string,n:number)=>{const d=new Date(s+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const daysBetween=(a:string,b:string)=>Math.round((Date.parse(b)-Date.parse(a))/86400000)+1;
+const prettyDate=(d:string)=>new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",timeZone:"UTC"}).format(new Date(d+"T00:00:00Z"));
+const timeLabel=(n:number|null|undefined)=>n==null?"—":Math.round(n)+"s";
+const accuracyTone=(a:number|null)=>a==null?"idle":a>=80?"good":a>=60?"warn":"bad";
+const coverageTone=(p:number|null)=>p==null||p===0?"idle":p>=75?"good":p>=40?"primary":"warn";
+const sampleTone=(u:{unique_questions:number;accuracy:number|null})=>u.unique_questions<20?"idle":accuracyTone(u.accuracy);
+const sampleLabel=(u:{unique_questions:number;accuracy:number|null})=>u.unique_questions===0?"No graded answers":u.unique_questions<20?"Insufficient data":u.accuracy==null?"No graded answers":u.accuracy>=80?"Strong":u.accuracy>=60?"Developing":"Needs improvement";
+const bucket=(u:Unit)=>u.total===0||u.unique_questions<20||u.accuracy==null?"insufficient":u.accuracy>=80?(cap(cov(u.covered,u.total))>=50?"strong":"expand"):(cap(cov(u.covered,u.total))>=50?"revise":"foundation");
+const change=(a:number|null|undefined,b:number|null|undefined)=>a==null||b==null?null:Number((a-b).toFixed(1));
+const delta=(n:number|null,suffix="")=>n==null?"—":(n>0?"+":"")+fmt(n)+suffix;
+function Bar({value,tone="primary"}:{value:number|null; tone?:string}){return <div className="mban-bar" role="progressbar" aria-label="Percentage" aria-valuenow={value==null?undefined:cap(value)}><span data-tone={tone} style={{width:cap(value)+"%"}}/></div>}
+function Empty({children}:{children:ReactNode}){return <p className="mban-empty">{children}</p>}
+function Metric({label,value,sub,tone}:{label:string;value:string;sub:string;tone?:string}){return <article className="mban-card mban-metric"><small>{label}</small><strong>{value}</strong><small data-text-tone={tone||"muted"}>{sub}</small></article>}
+function Panel({id,title,summary,icon,open,toggle,children,wide=false}:{id:string;title:string;summary:string;icon:ReactNode;open:string;toggle:(id:string)=>void;children:ReactNode;wide?:boolean}){
+ return <section className={"mban-card mban-panel"+(wide?" mban-wide":"")} data-open={open===id} id={"mban-"+id}>
+ <h2 className="mban-desktop-title">{title}</h2><button type="button" className="mban-panel-toggle" aria-expanded={open===id} aria-controls={"mban-body-"+id} onClick={()=>toggle(id)}><span className="mban-icon">{icon}</span><span><strong>{title}</strong><small>{summary}</small></span><ChevronDown size={18} className="mban-chevron"/></button>
+ <div className="mban-panel-body" id={"mban-body-"+id}>{children}</div></section>
+}
+function Calendar({data}:{data:Data}){
+ const [month,setMonth]=useState(data.to.slice(0,7)),[chosen,setChosen]=useState("");
+ const map=useMemo(()=>new Map(data.activity.map(d=>[d.activity_day,d])),[data.activity]);
+ const from=data.from||data.activity[0]?.activity_day||data.to;
+ const selectedDays=data.activity.filter(x=>x.activity_day>=from&&x.activity_day<=data.to&&x.questions>0);
+ let longest=0,run=0,prev="";
+ for(const d of selectedDays){run=prev&&shift(prev,1)===d.activity_day?run+1:1;longest=Math.max(longest,run);prev=d.activity_day}
+ let current=0,day=data.to;if(day===data.today&&!map.has(day))day=shift(day,-1);
+ while(day>=from&&map.has(day)){current++;day=shift(day,-1)}
+ const first=month+"-01",offset=(new Date(first+"T00:00:00Z").getUTCDay()+6)%7;
+ const nextMonth=(m:string,step:number)=>{const d=new Date(m+"-01T00:00:00Z");d.setUTCMonth(d.getUTCMonth()+step);return d.toISOString().slice(0,7)};
+ const monthEnd=shift(nextMonth(month,1)+"-01",-1),count=Number(monthEnd.slice(-2));
+ const dayInfo=chosen&&chosen>=from&&chosen<=data.to?map.get(chosen):undefined;
+ return <><div className="mban-mini-metrics"><div><strong>{current} days</strong><small>Streak at period end</small></div><div><strong>{longest} days</strong><small>Longest in period</small></div><div><strong>{selectedDays.length}/{Math.max(1,daysBetween(from,data.to))}</strong><small>Active days</small></div></div>
+ <div className="mban-calendar-head"><button type="button" className="mban-icon-btn" aria-label="Previous month" disabled={month<=from.slice(0,7)} onClick={()=>{setMonth(nextMonth(month,-1));setChosen("")}}><ChevronLeft size={17}/></button><strong>{new Intl.DateTimeFormat("en-IN",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(first+"T00:00:00Z"))}</strong><button type="button" className="mban-icon-btn" aria-label="Next month" disabled={month>=data.to.slice(0,7)} onClick={()=>{setMonth(nextMonth(month,1));setChosen("")}}><ChevronRight size={17}/></button></div>
+ <div className="mban-calendar">{["M","T","W","T","F","S","S"].map((x,i)=><small key={"w"+i}>{x}</small>)}{Array.from({length:offset},(_,i)=><span key={"blank"+i}/>)}{Array.from({length:count},(_,i)=>{const key=shift(first,i),n=map.get(key)?.questions||0,out=key<from||key>data.to;const level=out?0:n===0?0:n<10?1:n<25?2:n<50?3:4;return <button type="button" key={key} data-level={level} disabled={out} aria-pressed={chosen===key} title={prettyDate(key)+": "+n+" unique questions"} aria-label={prettyDate(key)+", "+n+" unique questions"} onClick={()=>setChosen(key)}>{i+1}</button>})}</div>
+ <div className="mban-calendar-detail">{chosen?<><strong>{prettyDate(chosen)}</strong><small>{dayInfo?fmt(dayInfo.questions)+" unique questions · "+fmt(dayInfo.tests)+" tests · "+pct(dayInfo.accuracy)+" accuracy":"No graded activity"}</small></>:<small>Tap a date to see activity · darker = more unique questions</small>}</div></>
+}
 export default function AnalyticsPage(){
  const router=useRouter();
-
- const [data,setData]=useState<AnalyticsData|null>(null);
- const [tracker,setTracker]=useState<TrackerData|null>(null);
- const [syllabusTopics,setSyllabusTopics]=useState<SyllabusTopic[]>([]);
- const [loading,setLoading]=useState(true);
- const [refreshing,setRefreshing]=useState(false);
- const [startingPractice,setStartingPractice]=useState(false);
- const [error,setError]=useState("");
- const [tab,setTab]=useState<"performance"|"syllabus">("performance");
- const [range,setRange]=useState<RangeKey>("month");
- const [from,setFrom]=useState("");
- const [to,setTo]=useState("");
- const [consistency,setConsistency]=useState<ConsistencyKey>("daily");
- const chartRef=useRef<HTMLDivElement|null>(null);
- const [expandedUnits,setExpandedUnits]=useState<string[]>([]);
- const [paperTab,setPaperTab]=useState("PAPER_1");
- const [analysisPaperTab,setAnalysisPaperTab]=useState("PAPER_1");
-
-
- const bounds=useMemo(()=>{
-  const now=new Date();let start:Date|null=null,end:Date|null=null;
-  if(range==="today"){start=new Date(now);start.setHours(0,0,0,0);}
-  if(range==="week"){start=new Date(now);start.setDate(start.getDate()-6);start.setHours(0,0,0,0);}
-  if(range==="month"){start=new Date(now);start.setDate(start.getDate()-29);start.setHours(0,0,0,0);}
-  if(range==="3months"){start=new Date(now);start.setDate(start.getDate()-89);start.setHours(0,0,0,0);}
-  if(range==="custom"){start=from?new Date(from+"T00:00:00"):null;end=to?new Date(to+"T23:59:59"):null;}
-  return {from:start?.toISOString()??null,to:end?.toISOString()??null};
- },[range,from,to]);
-
- const load=useCallback(async(initial=false)=>{
-  const db=createSupabaseBrowserClient();
-  if(initial)setLoading(true);else setRefreshing(true);
-  setError("");
-  const {data:auth,error:authError}=await db.auth.getUser();
-  if(authError||!auth.user){router.replace("/login");return;}
-  const [analyticsResult,trackerResult,topicResult]=await Promise.all([
-   db.rpc("student_get_analytics_v2",{p_from:bounds.from,p_to:bounds.to}),
-   db.rpc("student_get_syllabus_tracker"),
-   db.rpc("student_get_syllabus_topic_tracker")
-  ]);
-  if(analyticsResult.error){setError(analyticsResult.error.message||"Analytics could not be loaded.");setData(null);}
-  else setData(analyticsResult.data as AnalyticsData);
-  if(trackerResult.error){setError(current=>current||trackerResult.error.message||"Syllabus progress could not be loaded.");setTracker(null);}
-  else setTracker(trackerResult.data as TrackerData);
-  if(topicResult.error){setSyllabusTopics([]);}
-  else setSyllabusTopics((topicResult.data||[]) as SyllabusTopic[]);
-  setLoading(false);setRefreshing(false);
- },[router,bounds.from,bounds.to]);
-
- useEffect(()=>{void load(false);},[load]);
- const overall=data?.overall;
- const papers=data?.papers||[];
- const units=data?.units||[];
- const topics=data?.topics||[];
- const difficulty=data?.difficulty||[];
- const daily=data?.consistency||[];
- const startPractice=async(paperCode:string,unitId?:string,difficultyValue?:string)=>{
-  if(startingPractice)return;
-  setStartingPractice(true);setError("");
-  const db=createSupabaseBrowserClient();
-  const {data:result,error:rpcError}=await db.rpc("student_start_analytics_focused_practice",{
-   p_paper_code:paperCode,p_unit_id:unitId||null,p_difficulty:difficultyValue||null,
-   p_question_count:50,p_duration_seconds:3000
-  });
-  setStartingPractice(false);
-  if(rpcError||!result){setError(rpcError?.message||"Could not start focused practice. Please try again.");return;}
-  const session=result as {test_id:string;attempt_id:string;question_count:number;duration_seconds:number};
-  router.push("/practice/session?"+new URLSearchParams({
-   test:session.test_id,attempt:session.attempt_id,minutes:"50"
-  }).toString());
- };
- const analysisPaper= papers.find(p=>p.paper_code===analysisPaperTab);
- const analysisUnits=units.filter(u=>u.paper_name===analysisPaper?.paper_name);
- const analysisUnitIds=new Set(analysisUnits.map(u=>u.id));
- const analysisTopics=topics.filter(t=>analysisUnitIds.has(t.unit_id));
- const analysisDifficulty=difficulty.filter(d=>d.paper_code===analysisPaperTab);
- const focusUnit=analysisUnits.find(u=>u.attempted===0)||[...analysisUnits].filter(u=>u.accuracy!==null).sort((a,b)=>Number(a.accuracy)-Number(b.accuracy))[0];
- const focusMessage=focusUnit?(focusUnit.attempted===0?focusUnit.name+" has not been started yet. Begin with a short practice set.":focusUnit.name+" has the most room to grow. Focus on accuracy and review incorrect answers."):"Complete a few practice questions to unlock your next focus area.";
- const selectedPaper=tracker?.papers.find(p=>p.paper_code===paperTab)||tracker?.papers[0];
- const totalSyllabus=tracker?.papers.reduce((n,p)=>n+p.total_questions,0)||0;
- const attemptedSyllabus=tracker?.papers.reduce((n,p)=>n+p.attempted_questions,0)||0;
- const syllabusPct=pct(totalSyllabus?attemptedSyllabus/totalSyllabus*100:0);
-
- const chartRows=useMemo(()=>{
-  const buckets=new Map<string,Set<string>>();
-  for(const row of daily){
-   const d=new Date(row.activity_date+"T00:00:00");
-   const key=consistency==="daily"?row.activity_date:consistency==="weekly"?dateKey(startOfWeek(d)):d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
-   if(!buckets.has(key))buckets.set(key,new Set());
-   for(const id of row.question_ids||[])buckets.get(key)!.add(id);
-  }
-
-  const today=dateKey(new Date());
-  const dates=daily.map(r=>r.activity_date).sort();
-  const start=consistency==="daily"?dateKey(new Date(Date.now()-9*86400000)):consistency==="weekly"?dateKey(startOfWeek(new Date(Date.now()-21*86400000))):range==="today"?today:range==="week"?dateKey(new Date(Date.now()-6*86400000)):range==="month"?dateKey(new Date(Date.now()-29*86400000)):range==="3months"?dateKey(new Date(Date.now()-89*86400000)):range==="custom"?(from||dates[0]||today):(dates[0]||today);
-  const end=consistency==="daily"?today:range==="custom"?(to||today):today;
-  const startDate=new Date(start+"T00:00:00");
-  const endDate=new Date(end+"T00:00:00");
-  const keys:string[]=[];
-  if(consistency==="daily"){
-   for(const d=new Date(startDate);d<=endDate;d.setDate(d.getDate()+1))keys.push(dateKey(d));
-  }else if(consistency==="weekly"){
-   const first=startOfWeek(startDate);
-   for(const d=new Date(first);d<=endDate;d.setDate(d.getDate()+7))keys.push(dateKey(d));
-  }else{
-   const first=new Date(startDate.getFullYear(),startDate.getMonth(),1);
-   for(const d=new Date(first);d<=endDate;d.setMonth(d.getMonth()+1))keys.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"));
-  }
-
-  return keys.map(key=>({
-   key,
-   label:consistency==="daily"?labelDate(key):consistency==="weekly"?labelDate(key):new Date(key+"-01T00:00:00").toLocaleDateString("en-IN",{month:"short",year:"2-digit"}),
-   count:buckets.get(key)?.size||0
-  }));
- },[daily,consistency,range,from,to]);
-
+ const [data,setData]=useState<Data|null>(null),[loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[error,setError]=useState(""),[retry,setRetry]=useState(0);
+ const [tab,setTab]=useState<Tab>("overview"),[range,setRange]=useState<Range>("month"),[from,setFrom]=useState(""),[to,setTo]=useState(""),[open,setOpen]=useState(""),[paper,setPaper]=useState("PAPER_1"),[sort,setSort]=useState("priority"),[topicUnit,setTopicUnit]=useState(""),[topicLimit,setTopicLimit]=useState(8),[busy,setBusy]=useState(false);
+ const request=useRef(0),lock=useRef(false);
+ const today=todayKey();
+ const bounds=useMemo(()=>({from:range==="today"?today:range==="week"?shift(today,-6):range==="month"?shift(today,-29):range==="quarter"?shift(today,-89):range==="custom"?from||null:null,to:range==="custom"?to||today:today}),[range,from,to,today]);
+ const invalid=range==="custom"&&(!from||!to||from>to||to>today);
  useEffect(()=>{
-  if(consistency==="daily"&&chartRef.current){
-   chartRef.current.scrollLeft=chartRef.current.scrollWidth;
-  }
- },[chartRows,consistency]);
-
- const consistencyTotals=useMemo(()=>{
-  let eventCount=0;
-  for(const row of daily)eventCount+=Number(row.questions||0);
-  const dates=daily.map(r=>r.activity_date).sort();
-  const today=dateKey(new Date());
-  const start=range==="today"?today:range==="custom"?(from||dates[0]||today):range==="week"?dateKey(new Date(Date.now()-6*86400000)):range==="month"?dateKey(new Date(Date.now()-29*86400000)):range==="3months"?dateKey(new Date(Date.now()-89*86400000)):(dates[0]||today);
-  const end=range==="custom"?(to||today):today;
-  const days=Math.max(1,Math.floor((new Date(end+"T00:00:00").getTime()-new Date(start+"T00:00:00").getTime())/86400000)+1);
-  return {average:eventCount/days};
- },[daily,range,from,to]);
-
- const toggleUnit=(id:string)=>setExpandedUnits(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
- if(loading)return <MockMasterLoading variant="workspace" title="Preparing your analytics" message="Combining your completed tests and syllabus coverage."/>;
- return <main className="an-page">
-  <StudentWorkspaceHeader/>
-  <div className="an-wrap">
-   <header className="an-heading">
-    <div><span className="an-kicker">YOUR LEARNING INSIGHTS</span><h1>Analytics</h1><p>Understand your performance and track syllabus completion.</p></div>
-    <div className="an-heading-actions">{tab==="performance"&&(<div className="an-filter-row"><label htmlFor="an-range">Date range</label><select id="an-range" value={range} onChange={e=>setRange(e.target.value as RangeKey)}><option value="today">Today</option><option value="week">Last 7 days</option><option value="month">Last 30 days</option><option value="3months">Last 3 months</option><option value="all">All time</option><option value="custom">Custom range</option></select></div>)}<button className="an-refresh" type="button" aria-label="Refresh analytics" title="Refresh analytics" disabled={refreshing} onClick={()=>void load(false)}><RefreshCw size={17} className={refreshing?"an-spin":""}/></button></div>
-   </header>
-   <div className="an-tabs" role="tablist" aria-label="Analytics sections">
-    <button type="button" role="tab" aria-selected={tab==="performance"} className={tab==="performance"?"active":""} onClick={()=>setTab("performance")}><Activity size={16}/> Performance</button>
-    <button type="button" role="tab" aria-selected={tab==="syllabus"} className={tab==="syllabus"?"active":""} onClick={()=>setTab("syllabus")}><BookOpenCheck size={16}/> Syllabus Progress</button>
-   </div>
-   {error&&<div className="an-error" role="alert">{error}<button type="button" onClick={()=>void load(false)}>Retry</button></div>}
-   {tab==="performance"&&<>
-    {range==="custom"&&<div className="an-custom"><label>From <input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To <input type="date" min={from||undefined} value={to} onChange={e=>setTo(e.target.value)}/></label></div>}
-    <section className="an-panel an-overview">
-     <div className="an-panel-title"><div><span className="an-kicker">PERFORMANCE OVERVIEW</span><h2>Your overall accuracy</h2></div><Target size={19}/></div>
-     <div className="an-overview-body">
-      <div className="an-ring" style={{"--progress":String(pct(overall?.accuracy))} as React.CSSProperties}><div><strong>{overall?.accuracy===null||overall?.accuracy===undefined?"—":Number(overall.accuracy).toFixed(1)+"%"}</strong><small>Accuracy</small></div></div>
-      <div className="an-overview-metrics">
-       <div><strong>{fmt(overall?.unique_questions_attempted||0)}</strong><span>Unique Questions Attempted</span></div>
-       <div><strong>{fmt(overall?.correct_answers||0)}</strong><span>Correct Answers</span></div>
-       <div><strong>{timeLabel(overall?.average_time_per_question??null)}</strong><span>Average Time per Question</span></div>
-      </div>
-     </div>
-    </section>
-
-    <section className="an-panel">
-     <div className="an-panel-title"><div><span className="an-kicker">STUDY ROUTINE</span><h2>Consistency Tracker</h2><p>Unique questions attempted in each time bucket.</p></div><CalendarDays size={19}/></div>
-     <div className="an-consistency-controls"><div className="an-segments">{(["daily","weekly","monthly"] as ConsistencyKey[]).map(v=><button type="button" key={v} className={consistency===v?"active":""} onClick={()=>setConsistency(v)}>{v[0].toUpperCase()+v.slice(1)}</button>)}</div></div>
-     <div className="an-consistency-summary"><div><strong>{consistencyTotals.average.toFixed(1)}</strong><span>Average questions per calendar day</span></div></div>
-     <div ref={chartRef} className={"an-chart"+(consistency==="weekly"?" an-chart-weekly":"")} role="img" aria-label={"Questions attempted "+consistency+" chart"}>
-      {chartRows.length?chartRows.map(row=><div className="an-chart-col" key={row.key}><strong>{row.count}</strong><div className="an-chart-track"><span style={{height:(Math.max(...chartRows.map(x=>x.count),1)?Math.max(5,row.count/Math.max(...chartRows.map(x=>x.count),1)*100):5)+"%"}}/></div><small>{row.label}</small></div>):<div className="an-empty">No completed question activity in this date range.</div>}
-     </div>
-    </section>
-
-    <section className="an-panel">
-     <div className="an-panel-title"><div><span className="an-kicker">PAPER-WISE PERFORMANCE</span><h2>Accuracy by paper</h2><p>Paper 2 shows your selected subject.</p></div><BarChart3 size={19}/></div>
-     <div className="an-paper-list">{papers.map(p=><div className="an-paper-row" key={p.paper_code}><div className="an-paper-label"><strong>{p.paper_code==="PAPER_2"?p.subject_name:p.paper_name}</strong><b>{p.accuracy===null?"—":Number(p.accuracy).toFixed(1)+"%"}</b></div><div className="an-progress"><span style={{width:pct(p.accuracy)+"%"}}/></div></div>)}</div>
-     {!papers.length&&<div className="an-empty">Paper-wise data will appear after you complete a test.</div>}
-    </section>
-
-    <div className="an-focus-next"><span>FOCUS NEXT</span><p>{focusMessage}</p></div>
-
-    <div className="an-analysis-selector" role="group" aria-label="Select paper for detailed analysis"><div className="an-analysis-paper-tabs">{papers.map(p=><button type="button" key={p.paper_code} aria-pressed={analysisPaperTab===p.paper_code} className={analysisPaperTab===p.paper_code?"active":""} onClick={()=>setAnalysisPaperTab(p.paper_code)}>{p.paper_code==="PAPER_2"?"Paper 2":"Paper 1"}</button>)}</div></div>
-    <section className="an-panel">
-     <div className="an-panel-title"><div><span className="an-kicker">DETAILED SYLLABUS ANALYSIS</span><h2>Unit-wise Performance</h2><p>Accuracy, correct and incorrect answers.</p></div></div>
-     <div className="an-unit-list an-reference-list">{analysisUnits.map(u=>{const accuracy=u.accuracy===null?null:Number(u.accuracy);const tone=accuracy===null?"idle":accuracy<65?"low":accuracy<80?"medium":"high";return <article className="an-unit an-reference-row" key={u.id}><div className="an-reference-main"><div className="an-reference-copy"><strong>{u.name}</strong><small>{fmt(u.attempted)} attempted · {fmt(u.incorrect)} wrong</small><div className="an-reference-track"><span className={tone} style={{width:pct(accuracy)+"%"}}/></div></div><span className={"an-reference-badge "+tone}><b>{accuracy===null?"—":Math.round(accuracy)+"%"}</b><small>Accuracy</small></span><button type="button" className="an-reference-play" aria-label={"Practice "+u.name} disabled={startingPractice} onClick={()=>void startPractice(analysisPaperTab,u.id)}><Play size={19}/></button></div></article>})}</div>
-     {!analysisUnits.length&&<div className="an-empty">Unit performance will appear after you attempt unit-tagged questions.</div>}
-    </section>
-
-    <section className="an-panel">
-     <div className="an-panel-title"><div><span className="an-kicker">TOPIC-WISE PERFORMANCE</span><h2>Topic analysis</h2></div></div>
-     {analysisTopics.length?<div className="an-topic-list">{analysisTopics.map(t=><div className="an-topic" key={t.id}><div><strong>{t.name}</strong><small>{t.unit_name}</small></div><b>{t.accuracy===null?"—":Number(t.accuracy).toFixed(1)+"%"}</b></div>)}</div>:<div className="an-empty">Topic-wise analysis is not available yet because questions in this paper are not mapped to topics. Once topic mapping is added, this section will populate automatically.</div>}
-    </section>
-
-    <section className="an-panel">
-     <div className="an-panel-title"><div><span className="an-kicker">QUESTION DIFFICULTY</span><h2>Difficulty Analysis</h2><p>Correct and incorrect answers by difficulty.</p></div></div>
-     <div className="an-unit-list an-reference-list">{analysisDifficulty.map(d=>{const accuracy=d.attempted?d.correct/d.attempted*100:null;const tone=accuracy===null?"idle":accuracy<65?"low":accuracy<80?"medium":"high";return <article className="an-unit an-reference-row" key={d.paper_code+"-"+d.difficulty}><div className="an-reference-main"><div className="an-reference-copy"><strong>{d.difficulty.charAt(0).toUpperCase()+d.difficulty.slice(1)} Questions</strong><small>{fmt(d.attempted)} attempted · {fmt(d.incorrect)} wrong</small><div className="an-reference-track"><span className={tone} style={{width:pct(accuracy)+"%"}}/></div></div><span className={"an-reference-badge "+tone}><b>{accuracy===null?"—":Math.round(accuracy)+"%"}</b><small>Accuracy</small></span><button type="button" className="an-reference-play" aria-label={"Practice "+d.difficulty+" questions"} disabled={startingPractice} onClick={()=>void startPractice(analysisPaperTab,undefined,d.difficulty)}><Play size={19}/></button></div></article>})}</div>
-     {!analysisDifficulty.length&&<div className="an-empty">Difficulty analysis will appear after completed attempts.</div>}
-    </section>
-   </>}
-
-   {tab==="syllabus"&&<section className="an-syllabus">
-    <section className="an-panel an-syllabus-overview"><div className="an-panel-title"><div><span className="an-kicker">QUESTION COVERAGE</span><h2>Overall Syllabus Progress</h2><p>Correct and incorrect attempts both count towards completion.</p></div><BookOpenCheck size={19}/></div><div className="an-syllabus-total"><strong>{syllabusPct.toFixed(1)}%</strong><span>{fmt(attemptedSyllabus)} of {fmt(totalSyllabus)} unique approved questions attempted</span></div><div className={"an-progress an-progress-large completion-"+completionTone(syllabusPct)}><span style={{width:syllabusPct+"%"}}/></div><div className="an-remaining">{fmt(Math.max(0,totalSyllabus-attemptedSyllabus))} questions remaining</div></section>
-    <div className="an-syllabus-paper-tabs">{(tracker?.papers||[]).map(p=><button type="button" key={p.paper_code} className={selectedPaper?.paper_code===p.paper_code?"active":""} onClick={()=>setPaperTab(p.paper_code)}><span>{p.paper_name}</span>{p.paper_code==="PAPER_2"&&<small>{p.subject_name}</small>}</button>)}</div>
-    {selectedPaper&&<section className="an-panel"><div className="an-panel-title"><div><span className="an-kicker">{selectedPaper.paper_name.toUpperCase()}</span><h2>{selectedPaper.subject_name}</h2><p>{fmt(selectedPaper.total_questions)} approved questions in this paper.</p></div><strong className="an-paper-completion">{pct(selectedPaper.completion).toFixed(1)}%</strong></div><div className={"an-progress an-progress-large completion-"+completionTone(selectedPaper.completion)}><span style={{width:pct(selectedPaper.completion)+"%"}}/></div><div className="an-unit-list an-syllabus-units">{selectedPaper.units.map((u,index)=>{const status=u.completion>=100?"Completed":u.completion>0?"In Progress":"Not Started";const open=expandedUnits.includes(u.id);return <article className="an-syllabus-unit" key={u.id}><button type="button" className="an-syllabus-unit-toggle" aria-expanded={open} onClick={()=>toggleUnit(u.id)}><span className="an-syllabus-unit-number">{u.unit_number??index+1}</span><span className="an-syllabus-unit-main"><strong>{u.name}</strong><small>{fmt(u.attempted_questions)} / {fmt(u.total_questions)} questions attempted · {fmt(u.remaining_questions)} remaining</small></span><span className={"an-status "+(status==="Completed"?"done":status==="In Progress"?"progress":"idle")}>{status}</span><b>{pct(u.completion).toFixed(1)}%</b><ChevronDown size={16} className={open?"turned":""}/></button><div className={"an-progress completion-"+completionTone(u.completion)}><span style={{width:pct(u.completion)+"%"}}/></div>{open&&<div className="an-topic-expand"><strong>Topic-wise question coverage</strong>{syllabusTopics.some(t=>t.unit_id===u.id)?<div className="an-topic-coverage-list">{syllabusTopics.filter(t=>t.unit_id===u.id).map(t=><div className="an-topic-coverage" key={t.id}><div><span>{t.name}</span><small>{fmt(t.attempted_questions)} / {fmt(t.total_questions)} attempted · {fmt(t.remaining_questions)} remaining</small></div><b>{pct(t.completion).toFixed(1)}%</b><div className={"an-progress completion-"+completionTone(t.completion)}><span style={{width:pct(t.completion)+"%"}}/></div></div>)}</div>:<p>Topic mapping is not available for this unit yet. Once questions are assigned to topics, topic completion will appear here.</p>}</div>}</article>})}</div></section>}
-    <p className="an-footnote">Each approved question is counted once, even if you attempt it multiple times. Completion is based on unique question IDs, not accuracy.</p>
-   </section>}
-   <footer className="an-footer"><span>© {new Date().getFullYear()} Mock Buddy</span><span>Practice. Improve. Achieve.</span></footer>
-  </div>
- </main>;
+  if(invalid){setRefreshing(false);setLoading(false);return}
+  const seq=++request.current;let active=true;setRefreshing(true);setError("");
+  void(async()=>{try{const db=createSupabaseBrowserClient();const {data:auth,error:authError}=await db.auth.getUser();if(authError)throw new Error("Could not verify your session.");if(!auth.user){router.replace("/login");return}const {data:payload,error:rpcError}=await db.rpc("student_get_preparation_analytics",{p_from:bounds.from,p_to:bounds.to});if(rpcError)throw new Error(rpcError.message);if(active&&seq===request.current)setData(payload as Data)}catch(e){if(active&&seq===request.current){setData(null);setError(e instanceof Error?e.message:"Analytics unavailable")}}finally{if(active&&seq===request.current){setLoading(false);setRefreshing(false)}}})();
+  return()=>{active=false};
+ },[bounds.from,bounds.to,invalid,retry,router]);
+ const chooseTab=(t:Tab)=>{setTab(t);setOpen("");setTopicUnit("");setTopicLimit(8)};
+ const choosePaper=(v:string)=>{setPaper(v);setOpen("");setTopicUnit("");setTopicLimit(8)};
+ const toggle=(id:string)=>{const next=open===id?"":id;setOpen(next);if(next&&window.matchMedia("(max-width:760px)").matches)requestAnimationFrame(()=>document.getElementById("mban-"+next)?.scrollIntoView({block:"start",behavior:"smooth"}))};
+ const drill=async(code:string,unit?:string,difficulty?:string,unattempted=false)=>{
+  if(lock.current)return;lock.current=true;setBusy(true);setError("");
+  try{const {data:r,error:e}=await createSupabaseBrowserClient().rpc("student_start_preparation_drill",{p_paper_code:code,p_unit_id:unit||null,p_difficulty:difficulty||null,p_unattempted:unattempted});if(e||!r?.attempt_id)throw new Error(e?.message||"No eligible questions");router.push("/practice/session?"+new URLSearchParams({test:r.test_id,attempt:r.attempt_id,minutes:String(Math.ceil(r.duration_seconds/60))}))}catch(e){setError(e instanceof Error?e.message:"Practice unavailable")}finally{lock.current=false;setBusy(false)}
+ };
+ const papers=data?.papers||[],selectedPaper=papers.find(p=>p.paper_code===paper)||papers[0],code=selectedPaper?.paper_code||"";
+ const units=(data?.units||[]).filter(u=>u.paper_code===code);
+ const unitOrder=sort==="syllabus"?units:[...units].sort((a,b)=>sort==="accuracy"?(a.accuracy??101)-(b.accuracy??101):Number(b.unique_questions>=20&&b.accuracy!=null&&b.accuracy<60)-Number(a.unique_questions>=20&&a.accuracy!=null&&a.accuracy<60)||(b.incorrect-a.incorrect)||(a.accuracy??101)-(b.accuracy??101));
+ const unitIds=new Set(units.map(u=>u.id));
+ const topics=(data?.topics||[]).filter(t=>unitIds.has(t.unit_id)&&(!topicUnit||t.unit_id===topicUnit)&&(t.total>0||t.answered>0)).sort((a,b)=>(a.accuracy??101)-(b.accuracy??101)||a.name.localeCompare(b.name));
+ const difficulty=(data?.difficulty||[]).filter(d=>d.paper_code===code).sort((a,b)=>["easy","moderate","hard","unclassified"].indexOf(a.difficulty)-["easy","moderate","hard","unclassified"].indexOf(b.difficulty));
+ const timing=data?.timing.find(t=>t.paper_code===code);
+ const current=data?.current||{},previous=data?.previous,bank=data?.bank,bankPct=bank?cov(bank.attempted,bank.total):null;
+ const mocks=data?.mocks||[],latest=mocks[mocks.length-1],lastFive=mocks.slice(-5),mockRecent=lastFive.length?lastFive.reduce((n,m)=>n+Number(m.score),0)/lastFive.length:null;
+ const accDelta=change(current.accuracy,previous?.accuracy),speedDelta=change(current.avg_seconds,previous?.avg_seconds);
+ const speedComparable=Boolean(current.timed&&previous?.timed&&current.timed===current.answered&&previous.timed===previous.answered);
+ const activityFrom=data?.from||data?.activity[0]?.activity_day||data?.to||today,active=(data?.activity||[]).filter(d=>d.activity_day>=activityFrom&&d.activity_day<=(data?.to||today)&&d.questions>0).length;
+ const allUnits=data?.units||[];
+ const weak=allUnits.filter(u=>u.unique_questions>=20&&u.accuracy!=null&&u.accuracy<60&&u.incorrect>0&&u.total>0).sort((a,b)=>b.incorrect-a.incorrect||(a.accuracy??100)-(b.accuracy??100))[0];
+ const expand=allUnits.filter(u=>u.id!==weak?.id&&u.total>0&&u.covered<u.total&&cap(cov(u.covered,u.total))<50).sort((a,b)=>cap(cov(a.covered,a.total))-cap(cov(b.covered,b.total))||b.total-a.total)[0];
+ const panelProps={open,toggle};
+ if(loading)return <MockMasterLoading variant="workspace" title="Preparing your analytics" message="Combining graded tests and question bank coverage."/>;
+ return <main className="an-page mban-shell"><StudentWorkspaceHeader/><div className="mban-wrap" aria-busy={refreshing}>
+ <header className="mban-heading"><h1>Analytics</h1><div className="mban-heading-actions">{tab!=="syllabus"?<select aria-label="Date range" value={range} onChange={e=>setRange(e.target.value as Range)}>{[["today","Today"],["week","Last 7 days"],["month","Last 30 days"],["quarter","Last 90 days"],["all","All time"],["custom","Custom range"]].map(([v,n])=><option key={v} value={v}>{n}</option>)}</select>:<small>All-time coverage</small>}<button type="button" className="mban-icon-btn" disabled={refreshing} aria-label="Refresh analytics" onClick={()=>setRetry(n=>n+1)}><RefreshCw size={17} className={refreshing?"mban-spin":""}/></button></div></header>
+ <nav className="mban-tabs" aria-label="Analytics sections">{([{id:"overview",label:"Overview",Icon:LayoutDashboard},{id:"performance",label:"Performance",Icon:Activity},{id:"syllabus",label:"Syllabus Progress",Icon:BookOpenCheck}] as const).map(({id,label,Icon})=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>chooseTab(id)}><Icon size={15}/>{label}</button>)}</nav>
+ {tab!=="syllabus"&&range==="custom"&&<div className="mban-custom"><label>From <input aria-label="From date" type="date" value={from} max={to||today} onChange={e=>setFrom(e.target.value)}/></label><label>To <input aria-label="To date" type="date" value={to} min={from||undefined} max={today} onChange={e=>setTo(e.target.value)}/></label></div>}
+ {error&&<div className="mban-error" role="alert">{error} <button type="button" onClick={()=>setRetry(n=>n+1)}>Refresh</button></div>}
+ {refreshing?<div className="mban-card"><Empty>Updating analytics…</Empty></div>:invalid&&tab!=="syllabus"?<div className="mban-card"><Empty>Select a valid start and end date.</Empty></div>:!data?<div className="mban-card"><Empty>Analytics could not be loaded. Use refresh to retry.</Empty></div>:<>
+ {tab==="overview"&&<>
+ <div className="mban-metrics">
+ <Metric label="Overall accuracy" value={pct(current.accuracy)} sub={accDelta==null?"Graded answers":delta(accDelta," pp")+" vs previous"} tone={accDelta==null?"muted":accDelta>=0?"good":"bad"}/>
+ <Metric label="Question coverage" value={pct(bankPct)} sub={fmt(bank?.attempted)+" / "+fmt(bank?.total)+" · all time"}/>
+ <Metric label="Active days" value={active+"/"+Math.max(1,daysBetween(activityFrom,data.to))} sub="Days with graded activity"/>
+ <Metric label="Full-length mock avg." value={mockRecent==null?"—":fmt(mockRecent)+"/300"} sub={lastFive.length?"Latest "+lastFive.length+" comparable mocks":"No comparable mocks yet"}/>
+ </div>
+ <div className="mban-overview-grid">
+ <Panel id="mocks" title="Full-length Mock Performance" summary={latest?"Latest "+fmt(latest.score)+"/300":"No comparable mocks yet"} icon={<GraduationCap size={19}/>} {...panelProps}>
+ {latest?<><div className="mban-mini-metrics"><div><small>Latest</small><strong>{fmt(latest.score)}/300</strong></div><div><small>Best in period</small><strong>{fmt(data.mock_best)}/300</strong></div><div><small>Last {lastFive.length} average</small><strong>{fmt(mockRecent)}/300</strong></div></div>
+ <div className="mban-mock-chart" aria-label="Full-length mock scores by paper"><div className="mban-axis">{[300,200,100,0].map(v=><small key={v}>{v}</small>)}</div><div className="mban-bars">{mocks.map((m,i)=><Link key={m.id} href={"/practice/result?attempt="+encodeURIComponent(m.id)} title={m.title+" · "+prettyDate(m.activity_date)+" · Paper 1 "+m.paper1+"/100 · Paper 2 "+m.paper2+"/200"} aria-label={m.title+", "+m.score+" out of 300, open result"}><div className="mban-bar-area"><div className="mban-stack" style={{height:cap(m.score/3)+"%"}}><b>{fmt(m.score)}</b><span style={{flex:Number(m.paper2)}}/><span style={{flex:Number(m.paper1)}}/></div></div><small>{prettyDate(m.activity_date)}</small></Link>)}</div></div>
+ <div className="mban-legend"><span><i className="p1"/>Paper 1</span><span><i className="p2"/>Paper 2</span><small>Tap a bar for result</small></div></>:<Empty>Complete a comparable 150-question, 300-mark, 180-minute mock to see your score trend. First attempts only.</Empty>}
+ </Panel>
+ <Panel id="next" title="Your Next Steps" summary={weak||expand?[weak,expand].filter(Boolean).length+" priority areas":"No priority areas yet"} icon={<Sparkles size={18}/>} {...panelProps}>
+ {weak&&<div className="mban-action" data-tone="bad"><strong>{weak.name}</strong><small>{pct(weak.accuracy)} accuracy · {fmt(weak.incorrect)} incorrect answers</small><Link href={"/personal-notebook?category=incorrect&unit="+encodeURIComponent(weak.name)+"&paper="+encodeURIComponent(papers.find(p=>p.paper_code===weak.paper_code)?.paper_name||"")}>Review mistakes <ChevronRight size={15}/></Link></div>}
+ {expand&&<div className="mban-action" data-tone="warn"><strong>{expand.name}</strong><small>{pct(cov(expand.covered,expand.total))} question coverage · {fmt(expand.total-expand.covered)} remaining</small><button type="button" disabled={busy} onClick={()=>void drill(expand.paper_code,expand.id,undefined,true)}>Start Unit Drill <Play size={14}/></button></div>}
+ {!weak&&!expand&&<Empty>No evidence-based priority areas for this period. Complete more tests to see recommendations.</Empty>}
+ </Panel>
+ <Panel id="activity" title="Study Activity" summary={active+" active days"} icon={<CalendarDays size={18}/>} {...panelProps}><Calendar key={data.to+"-"+data.from} data={data}/></Panel>
+ <Panel id="compare" title="Performance Comparison" summary={accDelta==null?"Previous-period data needed":"Accuracy "+delta(accDelta," pp")} icon={<BarChart3 size={18}/>} {...panelProps}>
+ {!previous?<Empty>Select a finite date range to compare an equal preceding calendar period.</Empty>:<><small className="mban-note">Current period vs preceding period of equal length</small>{[
+ {n:"Accuracy",a:pct(previous.accuracy),b:pct(current.accuracy),d:delta(accDelta," pp"),tone:accDelta==null?"muted":accDelta>=0?"good":"bad"},
+ {n:"Unique questions",a:fmt(previous.unique_questions??0),b:fmt(current.unique_questions??0),d:delta(change(current.unique_questions??0,previous.unique_questions??0)),tone:"muted"},
+ {n:"Avg. solving time",a:timeLabel(previous.avg_seconds),b:timeLabel(current.avg_seconds),d:speedDelta==null?"—":delta(speedDelta,"s"),tone:speedComparable&&speedDelta!=null&&speedDelta<0&&accDelta!=null&&accDelta>=0?"good":"muted"},
+ {n:"Mock average",a:fmt(data.previous_mock_avg),b:fmt(data.mock_avg),d:delta(change(data.mock_avg,data.previous_mock_avg)," marks"),tone:data.mock_avg!=null&&data.previous_mock_avg!=null&&data.mock_avg>=data.previous_mock_avg?"good":"muted"}
+ ].map(r=><div className="mban-compare" key={r.n}><span>{r.n}</span><strong>{r.a} → {r.b}</strong><small data-text-tone={r.tone}>{r.d}</small></div>)}<small className="mban-note">Time uses recorded question timing only{speedComparable?".":"; timing coverage may differ."} Mock averages use comparable mocks in each period.</small></>}
+ </Panel>
+ </div></>}
+ {tab==="performance"&&<>
+ <div className="mban-paper-head"><div className="mban-paper-tabs">{papers.map(p=><button type="button" key={p.paper_code} aria-pressed={code===p.paper_code} onClick={()=>choosePaper(p.paper_code)}>{p.paper_code==="PAPER_1"?"Paper 1":"Paper 2 · "+p.subject_name}</button>)}</div><select aria-label="Sort units" value={sort} onChange={e=>setSort(e.target.value)}><option value="priority">Sort: Priority</option><option value="syllabus">Sort: Syllabus order</option><option value="accuracy">Sort: Accuracy</option></select></div>
+ <div className="mban-performance-grid">
+ <Panel id="matrix" title="Preparation Matrix" summary="Accuracy vs question coverage" icon={<Grid2X2 size={18}/>} {...panelProps}>
+ <div className="mban-matrix-axis">Accuracy ↑</div><div className="mban-matrix">{([{id:"expand",n:"Expand Practice",tone:"blue"},{id:"strong",n:"Strong Areas",tone:"good"},{id:"foundation",n:"Build Foundation",tone:"warn"},{id:"revise",n:"Priority Revision",tone:"bad"}] as const).map(g=><div className="mban-quadrant" data-tone={g.tone} key={g.id}><strong>{g.n}</strong>{units.filter(u=>bucket(u)===g.id).length?units.filter(u=>bucket(u)===g.id).map(u=><button type="button" key={u.id} title={pct(u.accuracy)+" accuracy · "+pct(cov(u.covered,u.total))+" coverage"} onClick={()=>{if(window.matchMedia("(max-width:760px)").matches)toggle("units");else document.getElementById("mban-unit-"+u.id)?.scrollIntoView({block:"center",behavior:"smooth"})}}>{u.name}</button>):<small>None yet</small>}</div>)}</div><div className="mban-matrix-axis mban-matrix-x">Question coverage →</div><small className="mban-note">80% accuracy and 50% all-time coverage split the groups. {units.filter(u=>bucket(u)==="insufficient").length} units have fewer than 20 graded unique questions or no question bank.</small>
+ </Panel>
+ <Panel id="units" title="Unit-wise Performance" summary={units.length+" units · selected period"} icon={<Target size={18}/>} {...panelProps}>
+ {unitOrder.length?<div className="mban-unit-list">{unitOrder.map(u=><div className="mban-unit-row" id={"mban-unit-"+u.id} key={u.id}><div className="mban-unit-copy"><div className="mban-unit-label"><strong>{u.name}</strong><b data-text-tone={sampleTone(u)}>{pct(u.accuracy)}</b></div><Bar value={u.accuracy} tone={sampleTone(u)}/><small>{fmt(u.unique_questions)} unique · {fmt(u.incorrect)} wrong · {sampleLabel(u)}</small></div><button type="button" className="mban-btn" disabled={busy||u.total===0} onClick={()=>void drill(code,u.id)} aria-label={"Practise "+u.name}><Play size={13}/> Practise</button></div>)}</div>:<Empty>No units configured for this paper.</Empty>}
+ </Panel>
+ <Panel id="topics" title="Topic-wise Analysis" summary="Concept-level insights" icon={<Layers size={18}/>} {...panelProps}>
+ <select className="mban-topic-filter" aria-label="Filter topics by unit" value={topicUnit} onChange={e=>{setTopicUnit(e.target.value);setTopicLimit(8)}}><option value="">All mapped units</option>{units.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select>
+ {topics.length?<>{topics.slice(0,topicLimit).map(t=><div className="mban-stat-row" key={t.id}><div><strong>{t.name}</strong><b data-text-tone={sampleTone(t)}>{pct(t.accuracy)}</b></div><Bar value={t.accuracy} tone={sampleTone(t)}/><small>{fmt(t.unique_questions)} unique · {sampleLabel(t)}</small></div>)}{topics.length>topicLimit&&<button className="mban-btn" onClick={()=>setTopicLimit(n=>n+8)}>Show more ({topics.length-topicLimit})</button>}</>:<Empty>No topic-mapped questions for this selection yet.</Empty>}
+ </Panel>
+ <Panel id="difficulty" title="Difficulty Analysis" summary="Easy · Medium · Hard" icon={<BarChart3 size={18}/>} {...panelProps}>
+ {difficulty.length?difficulty.map(d=><div className="mban-stat-row" key={d.difficulty}><div><strong>{d.difficulty==="moderate"?"Medium":d.difficulty[0].toUpperCase()+d.difficulty.slice(1)}</strong><b data-text-tone={accuracyTone(d.accuracy)}>{pct(d.accuracy)}</b></div><Bar value={d.accuracy} tone={accuracyTone(d.accuracy)}/><div><small>{fmt(d.answered)} graded · {fmt(d.incorrect)} wrong</small>{["easy","moderate","hard"].includes(d.difficulty)&&<button className="mban-btn" disabled={busy} onClick={()=>void drill(code,undefined,d.difficulty)}>Practise</button>}</div></div>):<Empty>No graded questions by difficulty.</Empty>}
+ </Panel>
+ <Panel id="speed" title="Speed vs Accuracy" summary={timing?.timed?fmt(timing.timed)+" timed answers":"No recorded timings"} icon={<Clock3 size={18}/>} {...panelProps}>
+ {timing&&timing.timed>0?<>{([{n:"Fast correct",v:timing.fast_correct,tone:"good"},{n:"Slow correct",v:timing.slow_correct,tone:"primary"},{n:"Fast incorrect",v:timing.fast_incorrect,tone:"warn"},{n:"Slow incorrect",v:timing.slow_incorrect,tone:"bad"}]).map(t=><div className="mban-stat-row" key={t.n}><div><strong>{t.n}</strong><b>{pct(cov(t.v,timing.timed))}</b></div><Bar value={cov(t.v,timing.timed)} tone={t.tone}/><small>{fmt(t.v)} responses</small></div>)}<small className="mban-note">Fast ≤ 72s (180 minutes ÷ 150 questions). {fmt(timing.timed)} of {fmt(timing.total)} graded answers have recorded timing. Untimed responses excluded.</small></>:<Empty>Question-level timing is not available yet for this selection. Older attempts may have no recorded timings.</Empty>}
+ </Panel>
+ </div></>}
+ {tab==="syllabus"&&<>
+ <section className="mban-card mban-bank"><h2>Overall Question Bank Coverage</h2><div className="mban-bank-summary"><strong>{pct(bankPct)}</strong><span>{fmt(bank?.attempted)} of {fmt(bank?.total)} attempted</span><b>{fmt(bank?bank.total-bank.attempted:null)} remaining</b></div><Bar value={bankPct}/><small>Unique approved questions · All-time coverage, not syllabus mastery</small></section>
+ <div className="mban-paper-tabs mban-syllabus-tabs">{papers.map(p=><button type="button" key={p.paper_code} aria-pressed={code===p.paper_code} onClick={()=>choosePaper(p.paper_code)}><span>{p.paper_code==="PAPER_1"?"Paper 1":"Paper 2 · "+p.subject_name}</span><strong>{pct(cov(p.attempted,p.total))}</strong></button>)}</div>
+ <div className="mban-syllabus-grid">{units.map((u,i)=>{const id="coverage-"+u.id,expanded=open===id,p=cov(u.covered,u.total),unitTopics=(data.topics||[]).filter(t=>t.unit_id===u.id&&t.total>0);return <article key={u.id} className="mban-card mban-coverage" id={"mban-"+id}><button type="button" className="mban-coverage-toggle" aria-expanded={expanded} onClick={()=>toggle(id)}><span className="mban-unit-number">{u.unit_number??i+1}</span><span className="mban-coverage-name"><strong>{u.name}</strong><small>{fmt(u.covered)}/{fmt(u.total)} attempted · {fmt(u.total-u.covered)} remaining</small></span><b>{pct(p)}</b><ChevronDown size={16} className={expanded?"mban-turned":""}/></button><Bar value={p} tone={coverageTone(p)}/>{expanded&&<div className="mban-topic-expand"><strong>Topic-wise coverage</strong>{unitTopics.length?unitTopics.map(t=><div className="mban-stat-row" key={t.id}><div><strong>{t.name}</strong><b>{pct(cov(t.covered,t.total))}</b></div><Bar value={cov(t.covered,t.total)} tone={coverageTone(cov(t.covered,t.total))}/><small>{fmt(t.covered)}/{fmt(t.total)} attempted · {fmt(t.total-t.covered)} remaining</small></div>):<Empty>No topic-mapped approved questions in this unit.</Empty>}{u.total>u.covered&&<button className="mban-btn mban-primary" disabled={busy} onClick={()=>void drill(code,u.id,undefined,true)}>Practise unattempted questions <ChevronRight size={15}/></button>}</div>}</article>})}</div>
+ {!units.length&&<div className="mban-card"><Empty>No syllabus units configured for this paper.</Empty></div>}
+ </>}
+ </>}
+ </div></main>
 }
