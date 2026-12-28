@@ -19,6 +19,7 @@ type CoverageUnit={id:string;name:string;total_questions:number;attempted_questi
 type Coverage={papers:{paper_code:string;paper_name:string;units:CoverageUnit[]}[]};
 type LiveNotice={id:string;title:string;starts_at:string;ends_at:string;question_count:number};
 type Profile={subject:string|null;goal:string|null;cycle:string|null};
+type ExamSchedule={status:string;start_date:string|null;end_date:string|null;expected_month:string|null};
 type Notice={id:number;title:string;source_url:string};
 type Goals={questions:number;mocks:number};
 type Revision={incorrect:number;bookmarks:number;eligible:number};
@@ -49,7 +50,7 @@ export default function StudyDesk(){
  const [revision,setRevision]=useState<Revision|null>(null);
  const [revisionLoading,setRevisionLoading]=useState(false);
  const [revisionError,setRevisionError]=useState("");
- const [examDate,setExamDate]=useState<string|null>(null);
+ const [examSchedule,setExamSchedule]=useState<ExamSchedule|null>(null);
  const [notices,setNotices]=useState<Notice[]|null>(null);
  const [loading,setLoading]=useState(true);
  const [refreshing,setRefreshing]=useState(false);
@@ -119,10 +120,10 @@ export default function StudyDesk(){
    setGoals(g);if(g)setDraft(g.questions);
    setNotices(news.error?null:(news.data||[]) as Notice[]);
    if(examError||pref.error||stats.error||targets.error||news.error)setError("Some information is unavailable. You can still practise or refresh your desk.");
-   setExamDate(null);
-   if(!pref.error&&p?.selected_subject_id&&p?.target_exam_cycle){
-    const schedule=await db.from("subject_exam_schedules").select("exam_date").eq("exam_cycle",p.target_exam_cycle).eq("subject_id",p.selected_subject_id).maybeSingle();
-    if(!schedule.error)setExamDate(schedule.data?.exam_date||null);
+   setExamSchedule(null);
+   if(!pref.error&&exam?.id&&p?.target_exam_cycle){
+    const schedule=await db.rpc("student_get_exam_schedule",{p_exam_id:exam.id});
+    if(!schedule.error)setExamSchedule(schedule.data as ExamSchedule|null);
    }
   }catch{setError("Your study desk could not be loaded. Refresh to try again.");}
   finally{loadBusy.current=false;setLoading(false);setRefreshing(false);}
@@ -187,8 +188,10 @@ export default function StudyDesk(){
  const questionsToday=analytics?daily.get(today)||0:null;
  const dailyPercent=goals&&goals.questions>0&&questionsToday!==null?percent(questionsToday,goals.questions):null;
  const safeNotices=(notices||[]).filter(n=>/^https?:\/\//i.test(n.source_url));
+ const examDate=examSchedule?.start_date||null;
  const countdown=examDate&&today&&/^\d{4}-\d{2}-\d{2}$/.test(examDate)?dayNum(examDate)-dayNum(today):null;
  const showCountdown=countdown!==null&&Number.isFinite(countdown)&&countdown>=0;
+ const scheduleLabel=(()=>{if(!profile?.cycle)return null;if(!examSchedule)return "Exam date awaited";const s=examSchedule;if(s.status==="completed")return "Cycle completed";if(s.status==="postponed")return "Revised date awaited";if(s.status==="awaited"){return s.expected_month?"Expected "+new Date(s.expected_month+"T00:00:00Z").toLocaleDateString("en-IN",{month:"short",year:"numeric",timeZone:"UTC"}):"Exam date awaited";}if(s.start_date&&s.end_date&&s.end_date!==s.start_date){return (s.status==="tentative"?"Tentative: ":"Exam window: ")+dateLabel(s.start_date)+" – "+dateLabel(s.end_date);}if(showCountdown)return (s.status==="tentative"?"Tentative: ":"")+(countdown===0?"Exam today":countdown+" days to go");if(s.start_date)return (s.status==="tentative"?"Tentative date: ":"Exam date: ")+dateLabel(s.start_date);return "Exam date awaited";})();
  const unexplored=(coverage?.papers||[]).flatMap(p=>(Array.isArray(p.units)?p.units:[]).filter(u=>Number(u.total_questions)>0&&u.attempted_questions!==null&&Number(u.attempted_questions)===0).map(u=>({...u,paperCode:p.paper_code}))).find(u=>u.id!==weak?.id);
  const upcomingLabel=upcoming?new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"}).format(new Date(upcoming.starts_at)):null;
  const busy=starting||quickLoading||refreshing;
@@ -203,7 +206,7 @@ export default function StudyDesk(){
   {!loading&&<div className={s.mobileHeroShell}>{!loading&&<div className={s.mobileHero}>
     <h1>Hello, {first}!</h1>
     <Link href="/profile" className={s.mobileExam} aria-label="View or edit your exam and goal">
-     <span className={s.mobileExamIcon}><GraduationCap size={20} aria-hidden="true"/></span><div className={s.mobileExamCopy}><strong><small>My exam</small><span className={s.mobileExamName}>UGC NET</span></strong><span className={s.mobileExamMeta}>{[profile?.subject,profile?.cycle].filter(Boolean).join(" · ")||"Set your exam goal"}</span>{(profile?.goal||showCountdown)&&<span className={s.mobileExamExtra}>{[profile?.goal==="Both"?"JRF & Assistant Professor":profile?.goal,showCountdown?(countdown===0?"Exam today":countdown+" days to go"):null].filter(Boolean).join(" · ")}</span>}</div><ChevronRight size={16} aria-hidden="true"/>
+     <span className={s.mobileExamIcon}><GraduationCap size={20} aria-hidden="true"/></span><div className={s.mobileExamCopy}><strong><small>My exam</small><span className={s.mobileExamName}>UGC NET</span></strong><span className={s.mobileExamMeta}>{[profile?.subject,profile?.cycle].filter(Boolean).join(" · ")||"Set your exam goal"}</span>{(profile?.goal||scheduleLabel)&&<span className={s.mobileExamExtra}>{[profile?.goal==="Both"?"JRF & Assistant Professor":profile?.goal,scheduleLabel].filter(Boolean).join(" · ")}</span>}</div><ChevronRight size={16} aria-hidden="true"/>
     </Link>
    </div>}
   </div>}
@@ -248,7 +251,7 @@ export default function StudyDesk(){
      <svg className={s.dpArt} viewBox="0 0 1440 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#bdc7ff" strokeWidth="1.2" opacity=".13">{Array.from({length:33},(_,i)=><ellipse key={i} cx="1440" cy="0" rx={35+i*32} ry={40+i*24} transform="rotate(-12 1440 0)"/>)}</g></svg>
      <div className={s.dpIntro}>
       <h1 id="dp-welcome">Hello, {first}!</h1><p>Ready for today's practice?</p>
-      <span className={s.dpExamLabel}>MY EXAM</span><Link href="/profile" className={s.dpExam} aria-label="View or edit your exam and goal"><span className={s.dpExamIcon}><GraduationCap size={22} aria-hidden="true"/></span><span className={s.dpExamCopy}><strong>UGC NET</strong><span>{[profile?.subject,profile?.cycle].filter(Boolean).join(" · ")||"Set your exam goal"}</span>{(profile?.goal||showCountdown)&&<span>{[profile?.goal==="Both"?"JRF & Assistant Professor":profile?.goal,showCountdown?(countdown===0?"Exam today":countdown+" days to go"):null].filter(Boolean).join(" · ")}</span>}</span><ChevronRight size={17} aria-hidden="true"/></Link>
+      <span className={s.dpExamLabel}>MY EXAM</span><Link href="/profile" className={s.dpExam} aria-label="View or edit your exam and goal"><span className={s.dpExamIcon}><GraduationCap size={22} aria-hidden="true"/></span><span className={s.dpExamCopy}><strong>UGC NET</strong><span>{[profile?.subject,profile?.cycle].filter(Boolean).join(" · ")||"Set your exam goal"}</span>{(profile?.goal||scheduleLabel)&&<span>{[profile?.goal==="Both"?"JRF & Assistant Professor":profile?.goal,scheduleLabel].filter(Boolean).join(" · ")}</span>}</span><ChevronRight size={17} aria-hidden="true"/></Link>
      </div>
      <div className={s.dpGoalFinal}>
       <div className={s.dpGoalHead}><h2>Today's goal</h2><button className={s.dpEdit} type="button" disabled={!goals||busy||saving} aria-expanded={editing} onClick={()=>{if(goals)setDraft(goals.questions);setGoalError("");setEditing(v=>!v)}}>{editing?"Close":"Edit goal"}</button></div>
