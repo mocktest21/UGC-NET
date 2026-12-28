@@ -302,3 +302,41 @@
 @media(min-width:1550px){
  .mban-syllabus-redesign .mban-syllabus-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+/* Slim syllabus coverage: avoid duplicate summary and empty-paper metrics. */
+.mban-syllabus-redesign .mban-paper-coming{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;background:#f5f6f9;border-color:#e2e6ed;color:#64748b;box-shadow:none;padding:9px 12px}
+.mban-paper-coming>strong{font-size:12px;font-weight:650}
+.mban-syllabus-redesign[data-single-paper=true] .mban-paper-coverage{grid-template-columns:minmax(0,1fr)}
+.mban-coverage-compact[data-unavailable=true]{background:#f5f6f9;border-color:#e2e6ed;color:#64748b;box-shadow:none;align-content:center}
+.mban-coverage-compact[data-unavailable=true] .mban-unit-number{background:#e8ebf1;color:#64748b}
+.mban-unit-coming{padding-left:31px;font-weight:600}
+.mban-coverage-controls{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.mban-shell .mban-coverage-sort{min-height:30px;padding:4px 7px;font-size:11px}
+@media(min-width:761px){
+ .mban-shell[data-analytics-tab=syllabus] .mban-wrap{gap:8px;padding-top:10px}
+ .mban-shell[data-analytics-tab=syllabus] .mban-tabs button{min-height:33px;padding:5px 8px}
+ .mban-syllabus-redesign{gap:8px;grid-template-columns:minmax(0,1fr) auto}
+ .mban-syllabus-redesign>.mban-coverage-controls{align-self:center}
+ .mban-syllabus-redesign .mban-coverage-summary{padding:8px 12px;gap:5px}
+ .mban-coverage-summary-head>strong{font-size:23px}
+ .mban-coverage-totals>div{padding:4px 7px}
+ .mban-coverage-totals strong{font-size:14px}
+ .mban-syllabus-redesign .mban-coverage-summary .mban-bar{height:6px}
+ .mban-syllabus-redesign .mban-coverage-filters>button{min-height:29px;padding:4px 8px}
+ .mban-syllabus-redesign .mban-syllabus-grid{gap:8px}
+ .mban-syllabus-redesign .mban-coverage-compact{padding:8px 10px;gap:4px;min-height:84px}
+ .mban-coverage-unit-footer{min-height:27px}
+ .mban-coverage-unit-footer .mban-coverage-practice{min-height:27px}
+}
+@media(min-width:1100px){
+ .mban-syllabus-redesign{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .mban-syllabus-redesign[data-single-paper=true]{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+ .mban-syllabus-redesign[data-single-paper=true]>.mban-coverage-heading,.mban-syllabus-redesign[data-single-paper=true]>.mban-coverage-controls{grid-column:1/-1}
+ .mban-syllabus-redesign[data-single-paper=true]>.mban-coverage-heading{margin:0}
+ .mban-syllabus-redesign[data-single-paper=true]>.mban-coverage-controls{margin-top:-2px;justify-content:flex-start}
+}
+@media(max-width:760px){
+ .mban-coverage-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+ .mban-shell .mban-coverage-sort{min-height:36px;width:100%}
+ .mban-syllabus-redesign .mban-paper-coming{flex-direction:row;justify-content:space-between;align-items:center;padding:8px 10px}
+}

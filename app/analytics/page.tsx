@@ -24,6 +24,7 @@ type Data={current:Stats;previous:Stats|null;bank:{total:number;attempted:number
 const fmt=(n:number|undefined|null)=>n==null?"—":Number(n).toLocaleString("en-IN",{maximumFractionDigits:1});
 const pct=(n:number|undefined|null)=>n==null?"—":fmt(n)+"%";
 const cov=(a:number,b:number)=>b>0?100*a/b:null;
+const coveragePct=(n:number|null)=>n==null?"—":Math.round(n)+"%";
 const cap=(v:number|null|undefined)=>Math.max(0,Math.min(100,Number(v)||0));
 const date=(d:Date)=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d).filter(x=>x.type!=="literal").reduce((o,x)=>({...o,[x.type]:x.value}),{} as Record<string,string>);
 const todayKey=()=>{const d=date(new Date());return d.year+"-"+d.month+"-"+d.day};
@@ -67,7 +68,7 @@ function Calendar({data}:{data:Data}){
 export default function AnalyticsPage(){
  const router=useRouter();
  const [data,setData]=useState<Data|null>(null),[loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[error,setError]=useState(""),[retry,setRetry]=useState(0);
- const [tab,setTab]=useState<Tab>("overview"),[range,setRange]=useState<Range>("month"),[from,setFrom]=useState(""),[to,setTo]=useState(""),[open,setOpen]=useState(""),[paper,setPaper]=useState("PAPER_1"),[sort,setSort]=useState("priority"),[coverageFilter,setCoverageFilter]=useState<"all"|"not-started"|"in-progress"|"completed">("all"),[busy,setBusy]=useState(false);
+ const [tab,setTab]=useState<Tab>("overview"),[range,setRange]=useState<Range>("month"),[from,setFrom]=useState(""),[to,setTo]=useState(""),[open,setOpen]=useState(""),[paper,setPaper]=useState("PAPER_1"),[sort,setSort]=useState("priority"),[coverageFilter,setCoverageFilter]=useState<"all"|"not-started"|"in-progress"|"completed">("all"),[coverageSort,setCoverageSort]=useState<"syllabus"|"weakest">("syllabus"),[busy,setBusy]=useState(false);
  const request=useRef(0),lock=useRef(false);
  const today=todayKey();
  const bounds=useMemo(()=>({from:range==="today"?today:range==="week"?shift(today,-6):range==="month"?shift(today,-29):range==="quarter"?shift(today,-89):range==="custom"?from||null:null,to:range==="custom"?to||today:today}),[range,from,to,today]);
@@ -85,12 +86,13 @@ export default function AnalyticsPage(){
   if(lock.current)return;lock.current=true;setBusy(true);setError("");
   try{const {data:r,error:e}=await createSupabaseBrowserClient().rpc("student_start_preparation_drill",{p_paper_code:code,p_unit_id:unit||null,p_difficulty:difficulty||null,p_unattempted:unattempted});if(e||!r?.attempt_id)throw new Error(e?.message||"No eligible questions");router.push("/practice/session?"+new URLSearchParams({test:r.test_id,attempt:r.attempt_id,minutes:String(Math.ceil(r.duration_seconds/60))}))}catch(e){setError(e instanceof Error?e.message:"Practice unavailable")}finally{lock.current=false;setBusy(false)}
  };
- const papers=data?.papers||[],selectedPaper=papers.find(p=>p.paper_code===paper)||papers[0],code=selectedPaper?.paper_code||"";
+ const papers=data?.papers||[],availablePapers=papers.filter(p=>p.total>0),singleAvailablePaper=availablePapers.length===1?availablePapers[0]:null,selectedPaper=(tab==="syllabus"?(availablePapers.find(p=>p.paper_code===paper)||availablePapers[0]||papers.find(p=>p.paper_code===paper)):papers.find(p=>p.paper_code===paper))||papers[0],code=selectedPaper?.paper_code||"";
  const units=(data?.units||[]).filter(u=>u.paper_code===code);
  const coverageUnits=units.map((u,i)=>({...u,displayNumber:u.unit_number??i+1,status:u.total<=0?"unavailable":u.covered>=u.total?"completed":u.covered>0?"in-progress":"not-started"}));
  const completedCoverage=coverageUnits.filter(u=>u.status==="completed").length;
  const availableCoverage=coverageUnits.filter(u=>u.total>0).length;
- const visibleCoverage=coverageUnits.filter(u=>coverageFilter==="all"||u.status===coverageFilter);
+ const filteredCoverage=coverageUnits.filter(u=>coverageFilter==="all"||u.status===coverageFilter);
+ const visibleCoverage=coverageSort==="weakest"?[...filteredCoverage].sort((a,b)=>(a.total>0?cap(cov(a.covered,a.total)):101)-(b.total>0?cap(cov(b.covered,b.total)):101)||a.displayNumber-b.displayNumber):filteredCoverage;
  const unitOrder=sort==="syllabus"?units:[...units].sort((a,b)=>sort==="accuracy"?(a.accuracy??101)-(b.accuracy??101):Number(b.unique_questions>=20&&b.accuracy!=null&&b.accuracy<60)-Number(a.unique_questions>=20&&a.accuracy!=null&&a.accuracy<60)||(b.incorrect-a.incorrect)||(a.accuracy??101)-(b.accuracy??101));
  const actualDifficulty=(data?.difficulty||[]).filter(d=>d.paper_code===code);
  const difficulty=(["easy","moderate","hard"] as const).map(level=>actualDifficulty.find(d=>d.difficulty===level)||{paper_code:code,difficulty:level,answered:0,incorrect:0,accuracy:null});
@@ -106,7 +108,7 @@ export default function AnalyticsPage(){
  const expand=allUnits.filter(u=>u.id!==weak?.id&&u.total>0&&u.covered<u.total&&cap(cov(u.covered,u.total))<50).sort((a,b)=>cap(cov(a.covered,a.total))-cap(cov(b.covered,b.total))||b.total-a.total)[0];
  const panelProps={open,toggle};
  if(loading)return <MockMasterLoading variant="workspace" title="Preparing your analytics" message="Combining graded tests and question bank coverage."/>;
- return <main className="an-page mban-shell"><StudentWorkspaceHeader/><div className="mban-wrap" aria-busy={refreshing}>
+ return <main className="an-page mban-shell" data-analytics-tab={tab}><StudentWorkspaceHeader/><div className="mban-wrap" aria-busy={refreshing}>
  <header className="mban-heading"><h1>Analytics</h1><div className="mban-heading-actions">{tab!=="syllabus"?<select aria-label="Date range" value={range} onChange={e=>setRange(e.target.value as Range)}>{[["today","Today"],["week","Last 7 days"],["month","Last 30 days"],["quarter","Last 90 days"],["all","All time"],["custom","Custom range"]].map(([v,n])=><option key={v} value={v}>{n}</option>)}</select>:<small>All-time coverage</small>}<button type="button" className="mban-icon-btn" disabled={refreshing} aria-label="Refresh analytics" onClick={()=>setRetry(n=>n+1)}><RefreshCw size={17} className={refreshing?"mban-spin":""}/></button></div></header>
  <nav className="mban-tabs" aria-label="Analytics sections">{([{id:"overview",label:"Overview",Icon:LayoutDashboard},{id:"performance",label:"Performance",Icon:Activity},{id:"syllabus",label:"Syllabus Progress",Icon:BookOpenCheck}] as const).map(({id,label,Icon})=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>chooseTab(id)}><Icon size={15}/>{label}</button>)}</nav>
  {tab!=="syllabus"&&range==="custom"&&<div className="mban-custom"><label>From <input aria-label="From date" type="date" value={from} max={to||today} onChange={e=>setFrom(e.target.value)}/></label><label>To <input aria-label="To date" type="date" value={to} min={from||undefined} max={today} onChange={e=>setTo(e.target.value)}/></label></div>}
@@ -157,9 +159,9 @@ export default function AnalyticsPage(){
  {timing&&timing.timed>0?<>{([{n:"Fast correct",v:timing.fast_correct,tone:"good"},{n:"Slow correct",v:timing.slow_correct,tone:"primary"},{n:"Fast incorrect",v:timing.fast_incorrect,tone:"warn"},{n:"Slow incorrect",v:timing.slow_incorrect,tone:"bad"}]).map(t=><div className="mban-stat-row" key={t.n}><div><strong>{t.n}</strong><b>{pct(cov(t.v,timing.timed))}</b></div><Bar value={cov(t.v,timing.timed)} tone={t.tone}/><small>{fmt(t.v)} responses</small></div>)}</>:<Empty>Question-level timing is not available yet for this selection. Older attempts may have no recorded timings.</Empty>}
  </Panel>
  </div></>}
- {tab==="syllabus"&&<section className="mban-syllabus-redesign">
+ {tab==="syllabus"&&<section className="mban-syllabus-redesign" data-single-paper={Boolean(singleAvailablePaper)}>
  <section className="mban-card mban-bank mban-coverage-summary">
-  <div className="mban-coverage-summary-head"><h2>Overall Question Coverage</h2><strong>{pct(bankPct)}</strong></div>
+  <div className="mban-coverage-summary-head"><h2>{singleAvailablePaper?(singleAvailablePaper.paper_code==="PAPER_1"?"Paper 1":"Paper 2 · "+singleAvailablePaper.subject_name)+" · Overall Coverage":"Overall Question Coverage"}</h2><strong>{coveragePct(bankPct)}</strong></div>
   <Bar value={bankPct}/>
   <div className="mban-coverage-totals">
    <div><small>Total</small><strong>{fmt(bank?.total)}</strong></div>
@@ -168,19 +170,19 @@ export default function AnalyticsPage(){
   </div>
  </section>
  <div className="mban-paper-coverage" role="group" aria-label="Select paper for syllabus coverage">
- {papers.map(p=>{const v=cov(p.attempted,p.total);return <button type="button" key={p.paper_code} aria-pressed={code===p.paper_code} className="mban-paper-coverage-card" onClick={()=>choosePaper(p.paper_code)}>
- <span className="mban-paper-coverage-top"><strong>{p.paper_code==="PAPER_1"?"Paper 1":"Paper 2 · "+p.subject_name}</strong><b>{pct(v)}</b></span><Bar value={v}/><small>{p.total>0?fmt(p.attempted)+"/"+fmt(p.total)+" attempted":"No questions yet"}</small>
+ {papers.filter(p=>!singleAvailablePaper||p.paper_code!==singleAvailablePaper.paper_code).map(p=>{const v=cov(p.attempted,p.total);return p.total<=0?<div key={p.paper_code} className="mban-paper-coverage-card mban-paper-coming"><strong>{p.paper_code==="PAPER_1"?"Paper 1":"Paper 2 · "+p.subject_name}</strong><small>Coming soon</small></div>:<button type="button" key={p.paper_code} aria-pressed={code===p.paper_code} className="mban-paper-coverage-card" onClick={()=>choosePaper(p.paper_code)}>
+ <span className="mban-paper-coverage-top"><strong>{p.paper_code==="PAPER_1"?"Paper 1":"Paper 2 · "+p.subject_name}</strong><b>{coveragePct(v)}</b></span><Bar value={v}/><small>{fmt(p.attempted)+"/"+fmt(p.total)+" attempted"}</small>
  </button>})}
  </div>
- <div className="mban-coverage-heading"><h2>Unit-wise Coverage</h2><small>{completedCoverage}/{availableCoverage} completed</small></div>
- <div className="mban-coverage-filters" role="group" aria-label="Filter units by question coverage">
+ <div className="mban-coverage-heading"><h2>Unit-wise Coverage</h2><small>{completedCoverage}/{coverageUnits.length} completed{coverageUnits.length>availableCoverage?" · "+(coverageUnits.length-availableCoverage)+" coming soon":""}</small></div>
+ <div className="mban-coverage-controls"><div className="mban-coverage-filters" role="group" aria-label="Filter units by question coverage">
  {([{id:"all",label:"All"},{id:"not-started",label:"Not Started"},{id:"in-progress",label:"In Progress"},{id:"completed",label:"Completed"}] as const).map(f=><button type="button" key={f.id} aria-pressed={coverageFilter===f.id} onClick={()=>{setCoverageFilter(f.id);setOpen("")}}>{f.label}</button>)}
- </div>
+ </div><select className="mban-coverage-sort" aria-label="Sort units by coverage" value={coverageSort} onChange={e=>{setCoverageSort(e.target.value as "syllabus"|"weakest");setOpen("")}}><option value="syllabus">Syllabus order</option><option value="weakest">Lowest coverage first</option></select></div>
  <div className="mban-syllabus-grid">
- {visibleCoverage.map(u=>{const id="coverage-"+u.id,expanded=open===id,p=cov(u.covered,u.total),unitTopics=(data.topics||[]).filter(t=>t.unit_id===u.id&&t.total>0);return <article key={u.id} className="mban-card mban-coverage mban-coverage-compact" id={"mban-"+id}>
- <div className="mban-coverage-unit-head"><span className="mban-unit-number">{String(u.displayNumber).padStart(2,"0")}</span><strong className="mban-coverage-unit-title">{u.name}</strong><b data-text-tone={u.status==="completed"?"good":u.status==="unavailable"?"idle":"primary"}>{pct(p)}</b>{unitTopics.length>0&&<button type="button" className="mban-coverage-expand-btn" aria-label={(expanded?"Collapse":"Expand")+" topics for "+u.name} aria-expanded={expanded} aria-controls={"mban-topics-"+u.id} onClick={()=>toggle(id)}><ChevronDown size={16} className={expanded?"mban-turned":""}/></button>}</div>
- <Bar value={p} tone={u.status==="completed"?"good":u.status==="unavailable"?"idle":"primary"}/>
- <div className="mban-coverage-unit-footer"><small>{u.total>0?<><strong>{fmt(u.covered)}/{fmt(u.total)}</strong> attempted <span className="mban-coverage-dot">·</span> {fmt(Math.max(0,u.total-u.covered))} remaining</>:"No questions yet"}</small>{u.total>u.covered&&<button type="button" className="mban-btn mban-coverage-practice" disabled={busy||!code} onClick={()=>void drill(code,u.id,undefined,true)} aria-label={"Practise unattempted questions in "+u.name}><Play size={12}/> Practise</button>}</div>
+ {visibleCoverage.map(u=>{const id="coverage-"+u.id,expanded=open===id,p=cov(u.covered,u.total),unitTopics=(data.topics||[]).filter(t=>t.unit_id===u.id&&t.total>0);return <article key={u.id} className="mban-card mban-coverage mban-coverage-compact" data-unavailable={u.status==="unavailable"} id={"mban-"+id}>
+ <div className="mban-coverage-unit-head"><span className="mban-unit-number">{String(u.displayNumber).padStart(2,"0")}</span><strong className="mban-coverage-unit-title">{u.name}</strong>{u.status!=="unavailable"&&<b data-text-tone={u.status==="completed"?"good":"primary"}>{coveragePct(p)}</b>}{unitTopics.length>0&&<button type="button" className="mban-coverage-expand-btn" aria-label={(expanded?"Collapse":"Expand")+" topics for "+u.name} aria-expanded={expanded} aria-controls={"mban-topics-"+u.id} onClick={()=>toggle(id)}><ChevronDown size={16} className={expanded?"mban-turned":""}/></button>}</div>
+ {u.status==="unavailable"?<small className="mban-unit-coming">Coming soon</small>:<><Bar value={p} tone={u.status==="completed"?"good":"primary"}/>
+ <div className="mban-coverage-unit-footer"><small><strong>{fmt(u.covered)}/{fmt(u.total)}</strong> attempted <span className="mban-coverage-dot">·</span> {fmt(Math.max(0,u.total-u.covered))} remaining</small>{u.total>u.covered&&<button type="button" className="mban-btn mban-coverage-practice" disabled={busy||!code} onClick={()=>void drill(code,u.id,undefined,true)} aria-label={"Practise unattempted questions in "+u.name}><Play size={12}/> Practise</button>}</div></>}
  {expanded&&unitTopics.length>0&&<div className="mban-topic-expand" id={"mban-topics-"+u.id}><strong>Topic-wise Coverage</strong>{unitTopics.map(t=><div className="mban-stat-row" key={t.id}><div><strong>{t.name}</strong><b>{fmt(t.covered)}/{fmt(t.total)}</b></div><Bar value={cov(t.covered,t.total)} tone={t.covered>=t.total?"good":"primary"}/></div>)}</div>}
  </article>})}
  </div>
