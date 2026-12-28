@@ -10,7 +10,8 @@ import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import "./profile.css";
 
 type Section="overview"|"personal"|"exam"|"subscription"|"payments"|"settings"|"help";
-const groups=[
+type ProfileMenuItem={id:Exclude<Section,"overview">;title:string;description:string;Icon:typeof UserRound};
+const groups:{title:string;items:ProfileMenuItem[]}[]=[
  {title:"Your Account",items:[{id:"personal" as const,title:"Personal Information",description:"Manage personal details",Icon:UserRound},{id:"exam" as const,title:"Exam Preferences",description:"Subject and exam goals",Icon:GraduationCap}]},
  {title:"Membership & Payments",items:[{id:"subscription" as const,title:"My Subscription",description:"Plan and validity",Icon:Crown},{id:"payments" as const,title:"Payment History",description:"Transactions and receipts",Icon:Receipt}]},
  {title:"Settings & Support",items:[{id:"settings" as const,title:"Account Settings",description:"Security and privacy",Icon:Settings},{id:"help" as const,title:"Help & Support",description:"Get help with Mock Buddy",Icon:Headphones}]}
