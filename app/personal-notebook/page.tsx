@@ -36,7 +36,7 @@ export default function PersonalNotebookPage(){
  const [meta,setMeta]=useState<Record<string,{paper:string;eligible:boolean}>>({}),[revisions,setRevisions]=useState<Record<string,Revision>>({}),[notesAvailable,setNotesAvailable]=useState(false),[assetUrls,setAssetUrls]=useState<Record<string,string>>({});
  const [tab,setTab]=useState<Tab>("all"),[query,setQuery]=useState(""),[paper,setPaper]=useState(""),[unit,setUnit]=useState(""),[sort,setSort]=useState("recent"),[revisionFilter,setRevisionFilter]=useState(""),[selected,setSelected]=useState(""),[mobileDetail,setMobileDetail]=useState(false),[filtersOpen,setFiltersOpen]=useState(false),[hide,setHide]=useState(false),[revealed,setRevealed]=useState(false),[chosen,setChosen]=useState<string[]>([]);
  const [loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[savingBookmark,setSavingBookmark]=useState(""),[starting,setStarting]=useState(false),[limit,setLimit]=useState(60);
- const detailRef=useRef<HTMLElement>(null),listRef=useRef<HTMLDivElement>(null),bookmarkLock=useRef(false),drillLock=useRef(false);
+ const detailRef=useRef<HTMLElement>(null),listRef=useRef<HTMLDivElement>(null),bookmarkLock=useRef(false),drillLock=useRef(false),listScrollY=useRef(0),wasMobileDetail=useRef(false);
  const load=useCallback(async()=>{
   setLoading(true);setError("");setNotice("");
   try{
@@ -90,8 +90,36 @@ export default function PersonalNotebookPage(){
  const currentId=current?.id;
  useEffect(()=>{setRevealed(false);setChosen([])},[currentId,tab,hide]);
  useEffect(()=>{setLimit(60);setMobileDetail(false)},[tab,query,paper,unit,sort,revisionFilter]);
- const choose=(r:Row)=>{setSelected(r.id);setMobileDetail(true);setRevealed(false);setChosen([]);if(window.matchMedia("(max-width:700px)").matches)requestAnimationFrame(()=>detailRef.current?.scrollIntoView({block:"start",behavior:"instant" as ScrollBehavior}));};
- const go=(i:number)=>{if(i<0||i>=filtered.length)return;setLimit(n=>Math.max(n,i+1));choose(filtered[i]);requestAnimationFrame(()=>listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({block:"nearest"}));};
+ // Scroll only after the mobile list/detail switch has committed to the DOM.
+ useEffect(()=>{
+  if(!window.matchMedia("(max-width:760px)").matches)return;
+  if(!mobileDetail||!currentId){
+   if(wasMobileDetail.current){
+    wasMobileDetail.current=false;
+    const frame=requestAnimationFrame(()=>window.scrollTo({top:listScrollY.current,behavior:"instant" as ScrollBehavior}));
+    return()=>cancelAnimationFrame(frame);
+   }
+   return;
+  }
+  wasMobileDetail.current=true;
+  const frame=requestAnimationFrame(()=>{
+   const detail=detailRef.current;
+   if(!detail)return;
+   const header=document.querySelector(".mn-shell .mm-shared-student-header");
+   const headerHeight=header?.getBoundingClientRect().height||0;
+   window.scrollTo({top:Math.max(0,window.scrollY+detail.getBoundingClientRect().top-headerHeight-8),behavior:"instant" as ScrollBehavior});
+  });
+  return()=>cancelAnimationFrame(frame);
+ },[mobileDetail,currentId]);
+ const choose=(r:Row)=>{
+  if(window.matchMedia("(max-width:760px)").matches&&!mobileDetail)listScrollY.current=window.scrollY;
+  setSelected(r.id);setMobileDetail(true);setRevealed(false);setChosen([]);
+ };
+ const go=(i:number)=>{
+  if(i<0||i>=filtered.length)return;
+  setLimit(n=>Math.max(n,i+1));choose(filtered[i]);
+  if(window.matchMedia("(min-width:761px)").matches)requestAnimationFrame(()=>listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({block:"nearest"}));
+ };
  const counts={all:rows.length,correct:correct.length,incorrect:incorrect.length,bookmarks:bookmarks.length};
  const candidates=rows.filter(r=>r.eligible&&(r.saved||!!r.wrong&&!r.right)).length;
  const toggleBookmark=async(r:Row)=>{
