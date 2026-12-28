@@ -1,4 +1,7 @@
 "use client";
+import BrandLogo from "@/components/brand/BrandLogo";
+import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
+
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -50,13 +53,13 @@ export default function AdminLoginPage() {
     }
   }
 
-  if (checking) return <main className="auth-page"><section className="auth-shell"><div className="auth-form-side auth-form-side-full"><div className="auth-form-wrap">Checking administrator session…</div></div></section></main>;
+  if (checking) return <MockMasterLoading variant="admin" title="Checking administrator session…"/>;
 
   return (
     <main className="auth-page">
       <section className="auth-shell">
         <div className="auth-aside">
-          <a className="brand auth-brand" href="/"><span className="brand-mark">M</span>Mock Buddy</a>
+          <a className="brand auth-brand" href="/"><BrandLogo tone="dark" size="wide"/></a>
           <div className="auth-aside-copy">
             <span className="auth-kicker">RESTRICTED ACCESS</span>
             <h1>Administrator<br /><span>control centre.</span></h1>
@@ -67,10 +70,11 @@ export default function AdminLoginPage() {
               <div><span>✓</span> Separate from student sign-in</div>
             </div>
           </div>
-          <p className="auth-aside-foot">Mock Buddy Administration</p>
+          <p className="auth-aside-foot">Mock Buddy Administration · A Buddy for Every Attempt.</p>
         </div>
         <div className="auth-form-side">
           <div className="auth-form-wrap">
+            <a href="/" className="mb-admin-mobile-brand"><BrandLogo size="wide"/></a>
             <a className="auth-back" href="/">← Back to homepage</a>
             <span className="auth-kicker">ADMINISTRATOR SIGN IN</span>
             <h2>Admin login</h2>

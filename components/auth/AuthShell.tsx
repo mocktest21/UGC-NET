@@ -1,3 +1,4 @@
+import BrandLogo from "@/components/brand/BrandLogo";
 import type { ReactNode } from "react";
 import { Inter } from "next/font/google";
 import Link from "next/link";
@@ -8,15 +9,15 @@ import s from "./auth-redesign.module.css";
 const inter=Inter({subsets:["latin"],display:"swap"});
 type Props={ mode:"login"|"signup"|"recovery"; title:string; intro:string; children:ReactNode };
 
-function Brand() {
-  return <Link href="/" className={s.brand} aria-label="Mock Buddy home"><span className={s.mark} aria-hidden="true">M</span>Mock Buddy</Link>;
+function Brand({dark=false}:{dark?:boolean}) {
+  return <Link href="/" className={s.brand} aria-label="Mock Buddy home"><BrandLogo tone={dark?"dark":"light"} size="wide"/></Link>;
 }
 
 export function AuthShell({mode,title,intro,children}:Props) {
   return <main className={`${theme.theme} ${s.page} ${inter.className}`}>
     <div className={`${s.shell} ${mode==="recovery"?s.recoveryShell:""}`}>
       {mode!=="recovery"&&<aside className={s.aside}>
-        <Brand/>
+        <Brand dark/>
         <div className={s.asideCopy}>
           <span className={s.asideKicker}><Target size={17} aria-hidden="true"/> YOUR NEXT STEP MATTERS</span>
           <h2 className={s.asideTitle}>{mode==="signup"?"Big goals begin":"Keep moving"}<br/><span>{mode==="signup"?"with small steps.":"towards your goal."}</span></h2>
@@ -34,7 +35,7 @@ export function AuthShell({mode,title,intro,children}:Props) {
           </div>
           <p className={s.artNote}>Success is built in the sessions no one sees.</p>
         </div>
-        <p className={s.asideFoot}>Practice. Improve. Achieve.</p>
+        <p className={s.asideFoot}>A Buddy for Every Attempt.</p>
       </aside>}
       <div className={s.formSide}>
         <div className={s.mobileBrand}><Brand/></div>
@@ -46,6 +47,7 @@ export function AuthShell({mode,title,intro,children}:Props) {
           <h1 className={s.heading}>{title}</h1>
           <p className={s.intro}>{intro}</p>
           {children}
+          <p className="mb-auth-tagline">A Buddy for Every Attempt.</p>
         </div>
       </div>
     </div>

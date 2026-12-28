@@ -1,4 +1,6 @@
 "use client";
+import BrandLogo from "@/components/brand/BrandLogo";
+
 import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import { useRouter } from "next/navigation";
@@ -167,7 +169,7 @@ export default function AdminSyllabusPage(){
 
  function mapped(r:Row){return level==="units"?counts.filter(x=>x.unit_id===r.id).length:counts.filter(x=>x.topic_id===r.id).length;}
  if(checking)return <MockMasterLoading variant="admin" title="Loading syllabus manager"/>;
- if(!admin)return <main className="sy-state"><section><h1>Administrator access required</h1><p>This module is restricted to authorised administrators.</p><button onClick={()=>router.replace("/admin/login")}>Go to admin login</button></section></main>;
+ if(!admin)return <main className="sy-state"><section><BrandLogo size="wide"/><h1>Administrator access required</h1><p>This module is restricted to authorised administrators.</p><button onClick={()=>router.replace("/admin/login")}>Go to admin login</button></section></main>;
  return <main className="sy-shell">
   <AdminNavigation onSignOut={async()=>{await supabase.auth.signOut();router.replace("/admin/login");}} />
   <header className="sy-header"><div><span>CONTENT MANAGEMENT</span><h1>Syllabus Manager</h1><p>Manage the exam hierarchy used by Question Bank and student practice.</p></div><div className="sy-header-actions"><button className="sy-secondary" onClick={()=>{setShowImport(v=>!v);setShowForm(false);}}>⇧ Excel Import</button><button className="sy-primary" onClick={openCreate}>＋ Add {LEVELS.find(x=>x.key===level)!.singular}</button></div></header>

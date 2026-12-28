@@ -196,6 +196,6 @@ export default function StudentSectionPage({section}:{section:Section}){
     })()}
    </div>}
    {section==="personal-notebook"&&<div className="mm-workspace-empty"><span>✎</span><h2>Your notebook is ready</h2><p>Saved notes and bookmarked questions will appear here.</p></div>}
-  </section><footer className="mm-workspace-footer">© {new Date().getFullYear()} Mock Buddy <span>Practice. Improve. Achieve.</span></footer>
+  </section><footer className="mm-workspace-footer">© {new Date().getFullYear()} Mock Buddy <span>A Buddy for Every Attempt.</span></footer>
  </main>;
 }

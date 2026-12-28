@@ -1,4 +1,6 @@
 "use client";
+import BrandLogo from "@/components/brand/BrandLogo";
+
 
 import { useEffect, useState } from "react";
 import { BarChart3, BookOpen, Bookmark, Check, CheckCircle2, CircleX, Clock3, RotateCcw, SlidersHorizontal, Target, Zap } from "lucide-react";
@@ -6,7 +8,7 @@ import v from "./homepage-visuals.module.css";
 
 function MiniScreen({ kind }: { kind: "desktop" | "tablet" | "phone" }) {
   return <div className={`${v.screen} ${v[kind]}`}>
-    <div className={v.miniHeader}><span>M</span><b>Mock Buddy</b><i/></div>
+    <div className={v.miniHeader}><BrandLogo size="mini"/><i/></div>
     <div className={v.miniBody}>
       {kind === "desktop" && <div className={v.miniSidebar}><i/><i/><i/><i/></div>}
       <div className={v.miniMain}>
@@ -96,7 +98,7 @@ export function ScrollReveal() {
 
 function PreviewFrame({ title, children }: { title: string; children: React.ReactNode }) {
   return <div className={v.frame}>
-    <div className={v.frameTop}><div className={v.frameBrand}><span>M</span><b>{title}</b></div><span className={v.previewLabel}>Interactive example</span></div>
+    <div className={v.frameTop}><div className={v.frameBrand}><BrandLogo compact size="symbol"/><b>{title}</b></div><span className={v.previewLabel}>Interactive example</span></div>
     <div className={v.frameContent}>{children}</div>
   </div>;
 }

@@ -1,4 +1,6 @@
 "use client";
+import BrandLogo from "@/components/brand/BrandLogo";
+
 import Link from "next/link";
 import {useEffect,useState} from "react";
 import {ArrowRight,House,GraduationCap,Target,HeartHandshake,Telescope,ClipboardList,ChartNoAxesCombined,TrendingUp,ChevronRight,Check} from "lucide-react";
@@ -19,7 +21,7 @@ export default function AboutPage(){
  },[]);
  const home=auth==="student"?"/dashboard":"/";
  return <div className="mb-about-shell">
-  <header className="mb-about-header"><Link href={home} className="mb-about-brand"><span aria-hidden="true">M</span>Mock Buddy</Link><Link href={home} className="mb-about-home" aria-label="Back to Home"><House size={17}/><span>Back to Home</span></Link></header>
+  <header className="mb-about-header"><Link href={home} className="mb-about-brand"><BrandLogo tone="dark" size="nav"/></Link><Link href={home} className="mb-about-home" aria-label="Back to Home"><House size={17}/><span>Back to Home</span></Link></header>
   <main className="mb-about-main">
    <section className="mb-about-hero" aria-label="The Mock Buddy story">
     <div className="mb-about-hero-main">
@@ -32,6 +34,6 @@ export default function AboutPage(){
    <section className="mb-about-section"><div className="mb-about-section-heading"><h2>The Mock Buddy Way</h2><p>One connected preparation journey.</p></div><ol className="mb-about-journey">{journey.map(({Icon,title,detail,tone},i)=><li className={"mb-about-step "+tone} key={title}><div className="mb-about-step-top"><span className="mb-about-icon"><Icon size={23}/></span><span className="mb-about-step-number" aria-hidden="true">0{i+1}</span></div><div className="mb-about-step-copy"><h3>{title}</h3><p>{detail}</p></div></li>)}</ol></section>
    <section className="mb-about-close"><span className="mb-about-close-icon"><HeartHandshake size={27}/></span><div className="mb-about-close-copy"><h2>Your goal. Your journey. Your Buddy.</h2><p>Take the next step towards your dreams.</p></div><div className="mb-about-actions"><Link className="mb-about-secondary" href="/contact">Contact Us</Link>{auth==="loading"?<span className="mb-about-primary" aria-disabled="true">Start Practising <ArrowRight size={16}/></span>:<Link className="mb-about-primary" href={auth==="student"?"/practice":"/signup"}>Start Practising <ArrowRight size={16}/></Link>}</div></section>
   </main>
-  <footer className="mb-about-footer"><strong>Mock Buddy</strong><span>Practice. Improve. Achieve.</span></footer>
+  <footer className="mb-about-footer"><BrandLogo tone="white" size="footer"/><span>A Buddy for Every Attempt.</span></footer>
  </div>;
 }

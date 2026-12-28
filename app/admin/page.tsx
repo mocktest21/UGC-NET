@@ -1,4 +1,6 @@
 "use client";
+import BrandLogo from "@/components/brand/BrandLogo";
+
 
 import { useEffect, useRef, useState } from "react";
 import * as XLSX from "xlsx";
@@ -116,7 +118,7 @@ export default function AdminDashboardPage(){
   async function signOut(){await supabase.auth.signOut();router.replace("/login");}
 
   if(loading)return <MockMasterLoading variant="admin" title="Preparing your admin workspace"/>;
-  if(!isAdmin)return <main className="aw-state"><section style={{maxWidth:480,margin:"12vh auto",padding:32,background:"#fff",borderRadius:18,textAlign:"center"}}><h1>Administrator access required</h1><p>This workspace is restricted to authorised Mock Buddy administrators. Sign in with your administrator account to continue.</p><div style={{display:"flex",gap:10,justifyContent:"center",flexWrap:"wrap",marginTop:20}}><button onClick={async()=>{await supabase.auth.signOut();router.replace("/admin/login");}}>Go to admin login</button><button onClick={()=>router.replace("/dashboard")}>Return to student dashboard</button></div></section></main>;
+  if(!isAdmin)return <main className="aw-state"><section style={{maxWidth:480,margin:"12vh auto",padding:32,background:"#fff",borderRadius:18,textAlign:"center"}}><BrandLogo size="wide"/><h1>Administrator access required</h1><p>This workspace is restricted to authorised Mock Buddy administrators. Sign in with your administrator account to continue.</p><div style={{display:"flex",gap:10,justifyContent:"center",flexWrap:"wrap",marginTop:20}}><button onClick={async()=>{await supabase.auth.signOut();router.replace("/admin/login");}}>Go to admin login</button><button onClick={()=>router.replace("/dashboard")}>Return to student dashboard</button></div></section></main>;
   if(error && !counts.questions && !counts.students) { /* Show the workspace with a visible data warning. */ }
   return (
     <main className="aw-shell">
@@ -153,7 +155,7 @@ export default function AdminDashboardPage(){
           </section>
           <div className="aw-section-heading aw-modules-heading"><div><h2>Workspace modules</h2><p>Choose an area to manage. Additional modules will be enabled as they are built.</p></div></div>
           <section className="aw-modules">{modules.map((m)=> <article className={m.status==="Available"?"aw-module":"aw-module planned"} key={m.title}><div className="aw-module-top"><span>{m.icon}</span><small className={m.status==="Available"?"ready":""}>{m.status}</small></div><h3>{m.title}</h3><p>{m.description}</p>{m.status==="Available"?<a href={m.href}>Open module <b>→</b></a>:<span className="aw-planned-label">In development</span>}</article>)}</section>
-          <footer className="aw-footer">Mock Buddy Administration <span>Practice. Improve. Achieve.</span></footer>
+          <footer className="aw-footer">Mock Buddy Administration <span>A Buddy for Every Attempt.</span></footer>
         </div>
       </section>
     </main>

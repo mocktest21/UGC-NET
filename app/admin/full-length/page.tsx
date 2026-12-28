@@ -1,4 +1,6 @@
 "use client";
+import BrandLogo from "@/components/brand/BrandLogo";
+
 import { ChangeEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as XLSX from "xlsx";
@@ -81,7 +83,7 @@ export default function FullLengthAdminPage(){
   if(error){setMessage(error.message);return;}setPublished(true);setMessage("Published successfully. New questions added to Question Bank: "+data.added_to_question_bank+". Existing duplicates reused: "+data.duplicates_reused+".");
  }
  if(checking)return <MockMasterLoading variant="admin" title="Verifying administrator access"/>;
- if(!admin)return <main className="fl-state"><h1>Administrator access required</h1><button onClick={()=>router.replace("/admin/login")}>Admin login</button></main>;
+ if(!admin)return <main className="fl-state"><BrandLogo size="wide"/><h1>Administrator access required</h1><button onClick={()=>router.replace("/admin/login")}>Admin login</button></main>;
  return <main className="fl-shell">
   <AdminNavigation onSignOut={async()=>{await db?.auth.signOut();router.replace("/admin/login");}}/>
   <div className="fl-content">

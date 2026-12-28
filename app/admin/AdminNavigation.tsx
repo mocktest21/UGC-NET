@@ -1,4 +1,6 @@
 "use client";
+import BrandLogo from "@/components/brand/BrandLogo";
+
 
 import { usePathname } from "next/navigation";
 import "./admin-navigation.css";
@@ -30,8 +32,7 @@ export default function AdminNavigation({ onSignOut }: Props) {
   return (
     <aside className="admin-nav" aria-label="Admin workspace">
       <a className="admin-nav-brand" href="/admin">
-        <span className="admin-nav-mark">m.</span>
-        <span className="admin-nav-brand-copy"><b>mockbuddy</b><small>ADMIN STUDIO</small></span>
+        <BrandLogo tone="dark" size="nav"/><span className="admin-nav-brand-copy"><small>ADMIN STUDIO</small></span>
       </a>
       <div className="admin-nav-workspace"><span className="admin-nav-workspace-dot" /><span>Workspace</span><b>LIVE</b></div>
       <nav aria-label="Admin navigation">

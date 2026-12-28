@@ -1,4 +1,6 @@
 "use client";
+import BrandLogo from "@/components/brand/BrandLogo";
+
 
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -494,7 +496,7 @@ export default function AdminQuestionsPage() {
   }
 
   if (checking) return <MockMasterLoading variant="table" title="Verifying administrator access"/>;
-  if (!admin) return <main className="aq-state"><div className="aq-denied"><span>403</span><h1>Administrator access required</h1><p>This area is restricted to authorised Mock Buddy administrators.</p><button onClick={async () => { await supabase.auth.signOut(); router.replace("/admin/login"); }}>Go to admin login</button><button onClick={() => router.replace("/dashboard")}>Return to dashboard</button></div></main>;
+  if (!admin) return <main className="aq-state"><div className="aq-denied"><BrandLogo size="wide"/><span>403</span><h1>Administrator access required</h1><p>This area is restricted to authorised Mock Buddy administrators.</p><button onClick={async () => { await supabase.auth.signOut(); router.replace("/admin/login"); }}>Go to admin login</button><button onClick={() => router.replace("/dashboard")}>Return to dashboard</button></div></main>;
 
   return (
     <main className="aq-shell">

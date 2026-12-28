@@ -1,3 +1,4 @@
+import MockBuddyLogo from "@/components/brand/BrandLogo";
 import type {Metadata} from "next";
 import Link from "next/link";
 import {ArrowUpRight,ArrowRight,Headset,House,HeartHandshake,MessageCircle,Mail,Send,Instagram,CircleHelp,Settings,MessageSquare} from "lucide-react";
@@ -32,7 +33,7 @@ function SupportIllustration(){return <svg className="mb-contact-mascot" viewBox
  </svg>}
 export default function Contact(){
  return <div className="mb-contact-page">
-  <header className="mb-contact-header"><Link href="/dashboard" className="mb-contact-brand"><span>M</span>Mock Buddy</Link><Link href="/dashboard" className="mb-contact-home"><House size={17}/><span>Back to Home</span></Link></header>
+  <header className="mb-contact-header"><Link href="/dashboard" className="mb-contact-brand"><MockBuddyLogo tone="dark" size="nav"/></Link><Link href="/dashboard" className="mb-contact-home"><House size={17}/><span>Back to Home</span></Link></header>
   <main className="mb-contact-main">
    <div className="mb-contact-heading"><h1>Contact Us</h1><p>We're here to make your preparation journey smoother.</p></div>
    <div className="mb-contact-layout">
@@ -45,6 +46,6 @@ export default function Contact(){
    <div className="mb-contact-feedback"><span><HeartHandshake size={24}/></span><div><strong>Help us make Mock Buddy better.</strong><p>Your suggestions help shape a better learning experience.</p></div></div>
    <p className="mb-contact-notice">Official contact channels are not available yet. Verified contact details will be added before launch.</p>
   </main>
-  <footer className="mb-contact-footer"><strong>Mock Buddy</strong><span>Your Preparation Partner</span></footer>
+  <footer className="mb-contact-footer"><MockBuddyLogo tone="white" size="footer"/><span>A Buddy for Every Attempt.</span></footer>
  </div>;
 }

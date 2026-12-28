@@ -1,4 +1,6 @@
 "use client";
+import BrandLogo from "@/components/brand/BrandLogo";
+
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -131,7 +133,7 @@ export default function OnboardingPage() {
   const Icon=stepIcons[step];
   const selectedSubject=subjects.find(subject=>subject.id===subjectId);
   return <main className={`${theme.theme} ${inter.className} ${s.page}`}>
-    <header className={s.header}><Link href="/" className={s.brand}><span className={s.mark} aria-hidden="true">M</span>Mock Buddy</Link><span className={s.headerNote}>Your preparation, your pace</span></header>
+    <header className={s.header}><Link href="/" className={s.brand}><BrandLogo size="nav"/></Link><span className={s.headerNote}>A Buddy for Every Attempt.</span></header>
     {loading||!ready?<section className={`${s.card} ${s.center}`}>
       <div className={s.icon}>{loading?<Loader2 size={24} className={s.spinner} aria-hidden="true"/>:<BookOpen size={24} aria-hidden="true"/>}</div>
       <h1 className={s.title}>{loading?"Preparing your workspace…":"Let’s try that again."}</h1>

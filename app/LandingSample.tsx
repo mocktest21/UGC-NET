@@ -1,4 +1,6 @@
 "use client";
+import BrandLogo from "@/components/brand/BrandLogo";
+
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -26,7 +28,7 @@ export function SampleQuiz(){
  function next(){interacted.current=true;if(index===questions.length-1)setFinished(true);else{setIndex(i=>i+1);setSelected(null);}}
  function restart(){interacted.current=true;setIndex(0);setSelected(null);setAnswers([]);setSaved([]);setFinished(false);}
  return <div className={s.quiz}>
-  <div className={s.quizTop}><div className={s.quizBrand}><span className={s.quizMark}>M</span><div><strong>Mini practice</strong><small>UGC NET · Paper 1</small></div></div><span className={s.sampleLabel}>Free sample</span></div>
+  <div className={s.quizTop}><div className={s.quizBrand}><BrandLogo compact size="symbol"/><div><strong>Mini practice</strong><small>UGC NET · Paper 1</small></div></div><span className={s.sampleLabel}>Free sample</span></div>
   <div className={s.quizProgress} aria-hidden="true">{questions.map((_,i)=><span key={i} data-active={finished||i<=index}/>)}</div>
   {finished?<div className={s.quizResult}><div className={s.resultIcon}><CheckCircle2 size={32} aria-hidden="true"/></div><h2 ref={heading} tabIndex={-1}>First practice complete!</h2><p>You answered {score} of {questions.length} correctly.</p><div className={s.resultStats}><div><strong>{score}/{questions.length}</strong><span>Correct</span></div><div><strong>{questions.length-score}</strong><span>To revisit</span></div><div><strong>{saved.length}</strong><span>Saved here</span></div></div><p className={s.sampleNote}>In your account, use your test history and notebook to guide revision. This sample stays on this page.</p><Link href="/signup" className={s.quizPrimary}>Start my preparation <ArrowRight size={17}/></Link><button type="button" className={s.restart} onClick={restart}><RotateCcw size={16}/> Try again</button></div>:<div className={s.quizBody}>
    <div className={s.questionMeta}><span>{q.unit}</span><span>Question {index+1} of {questions.length}</span></div>

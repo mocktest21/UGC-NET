@@ -1,4 +1,6 @@
 "use client";
+import BrandLogo from "@/components/brand/BrandLogo";
+
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -157,7 +159,7 @@ export default function AdminTestBuilderPage() {
   }
 
   if(checking)return <MockMasterLoading variant="admin" title="Verifying administrator access"/>;
-  if(!admin)return <main className="tb-state"><div className="tb-denied"><h1>Administrator access required</h1><p>Sign in using the dedicated administrator login.</p><button onClick={()=>router.replace("/admin/login")}>Admin login</button></div></main>;
+  if(!admin)return <main className="tb-state"><div className="tb-denied"><BrandLogo size="wide"/><h1>Administrator access required</h1><p>Sign in using the dedicated administrator login.</p><button onClick={()=>router.replace("/admin/login")}>Admin login</button></div></main>;
 
   return <main className="tb-shell">
     <AdminNavigation onSignOut={async()=>{await db.auth.signOut();router.replace("/admin/login");}} />
