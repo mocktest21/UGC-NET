@@ -403,3 +403,44 @@
  .mn-shell .mn-redesign .mn-review{padding:10px}
  .mn-shell .mn-redesign .mn-review-nav .mn-btn{font-size:11px;gap:3px}
 }
+
+/* Floating question cards: shared desktop and mobile treatment.
+   The list itself is transparent so the page background is visible between cards. */
+.mn-shell .mn-redesign .mn-question-list{
+ background:transparent;border:0;border-radius:0;box-shadow:none;
+}
+.mn-shell .mn-redesign .mn-question-list>header{
+ padding:2px 2px 10px;border:0;
+}
+.mn-shell .mn-redesign .mn-list-scroll{
+ grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;
+ padding:3px 4px 8px;
+}
+.mn-shell .mn-redesign .mn-list-item{
+ width:100%;max-width:100%;min-width:0;
+ grid-template-columns:minmax(0,1fr);gap:6px;
+ padding:11px 12px;
+ border:1px solid #e0e5ee;border-radius:12px;
+ background:#fff;
+ box-shadow:0 2px 5px rgba(23,32,51,.045),0 4px 12px rgba(23,32,51,.035);
+ transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease;
+}
+.mn-shell .mn-redesign .mn-list-item[aria-current=true]{
+ background:#f3f1ff;border-color:#a8a2ed;
+ box-shadow:0 0 0 1px #a8a2ed40,0 3px 9px rgba(67,56,202,.08);
+}
+@media(hover:hover) and (pointer:fine){
+ .mn-shell .mn-redesign .mn-list-item:hover:not([aria-current=true]){
+  border-color:#c7c2ef;background:#fdfcff;
+  box-shadow:0 4px 12px rgba(23,32,51,.09);
+ }
+}
+.mn-shell .mn-redesign .mn-list-item:focus-visible{outline-offset:1px}
+.mn-shell .mn-redesign .mn-more{margin:2px 0 0;justify-self:stretch}
+@media(max-width:760px){
+ .mn-shell .mn-redesign .mn-list-scroll{gap:10px;padding:2px 1px 6px}
+ .mn-shell .mn-redesign .mn-list-item{padding:11px 12px;border-radius:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ .mn-shell .mn-redesign .mn-list-item{transition:none}
+}
