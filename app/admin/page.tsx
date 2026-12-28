@@ -12,7 +12,7 @@ import AdminNavigation from "./AdminNavigation";
 
 type Counts = { questions:number; approved:number; drafts:number; imports:number; tests:number; students:number };
 const modules = [
-  { title:"Question Bank", description:"Create, classify, review and approve questions.", href:"/admin/questions", icon:"▦", status:"Available" },
+  { title:"Question Bank", description:"Upload, classify, review and approve questions.", href:"/admin/questions", icon:"▦", status:"Available" },
   { title:"Test Builder", description:"Create practice tests and schedule live examinations.", href:"/admin/tests", icon:"▤", status:"Available" },
   { title:"Student Management", description:"View registrations, profiles and exam preferences.", href:"#", icon:"♙", status:"Coming next" },
   { title:"Analytics & Reports", description:"Monitor attempts, scores and question performance.", href:"#", icon:"⌁", status:"Coming next" },
@@ -126,7 +126,7 @@ export default function AdminDashboardPage(){
         <AdminNavigation onSignOut={signOut}/>
         <header className="aw-topbar"><div><span className="aw-breadcrumb">Mock Buddy / Admin</span><h1>Admin overview</h1></div><div className="aw-user"><span>{adminName.slice(0,1).toUpperCase()}</span><div><b>{adminName}</b><small>Administrator</small></div></div></header>
         <div className="aw-content">
-          <section className="aw-welcome"><div><span>CONTROL CENTRE</span><h2>Welcome back, {adminName}.</h2><p>Manage your question content, imports and examination operations from one place.</p></div><a href="/admin/questions" className="aw-cta">＋ Add question</a></section>
+          <section className="aw-welcome"><div><span>CONTROL CENTRE</span><h2>Welcome back, {adminName}.</h2><p>Manage your question content, imports and examination operations from one place.</p></div></section>
           <details className="aw-schedule-disclosure">
             <summary><span><b>Exam schedule settings</b><small>Manage Paper 2 subject dates and Excel uploads</small></span><i>＋</i></summary>
             <section className="aw-exam-schedule">

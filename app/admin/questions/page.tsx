@@ -2,7 +2,7 @@
 import BrandLogo from "@/components/brand/BrandLogo";
 
 
-import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
+import { ChangeEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as XLSX from "xlsx";
 import { strFromU8, unzipSync } from "fflate";
@@ -16,12 +16,6 @@ type QuestionRow = { id: string; status: string; question_type: string; difficul
 type ImportRow = Record<string, unknown>;
 type ImportedAsset = { path: string; where: string; role: string; option_id?: string | null; width?: number; height?: number; content_type?: string; data: Uint8Array };
 
-const QUESTION_TYPES = [
-  ["single_choice", "Single choice"], ["multiple_choice", "Multiple choice"],
-  ["assertion_reason", "Assertion–Reason"], ["matching", "Matching"],
-  ["passage", "Passage-based"], ["numerical", "Numerical"],
-  ["short_answer", "Short answer"], ["ordering", "Ordering"], ["true_false", "True / False"],
-];
 const EMPTY_JSON = "{}";
 
 export default function AdminQuestionsPage() {
@@ -29,12 +23,11 @@ export default function AdminQuestionsPage() {
   const [supabase] = useState(() => (typeof window === "undefined" ? null : createSupabaseBrowserClient()) as ReturnType<typeof createSupabaseBrowserClient>);
   const [checking, setChecking] = useState(true);
   const [admin, setAdmin] = useState(false);
-  const [tab, setTab] = useState<"bank" | "create" | "import">("bank");
+  const [tab, setTab] = useState<"bank" | "import">("bank");
   const [exams, setExams] = useState<Taxonomy[]>([]);
   const [papers, setPapers] = useState<Taxonomy[]>([]);
   const [subjects, setSubjects] = useState<Taxonomy[]>([]);
   const [units, setUnits] = useState<Taxonomy[]>([]);
-  const [topics, setTopics] = useState<Taxonomy[]>([]);
   const [questions, setQuestions] = useState<QuestionRow[]>([]);
   const [bankPaperFilter,setBankPaperFilter]=useState("");
   const [bankUnitFilter,setBankUnitFilter]=useState("");
@@ -51,22 +44,10 @@ export default function AdminQuestionsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [message, setMessage] = useState("");
-  const [saving, setSaving] = useState(false);
   const [examId, setExamId] = useState("");
   const [paperId, setPaperId] = useState("");
   const [subjectId, setSubjectId] = useState("");
   const [unitId, setUnitId] = useState("");
-  const [topicId, setTopicId] = useState("");
-  const [type, setType] = useState("single_choice");
-  const [difficulty, setDifficulty] = useState("moderate");
-  const [stem, setStem] = useState("");
-  const [optionsText, setOptionsText] = useState("A. Option one\nB. Option two\nC. Option three\nD. Option four");
-  const [answerText, setAnswerText] = useState('{"correct_option_id":"A"}');
-  const [explanation, setExplanation] = useState("");
-  const [marks, setMarks] = useState("2");
-  const [negativeMarks, setNegativeMarks] = useState("0.5");
-  const [sourceLabel, setSourceLabel] = useState("");
-  const [sourceYear, setSourceYear] = useState("");
   const [fileName, setFileName] = useState("");
   const [importRows, setImportRows] = useState<ImportRow[]>([]);
   const [zipAssets, setZipAssets] = useState<Record<number, ImportedAsset[]>>({});
@@ -131,14 +112,6 @@ export default function AdminQuestionsPage() {
     })();
   }, [admin, subjectId, supabase]);
 
-  useEffect(() => {
-    if (!admin || !unitId) { setTopics([]); return; }
-    void (async () => {
-      const { data } = await supabase.from("topics").select("id,name,unit_id").eq("unit_id", unitId).eq("is_active", true).order("display_order");
-      setTopics((data || []) as Taxonomy[]);
-      setTopicId("");
-    })();
-  }, [admin, unitId, supabase]);
 
   async function loadQuestions() {
     setLoadingBank(true);
@@ -183,13 +156,6 @@ export default function AdminQuestionsPage() {
     return questions.filter((item) => [item.id, item.question_type, item.status, item.difficulty || ""].some((v) => v.toLowerCase().includes(q)));
   }, [questions, search]);
 
-  function parseOptions() {
-    if (["numerical", "short_answer", "true_false", "passage"].includes(type)) return [];
-    return optionsText.split("\n").map((line) => line.trim()).filter(Boolean).map((line, index) => {
-      const match = line.match(/^([A-Z0-9]+)[.)-]\s*(.*)$/);
-      return { id: match?.[1] || String.fromCharCode(65 + index), text: match?.[2] || line };
-    });
-  }
 
   async function changeQuestionStatus(questionId: string, nextStatus: string) {
     setMessage("");
@@ -272,38 +238,6 @@ export default function AdminQuestionsPage() {
     await loadQuestions();
   }
 
-  async function createQuestion(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setMessage("");
-    let answerKey: Record<string, unknown>;
-    try { answerKey = JSON.parse(answerText); }
-    catch { setMessage("Answer key must be valid JSON."); return; }
-    if (!examId || !paperId || !subjectId || !stem.trim()) { setMessage("Select the examination, paper, subject and enter the question."); return; }
-    setSaving(true);
-    const options = parseOptions();
-    const { data, error } = await supabase.rpc("admin_create_question", {
-      p_question: {
-        exam_id: examId, paper_id: paperId, subject_id: subjectId,
-        unit_id: unitId || null, topic_id: topicId || null,
-        question_type: type, difficulty, language_code: "en",
-        source_label: sourceLabel || null, source_year: sourceYear || null,
-        source_type: sourceLabel ? "previous_year" : "admin_created", tags: [],
-      },
-      p_version: {
-        prompt: { stem: { text: stem, html: null }, instructions: null, assets: [] },
-        options,
-        explanation: explanation.trim() ? { text: explanation.trim() } : null,
-        default_marks: Number(marks), default_negative_marks: Number(negativeMarks),
-      },
-      p_answer_key: answerKey,
-    });
-    setSaving(false);
-    if (error) { setMessage(error.message); return; }
-    setMessage("Question saved as Draft. It is not yet available to students.");
-    setStem(""); setExplanation(""); setSourceLabel(""); setSourceYear("");
-    setTab("bank");
-    await loadQuestions();
-  }
 
 
   const MASTER_COLUMNS = ["question_id","exam_id","paper_id","subject_id","unit_id","topic_id","question_type","difficulty","language_code","source_type","source_label","source_year","question","options_json","answer_key_json","explanation","marks","negative_marks","status"];
@@ -504,11 +438,10 @@ export default function AdminQuestionsPage() {
       <div className="aq-layout">
 
         <section className="aq-main">
-          <div className="aq-title-row"><div><span className="aq-eyebrow">CONTENT MANAGEMENT</span><h1>Question Bank</h1><p>Create, organise and review your examination questions.</p></div><button className="aq-primary" onClick={() => setTab("create")}>＋ Add question</button></div>
+          <div className="aq-title-row"><div><span className="aq-eyebrow">CONTENT MANAGEMENT</span><h1>Question Bank</h1><p>Upload, organise and review your examination questions.</p></div></div>
           {message && <div className="aq-message" role="status">{message}<button onClick={() => setMessage("")}>×</button></div>}
           <div className="aq-tabs">
             <button className={tab === "bank" ? "selected" : ""} onClick={() => setTab("bank")}>All questions</button>
-            <button className={tab === "create" ? "selected" : ""} onClick={() => setTab("create")}>Create question</button>
             <button className={tab === "import" ? "selected" : ""} onClick={() => setTab("import")}>Excel import</button>
           </div>
 
@@ -516,34 +449,9 @@ export default function AdminQuestionsPage() {
             <div className="aq-card-heading"><div><h2>Question repository</h2><p>Uploaded questions with paper-wise and unit-wise filtering. Showing up to 500 matching records.</p></div><button className="aq-secondary" onClick={() => void loadQuestions()}>↻ Refresh</button></div>
             <div className="aq-toolbar aq-bank-filters"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search question text, ID, type or status…" /><select aria-label="Filter by paper" value={bankPaperFilter} onChange={e=>{setBankPaperFilter(e.target.value);setBankUnitFilter("");}}><option value="">All papers</option>{papers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select><select aria-label="Filter by unit" value={bankUnitFilter} onChange={e=>setBankUnitFilter(e.target.value)}><option value="">All units</option>{bankUnits.filter(x=>!bankPaperFilter||bankSubjects.some(s=>s.id===x.subject_id&&s.paper_id===bankPaperFilter)).map(x=><option key={x.id} value={x.id}>Unit {x.unit_number}: {x.name}</option>)}</select><select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}><option value="all">All statuses</option><option value="draft">Draft</option><option value="in_review">In review</option><option value="approved">Approved</option><option value="archived">Archived</option></select></div>
             {(selectedForApproval.length > 0 || selectedForReview.length > 0 || selectedForDelete.length > 0) && <div className="aq-form-footer"><p>{new Set([...selectedForApproval, ...selectedForReview, ...selectedForDelete]).size} question(s) selected · {selectedForReview.length} draft · {selectedForApproval.length} in review.</p><div className="aq-row-actions">{selectedForReview.length > 0 && <button className="aq-primary" onClick={() => void bulkSendToReview()} disabled={bulkSendingForReview}>{bulkSendingForReview ? "Sending…" : "Send to review (" + selectedForReview.length + ")"}</button>}{selectedForApproval.length > 0 && <button className="aq-primary" onClick={() => void bulkApproveSelected()} disabled={bulkApproving}>{bulkApproving ? "Approving…" : "Approve selected (" + selectedForApproval.length + ")"}</button>}<button className="aq-delete-button" onClick={() => void bulkDeleteSelected()} disabled={bulkDeleting}>{bulkDeleting ? "Deleting…" : "Delete selected (" + new Set([...selectedForApproval, ...selectedForReview, ...selectedForDelete]).size + ")"}</button></div></div>}
-            {loadingBank ? <MockMasterLoading variant="table" title="Loading question bank…"/> : filteredQuestions.length ? <div className="aq-table-wrap"><table className="aq-table"><thead><tr><th><input aria-label="Select all filtered questions" type="checkbox" checked={filteredQuestions.length > 0 && filteredQuestions.every(q => selectedForReview.includes(q.id) || selectedForApproval.includes(q.id) || selectedForDelete.includes(q.id))} onChange={(e) => { const ids = filteredQuestions.map(q => q.id); setSelectedForReview(e.target.checked ? filteredQuestions.filter(q => q.status === "draft").map(q => q.id) : selectedForReview.filter(id => !ids.includes(id))); setSelectedForApproval(e.target.checked ? filteredQuestions.filter(q => q.status === "in_review").map(q => q.id) : selectedForApproval.filter(id => !ids.includes(id))); setSelectedForDelete(e.target.checked ? filteredQuestions.filter(q => q.status !== "draft" && q.status !== "in_review").map(q => q.id) : selectedForDelete.filter(id => !ids.includes(id))); }} /></th><th>Question</th><th>Paper</th><th>Unit</th><th>Type</th><th>Difficulty</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead><tbody>{filteredQuestions.map((q) => <tr key={q.id}><td><input aria-label={"Select question " + q.id} type="checkbox" checked={selectedForReview.includes(q.id) || selectedForApproval.includes(q.id) || selectedForDelete.includes(q.id)} onChange={(e) => { setSelectedForReview(current => current.filter(id => id !== q.id)); setSelectedForApproval(current => current.filter(id => id !== q.id)); setSelectedForDelete(current => current.filter(id => id !== q.id)); if (e.target.checked) { if (q.status === "draft") setSelectedForReview(current => [...current, q.id]); else if (q.status === "in_review") setSelectedForApproval(current => [...current, q.id]); else setSelectedForDelete(current => [...current, q.id]); } }} /></td><td className="aq-question-cell"><div>{q.question_text}</div><small><code>{q.id.slice(0,8)}…</code></small></td><td>{q.paper_name}</td><td>{q.unit_name}</td><td>{q.question_type.replaceAll("_", " ")}</td><td>{q.difficulty || "—"}</td><td><span className={`aq-status aq-${q.status}`}>{q.status.replaceAll("_", " ")}</span></td><td>{new Date(q.created_at).toLocaleDateString()}</td><td><div className="aq-row-actions">{q.status === "draft" && <button onClick={() => void changeQuestionStatus(q.id, "in_review")}>Send to review</button>}{q.status === "in_review" && <><button onClick={() => void changeQuestionStatus(q.id, "approved")}>Approve</button><button onClick={() => void changeQuestionStatus(q.id, "draft")}>Return to draft</button></>}{q.status === "approved" && <button onClick={() => void changeQuestionStatus(q.id, "in_review")}>Reopen review</button>}{q.status !== "archived" && <button onClick={() => void changeQuestionStatus(q.id, "archived")}>Archive</button>}<button className="aq-delete-button" disabled={deletingQuestion===q.id} onClick={()=>void deleteQuestion(q.id)}>{deletingQuestion===q.id?"Deleting…":"Delete"}</button></div></td></tr>)}</tbody></table></div> : <div className="aq-empty"><span>▦</span><b>Your question bank is ready</b><p>No questions match this view. Add a question or import an Excel workbook to get started.</p><button className="aq-primary" onClick={() => setTab("create")}>Add your first question</button></div>}
+            {loadingBank ? <MockMasterLoading variant="table" title="Loading question bank…"/> : filteredQuestions.length ? <div className="aq-table-wrap"><table className="aq-table"><thead><tr><th><input aria-label="Select all filtered questions" type="checkbox" checked={filteredQuestions.length > 0 && filteredQuestions.every(q => selectedForReview.includes(q.id) || selectedForApproval.includes(q.id) || selectedForDelete.includes(q.id))} onChange={(e) => { const ids = filteredQuestions.map(q => q.id); setSelectedForReview(e.target.checked ? filteredQuestions.filter(q => q.status === "draft").map(q => q.id) : selectedForReview.filter(id => !ids.includes(id))); setSelectedForApproval(e.target.checked ? filteredQuestions.filter(q => q.status === "in_review").map(q => q.id) : selectedForApproval.filter(id => !ids.includes(id))); setSelectedForDelete(e.target.checked ? filteredQuestions.filter(q => q.status !== "draft" && q.status !== "in_review").map(q => q.id) : selectedForDelete.filter(id => !ids.includes(id))); }} /></th><th>Question</th><th>Paper</th><th>Unit</th><th>Type</th><th>Difficulty</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead><tbody>{filteredQuestions.map((q) => <tr key={q.id}><td><input aria-label={"Select question " + q.id} type="checkbox" checked={selectedForReview.includes(q.id) || selectedForApproval.includes(q.id) || selectedForDelete.includes(q.id)} onChange={(e) => { setSelectedForReview(current => current.filter(id => id !== q.id)); setSelectedForApproval(current => current.filter(id => id !== q.id)); setSelectedForDelete(current => current.filter(id => id !== q.id)); if (e.target.checked) { if (q.status === "draft") setSelectedForReview(current => [...current, q.id]); else if (q.status === "in_review") setSelectedForApproval(current => [...current, q.id]); else setSelectedForDelete(current => [...current, q.id]); } }} /></td><td className="aq-question-cell"><div>{q.question_text}</div><small><code>{q.id.slice(0,8)}…</code></small></td><td>{q.paper_name}</td><td>{q.unit_name}</td><td>{q.question_type.replaceAll("_", " ")}</td><td>{q.difficulty || "—"}</td><td><span className={`aq-status aq-${q.status}`}>{q.status.replaceAll("_", " ")}</span></td><td>{new Date(q.created_at).toLocaleDateString()}</td><td><div className="aq-row-actions">{q.status === "draft" && <button onClick={() => void changeQuestionStatus(q.id, "in_review")}>Send to review</button>}{q.status === "in_review" && <><button onClick={() => void changeQuestionStatus(q.id, "approved")}>Approve</button><button onClick={() => void changeQuestionStatus(q.id, "draft")}>Return to draft</button></>}{q.status === "approved" && <button onClick={() => void changeQuestionStatus(q.id, "in_review")}>Reopen review</button>}{q.status !== "archived" && <button onClick={() => void changeQuestionStatus(q.id, "archived")}>Archive</button>}<button className="aq-delete-button" disabled={deletingQuestion===q.id} onClick={()=>void deleteQuestion(q.id)}>{deletingQuestion===q.id?"Deleting…":"Delete"}</button></div></td></tr>)}</tbody></table></div> : <div className="aq-empty"><span>▦</span><b>Your question bank is ready</b><p>No questions match this view. Import an Excel workbook to get started.</p><button className="aq-primary" onClick={() => setTab("import")}>Upload Excel</button></div>}
           </section>}
 
-          {tab === "create" && <form className="aq-card aq-form" onSubmit={createQuestion}>
-            <div className="aq-card-heading"><div><h2>Create a question</h2><p>Each new question starts as Draft and receives an immutable version.</p></div><span className="aq-status aq-draft">DRAFT</span></div>
-            <div className="aq-grid aq-grid-3">
-              <label>Examination<select value={examId} onChange={(e) => setExamId(e.target.value)} required><option value="">Select exam</option>{exams.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-              <label>Paper<select value={paperId} onChange={(e) => setPaperId(e.target.value)} required><option value="">Select paper</option>{papers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-              <label>Subject<select value={subjectId} onChange={(e) => setSubjectId(e.target.value)} required><option value="">Select subject</option>{subjects.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-              <label>Unit<select value={unitId} onChange={(e) => setUnitId(e.target.value)}><option value="">No unit selected</option>{units.map((x) => <option key={x.id} value={x.id}>Unit {x.unit_number}: {x.name}</option>)}</select></label>
-              <label>Topic<select value={topicId} onChange={(e) => setTopicId(e.target.value)}><option value="">No topic selected</option>{topics.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-              <label>Question type<select value={type} onChange={(e) => { setType(e.target.value); setAnswerText(e.target.value === "true_false" ? '{"value":true}' : e.target.value === "multiple_choice" ? '{"correct_option_ids":["A","C"]}' : e.target.value === "numerical" ? '{"accepted_value":42,"tolerance":0.01}' : '{"correct_option_id":"A"}'); }}>{QUESTION_TYPES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select></label>
-              <label>Difficulty<select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}><option value="easy">Easy</option><option value="moderate">Moderate</option><option value="hard">Hard</option></select></label>
-              <label>Marks<input type="number" min="0" step="0.25" value={marks} onChange={(e) => setMarks(e.target.value)} required /></label>
-              <label>Negative marks<input type="number" min="0" step="0.25" value={negativeMarks} onChange={(e) => setNegativeMarks(e.target.value)} required /></label>
-            </div>
-            <label className="aq-full">Question statement<textarea value={stem} onChange={(e) => setStem(e.target.value)} rows={5} placeholder="Enter the complete question statement…" required /></label>
-            {!["numerical", "short_answer", "true_false", "passage"].includes(type) && <label className="aq-full">Options <small>One option per line. Format: A. Option text</small><textarea value={optionsText} onChange={(e) => setOptionsText(e.target.value)} rows={5} /></label>}
-            <div className="aq-grid aq-grid-2">
-              <label>Answer key (JSON)<textarea className="aq-code-input" value={answerText} onChange={(e) => setAnswerText(e.target.value)} rows={4} required /></label>
-              <label>Explanation<textarea value={explanation} onChange={(e) => setExplanation(e.target.value)} rows={4} placeholder="Explain why the answer is correct…" /></label>
-            </div>
-            <div className="aq-grid aq-grid-2">
-              <label>Source / PYQ exam label<input value={sourceLabel} onChange={(e) => setSourceLabel(e.target.value)} placeholder="e.g. UGC NET June 2025" /></label>
-              <label>Source year<input type="number" min="1950" max="2100" value={sourceYear} onChange={(e) => setSourceYear(e.target.value)} placeholder="2025" /></label>
-            </div>
-            <div className="aq-form-footer"><p>Answer keys are stored separately from student-readable question content.</p><button className="aq-primary" type="submit" disabled={saving}>{saving ? "Saving…" : "Save as draft"}</button></div>
-          </form>}
 
           {tab === "import" && <section className="aq-card">
             <div className="aq-card-heading"><div><h2>Master Question Bank Excel</h2><p>Use a simple one-question-per-row workbook. No JSON fields or formatting are required.</p></div><span className="aq-status aq-review">MASTER FILE</span></div><div className="aq-master-actions"><div><b>1. Download simple Excel template</b><p>Includes clear columns for question, four options, correct answer and optional matching/passage content.</p><button className="aq-primary" onClick={() => void downloadMasterExcel()}>↓ Download Master Excel</button></div><div><b>2. Upload completed workbook</b><p>Fill the taxonomy IDs, add one question per row and upload. New questions are saved as Draft.</p></div></div>
