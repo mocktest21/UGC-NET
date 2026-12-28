@@ -97,3 +97,81 @@
  .mb-profile-form-actions button{min-height:44px}
 }
 @media(max-width:360px){.mb-profile-membership .mb-profile-primary svg{display:none}.mb-profile-name-row{gap:8px}.mb-profile-name h2{font-size:16px}}
+
+/* Approved D+ account hub. Mobile keeps the compact identity and grouped lists. */
+.mb-profile-content{max-width:1100px;padding-top:24px;gap:16px}
+.mb-profile-heading{display:grid;gap:4px}
+.mb-profile-heading p{font-size:12px;color:#64748b}
+.mb-profile-hub{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+.mb-profile-top{grid-template-columns:minmax(0,1fr);gap:14px}
+.mb-profile-groups{grid-template-columns:minmax(0,1fr)}
+.mb-profile-logout-desktop{display:none}
+.mb-profile-preview-note{padding:9px 12px;border:1px solid #dcd6f5;border-radius:8px;background:#eeedff;color:#5145bf;font-size:12px}
+.mb-profile-preview-note a{text-decoration:underline;font-weight:600}
+.mb-profile-avatar-pro{border-color:#ffd36b}
+.mb-profile-name h2 .mb-profile-pro-badge{display:inline-flex;align-items:center;vertical-align:middle;gap:3px;margin-left:6px;padding:3px 5px;border-radius:5px;background:#ffd36b;color:#211b50;font-size:10px;line-height:1.15;font-weight:750;white-space:nowrap}
+.mb-profile-pro{border-top:4px solid #ffd36b;border-radius:14px;background:#211b50;color:#fff;padding:17px;display:grid;gap:11px;min-width:0;box-shadow:0 4px 14px #211b5017}
+.mb-profile-pro-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#ffd36b}
+.mb-profile-pro-head>strong{font-size:14px;font-weight:750;flex:1}
+.mb-profile-pro-head>svg{flex:none}
+.mb-profile-pro h2{color:#fff;font-size:20px;font-weight:750;line-height:1.25;letter-spacing:-.3px}
+.mb-profile-pro p{font-size:12px;color:#c5bfdf;line-height:1.5}
+.mb-profile-pro-pillars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.mb-profile-pro-pillars>div{display:grid;justify-items:center;gap:5px;padding:9px 4px;background:#352b68;border-radius:8px;color:#e9e3ff}
+.mb-profile-pro-pillars span{font-size:11px;color:#fff}
+.mb-profile-pro-cta{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;border:0;border-radius:9px;background:#ffd36b;color:#211b50;font-size:13px;font-weight:750;padding:9px 12px;cursor:pointer}
+.mb-profile-pro-cta:hover{background:#ffe09a;box-shadow:0 3px 12px #ffd36b33}
+.mb-profile-pro small.mb-profile-pro-note{text-align:center;color:#c5bfdf;font-size:10px}
+.mb-profile-pro-active{display:flex;align-items:center;gap:4px;color:#86efac;font-size:11px;border-radius:99px;background:#ffffff12;padding:4px 7px}
+.mb-profile-pro-active i{width:6px;height:6px;background:#86efac;border-radius:50%}
+.mb-profile-pro-details,.mb-profile-pro-warning{display:grid;gap:10px;background:#352b68;border-radius:9px;padding:11px}
+.mb-profile-pro-plan{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#ffd36b}
+.mb-profile-pro-details span,.mb-profile-pro-warning span{display:grid;gap:3px;min-width:0}
+.mb-profile-pro-details small,.mb-profile-pro-warning small{font-size:10px;color:#c5bfdf}
+.mb-profile-pro-details strong{color:#fff;font-size:12px;font-weight:650;overflow-wrap:anywhere}
+.mb-profile-pro-dates{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;border-top:1px solid #ffffff20;padding-top:9px}
+.mb-profile-pro-dates span:last-child strong{color:#ffd36b}
+.mb-profile-pro-warning{display:flex;align-items:center;color:#ffd36b}
+.mb-profile-pro-warning>svg{flex:none}
+.mb-profile-pro-warning strong{font-size:15px;font-weight:700}
+@media(min-width:761px){
+ .mb-profile-hub{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px}
+ .mb-profile-top{gap:14px}
+ .mb-profile-identity{position:relative}
+ .mb-profile-name-row{display:grid;justify-items:center;text-align:center;gap:9px;padding:24px 42px 20px}
+ .mb-profile-name-row .mb-profile-avatar{width:68px;height:68px;font-size:25px}
+ .mb-profile-name{width:100%;justify-items:center;gap:4px}
+ .mb-profile-name h2{font-size:20px}
+ .mb-profile-name small{display:inline-flex;border-radius:99px;background:#423775;padding:4px 9px;font-size:11px}
+ .mb-profile-edit-icon{position:absolute;right:12px;top:12px}
+ .mb-profile-exam-strip{grid-template-columns:minmax(0,1fr);gap:9px;padding:13px 18px}
+ .mb-profile-exam-strip>div+div{border-top:1px solid #ffffff20;padding-top:9px}
+ .mb-profile-exam-strip svg{box-sizing:content-box;padding:7px;background:#514579;border-radius:8px}
+ .mb-profile-pro{padding:18px;gap:11px}
+ .mb-profile-logout-desktop{display:flex}
+ .mb-profile-logout-desktop .mb-profile-logout{width:100%}
+ .mb-profile-logout-mobile{display:none}
+ .mb-profile-groups{gap:16px;align-content:start}
+ .mb-profile-group{gap:8px}
+ .mb-profile-group>h2{font-size:14px}
+ .mb-profile-group>.mb-profile-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none}
+ .mb-profile-group>.mb-profile-menu>button{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"icon arrow" "copy copy";gap:13px;align-content:start;align-items:center;min-height:145px;padding:16px;background:#fff;border:1px solid #e0e4ed;border-radius:12px;box-shadow:0 2px 8px #211b5008;transition:border-color .18s,box-shadow .18s,transform .18s}
+ .mb-profile-group>.mb-profile-menu>button:hover{border-color:#b2a4ff;box-shadow:0 6px 18px #211b5012;transform:translateY(-2px)}
+ .mb-profile-group .mb-profile-menu-icon{grid-area:icon;width:42px;height:42px;border-radius:10px}
+ .mb-profile-group .mb-profile-menu-copy{grid-area:copy;gap:5px}
+ .mb-profile-group .mb-profile-menu-copy strong{font-size:14px}
+ .mb-profile-group .mb-profile-menu-copy small{font-size:12px;line-height:1.45}
+ .mb-profile-group .mb-profile-chevron{grid-area:arrow;color:#7566b3;transform:rotate(-45deg)}
+}
+@media(min-width:761px) and (max-width:950px){.mb-profile-hub{gap:14px}.mb-profile-group>.mb-profile-menu{gap:9px}.mb-profile-group>.mb-profile-menu>button{padding:12px;min-height:140px}.mb-profile-group .mb-profile-menu-copy strong{font-size:13px}}
+@media(max-width:760px){
+ .mb-profile-content{padding:12px 0 calc(84px + env(safe-area-inset-bottom));gap:12px}
+ .mb-profile-heading p{display:none}
+ .mb-profile-top{gap:10px}
+ .mb-profile-pro{padding:13px;gap:8px}
+ .mb-profile-pro h2{font-size:17px}
+ .mb-profile-pro-pillars>div{padding:7px 4px}
+ .mb-profile-pro-cta{min-height:42px}
+ .mb-profile-pro-head>strong{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.mb-profile-group>.mb-profile-menu>button{transition:none;transform:none!important}}
