@@ -56,7 +56,7 @@ export default function AdminLoginPage() {
   if (checking) return <MockMasterLoading variant="admin" title="Checking administrator session…"/>;
 
   return (
-    <main className="auth-page">
+    <main className="auth-page admin-login-page">
       <section className="auth-shell">
         <div className="auth-aside">
           <a className="brand auth-brand" href="/"><BrandLogo tone="dark" size="wide"/></a>

@@ -9,13 +9,15 @@ import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import "./admin-workspace.css";
 import AdminNavigation from "./AdminNavigation";
 
-type Counts = { questions:number; approved:number; drafts:number; imports:number; tests:number; students:number };
+type Counts = { questions:number|null; approved:number|null; drafts:number|null; imports:number|null; tests:number|null; students:number|null };
 const modules = [
   { title:"Question Bank", description:"Upload, classify, review and approve questions.", href:"/admin/questions", icon:"▦", status:"Available" },
+  { title:"Full-Length Tests", description:"Prepare and validate complete UGC NET mock exams.", href:"/admin/full-length", icon:"▣", status:"Available" },
   { title:"Test Builder", description:"Create practice tests and schedule live examinations.", href:"/admin/tests", icon:"▤", status:"Available" },
   { title:"Student Management", description:"View registrations, profiles and exam preferences.", href:"#", icon:"♙", status:"Coming next" },
   { title:"Analytics & Reports", description:"Monitor attempts, scores and question performance.", href:"#", icon:"⌁", status:"Coming next" },
-  { title:"Exam & Syllabus", description:"Configure exams, papers, subjects, units and topics.", href:"/admin/exams", icon:"☷", status:"Available" },
+  { title:"Exam & Syllabus", description:"Configure exams, stages, papers, sections, subjects and topics.", href:"/admin/exams", icon:"☷", status:"Available" },
+  { title:"Exam Cycles & Dates", description:"Manage examination cycles and scoped schedules.", href:"/admin/exams/cycles", icon:"◷", status:"Available" },
 ];
 
 export default function AdminDashboardPage(){
@@ -24,7 +26,7 @@ export default function AdminDashboardPage(){
   const [loading,setLoading]=useState(true);
   const [isAdmin,setIsAdmin]=useState(false);
   const [adminName,setAdminName]=useState("Administrator");
-  const [counts,setCounts]=useState<Counts>({questions:0,approved:0,drafts:0,imports:0,tests:0,students:0});
+  const [counts,setCounts]=useState<Counts>({questions:null,approved:null,drafts:null,imports:null,tests:null,students:null});
   const [error,setError]=useState("");
   useEffect(()=>{
     let active=true;
@@ -47,7 +49,7 @@ export default function AdminDashboardPage(){
       if(!active)return;
       const failed=[allQ,approvedQ,draftQ,importsQ,testsQ,studentsQ].find(x=>x.error);
       if(failed?.error)setError(failed.error.message);
-      setCounts({questions:allQ.count||0,approved:approvedQ.count||0,drafts:draftQ.count||0,imports:importsQ.count||0,tests:testsQ.count||0,students:studentsQ.count||0});
+      setCounts({questions:allQ.error?null:allQ.count,approved:approvedQ.error?null:approvedQ.count,drafts:draftQ.error?null:draftQ.count,imports:importsQ.error?null:importsQ.count,tests:testsQ.error?null:testsQ.count,students:studentsQ.error?null:studentsQ.count});
       setLoading(false);
     }
     void load();
@@ -58,7 +60,6 @@ export default function AdminDashboardPage(){
 
   if(loading)return <MockMasterLoading variant="admin" title="Preparing your admin workspace"/>;
   if(!isAdmin)return <main className="aw-state"><section style={{maxWidth:480,margin:"12vh auto",padding:32,background:"#fff",borderRadius:18,textAlign:"center"}}><BrandLogo size="wide"/><h1>Administrator access required</h1><p>This workspace is restricted to authorised Mock Buddy administrators. Sign in with your administrator account to continue.</p><div style={{display:"flex",gap:10,justifyContent:"center",flexWrap:"wrap",marginTop:20}}><button onClick={async()=>{await supabase.auth.signOut();router.replace("/admin/login");}}>Go to admin login</button><button onClick={()=>router.replace("/dashboard")}>Return to student dashboard</button></div></section></main>;
-  if(error && !counts.questions && !counts.students) { /* Show the workspace with a visible data warning. */ }
   return (
     <main className="aw-shell">
       <section className="aw-main">
@@ -66,19 +67,21 @@ export default function AdminDashboardPage(){
         <header className="aw-topbar"><div><span className="aw-breadcrumb">Mock Buddy / Admin</span><h1>Admin overview</h1></div><div className="aw-user"><span>{adminName.slice(0,1).toUpperCase()}</span><div><b>{adminName}</b><small>Administrator</small></div></div></header>
         <div className="aw-content">
           <section className="aw-welcome"><div><span>CONTROL CENTRE</span><h2>Welcome back, {adminName}.</h2><p>Manage your question content, imports and examination operations from one place.</p></div></section>
-          <section id="exam-schedule" className="aw-exam-schedule"><div><span>EXAM OPERATIONS</span><h2>Exam cycles &amp; dates</h2><p>Manage all examination, stage and subject schedules in one dedicated workspace.</p></div><a className="aw-schedule-secondary" href="/admin/exams/cycles">Open Exam Cycles &amp; Dates →</a></section>
+
           {error&&<div className="aw-warning">Some dashboard counts could not be loaded: {error}</div>}
-          <div className="aw-section-heading"><div><h2>Platform snapshot</h2><p>Live counts from your Mock Buddy database.</p></div><span>Updated just now</span></div>
+          <div className="aw-section-heading"><div><h2>Platform snapshot</h2><p>Live counts from your Mock Buddy database.</p></div><span>{error?"Some counts unavailable":"Live counts"}</span></div>
           <section className="aw-stats">
-            <article><span className="aw-stat-icon blue">▦</span><div><small>Total questions</small><b>{counts.questions.toLocaleString()}</b><em>Across all subjects</em></div></article>
-            <article><span className="aw-stat-icon green">✓</span><div><small>Approved questions</small><b>{counts.approved.toLocaleString()}</b><em>Eligible for practice</em></div></article>
-            <article><span className="aw-stat-icon amber">◷</span><div><small>Draft questions</small><b>{counts.drafts.toLocaleString()}</b><em>Awaiting review</em></div></article>
-            <article><span className="aw-stat-icon violet">⇧</span><div><small>Import batches</small><b>{counts.imports.toLocaleString()}</b><em>Uploaded workbooks</em></div></article>
-            <article><span className="aw-stat-icon slate">▤</span><div><small>Tests created</small><b>{counts.tests.toLocaleString()}</b><em>Practice and live tests</em></div></article>
-            <article><span className="aw-stat-icon rose">♙</span><div><small>Registered students</small><b>{counts.students.toLocaleString()}</b><em>Student profiles</em></div></article>
+            <article><span className="aw-stat-icon blue">▦</span><div><small>Total questions</small><b>{counts.questions?.toLocaleString()??"—"}</b><em>Across all subjects</em></div></article>
+            <article><span className="aw-stat-icon green">✓</span><div><small>Approved questions</small><b>{counts.approved?.toLocaleString()??"—"}</b><em>Eligible for practice</em></div></article>
+            <article><span className="aw-stat-icon amber">◷</span><div><small>Draft questions</small><b>{counts.drafts?.toLocaleString()??"—"}</b><em>Awaiting review</em></div></article>
+            <article><span className="aw-stat-icon violet">⇧</span><div><small>Import batches</small><b>{counts.imports?.toLocaleString()??"—"}</b><em>Uploaded workbooks</em></div></article>
+            <article><span className="aw-stat-icon slate">▤</span><div><small>Tests created</small><b>{counts.tests?.toLocaleString()??"—"}</b><em>Practice and live tests</em></div></article>
+            <article><span className="aw-stat-icon rose">♙</span><div><small>Registered students</small><b>{counts.students?.toLocaleString()??"—"}</b><em>Student profiles</em></div></article>
           </section>
-          <div className="aw-section-heading aw-modules-heading"><div><h2>Workspace modules</h2><p>Choose an area to manage. Additional modules will be enabled as they are built.</p></div></div>
-          <section className="aw-modules">{modules.map((m)=> <article className={m.status==="Available"?"aw-module":"aw-module planned"} key={m.title}><div className="aw-module-top"><span>{m.icon}</span><small className={m.status==="Available"?"ready":""}>{m.status}</small></div><h3>{m.title}</h3><p>{m.description}</p>{m.status==="Available"?<a href={m.href}>Open module <b>→</b></a>:<span className="aw-planned-label">In development</span>}</article>)}</section>
+          <div className="aw-section-heading aw-modules-heading"><div><h2>Workspace modules</h2><p>Choose the task you want to manage.</p></div></div>
+          <section className="aw-modules aw-active-modules" aria-label="Available admin modules">{modules.filter(m=>m.status==="Available").sort((a,b)=>["Exam & Syllabus","Exam Cycles & Dates","Question Bank","Test Builder","Full-Length Tests"].indexOf(a.title)-["Exam & Syllabus","Exam Cycles & Dates","Question Bank","Test Builder","Full-Length Tests"].indexOf(b.title)).map(m=><article className="aw-module" key={m.title}><div className="aw-module-top"><span aria-hidden="true">{m.icon}</span><small className="ready">Available</small></div><h3>{m.title}</h3><p>{m.description}</p><a href={m.href} aria-label={`Open ${m.title}`}>Open workspace <b aria-hidden="true">→</b></a></article>)}</section>
+          <div className="aw-section-heading aw-modules-heading"><div><h2>Planned modules</h2><p>These workspaces are not enabled yet.</p></div></div>
+          <section className="aw-modules aw-planned-modules" aria-label="Planned admin modules">{modules.filter(m=>m.status!=="Available").map(m=><article className="aw-module planned" key={m.title}><div className="aw-module-top"><span aria-hidden="true">{m.icon}</span><small>Coming next</small></div><h3>{m.title}</h3><p>{m.description}</p><span className="aw-planned-label">In development</span></article>)}</section>
           <footer className="aw-footer">Mock Buddy Administration <span>A Buddy for Every Attempt.</span></footer>
         </div>
       </section>
