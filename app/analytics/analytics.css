@@ -186,3 +186,17 @@
  .mban-unit-row .mban-btn{font-size:10px!important;padding:5px}
 }
 @media(prefers-reduced-motion:reduce){.mban-spin{animation:none}}
+
+/* Keep the unit analysis compact and independently scrollable on both layouts. */
+.mban-performance-grid>.mban-panel{grid-column:span 3}
+.mban-unit-list{max-height:340px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#c5c1e9 #f1f2f7;padding-right:6px;scrollbar-gutter:stable}
+.mban-unit-row{scroll-margin-top:8px}
+.mban-unit-list:focus-visible{outline:2px solid #4338ca;outline-offset:2px;border-radius:5px}
+.mban-unit-list::-webkit-scrollbar{width:6px}
+.mban-unit-list::-webkit-scrollbar-track{background:#f1f2f7;border-radius:8px}
+.mban-unit-list::-webkit-scrollbar-thumb{background:#c5c1e9;border-radius:8px}
+@media(min-width:761px) and (max-width:1080px){.mban-performance-grid>.mban-panel:last-child{grid-column:span 3}}
+@media(max-width:760px){
+ .mban-performance-grid>.mban-panel,.mban-performance-grid>.mban-panel:nth-child(-n+2){grid-column:auto}
+ .mban-unit-list{max-height:min(340px,50dvh);padding-right:4px}
+}

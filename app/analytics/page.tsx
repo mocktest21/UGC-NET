@@ -3,7 +3,7 @@
 import {useEffect,useMemo,useRef,useState,type ReactNode} from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
-import {Activity,BarChart3,BookOpenCheck,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,Clock3,GraduationCap,LayoutDashboard,Layers,Play,RefreshCw,Sparkles,Target,Grid2X2} from "lucide-react";
+import {Activity,BarChart3,BookOpenCheck,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,Clock3,GraduationCap,LayoutDashboard,Play,RefreshCw,Sparkles,Target,Grid2X2} from "lucide-react";
 import StudentWorkspaceHeader from "@/components/navigation/StudentWorkspaceHeader";
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
@@ -67,7 +67,7 @@ function Calendar({data}:{data:Data}){
 export default function AnalyticsPage(){
  const router=useRouter();
  const [data,setData]=useState<Data|null>(null),[loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[error,setError]=useState(""),[retry,setRetry]=useState(0);
- const [tab,setTab]=useState<Tab>("overview"),[range,setRange]=useState<Range>("month"),[from,setFrom]=useState(""),[to,setTo]=useState(""),[open,setOpen]=useState(""),[paper,setPaper]=useState("PAPER_1"),[sort,setSort]=useState("priority"),[topicUnit,setTopicUnit]=useState(""),[topicLimit,setTopicLimit]=useState(8),[busy,setBusy]=useState(false);
+ const [tab,setTab]=useState<Tab>("overview"),[range,setRange]=useState<Range>("month"),[from,setFrom]=useState(""),[to,setTo]=useState(""),[open,setOpen]=useState(""),[paper,setPaper]=useState("PAPER_1"),[sort,setSort]=useState("priority"),[busy,setBusy]=useState(false);
  const request=useRef(0),lock=useRef(false);
  const today=todayKey();
  const bounds=useMemo(()=>({from:range==="today"?today:range==="week"?shift(today,-6):range==="month"?shift(today,-29):range==="quarter"?shift(today,-89):range==="custom"?from||null:null,to:range==="custom"?to||today:today}),[range,from,to,today]);
@@ -78,8 +78,8 @@ export default function AnalyticsPage(){
   void(async()=>{try{const db=createSupabaseBrowserClient();const {data:auth,error:authError}=await db.auth.getUser();if(authError)throw new Error("Could not verify your session.");if(!auth.user){router.replace("/login");return}const {data:payload,error:rpcError}=await db.rpc("student_get_preparation_analytics",{p_from:bounds.from,p_to:bounds.to});if(rpcError)throw new Error(rpcError.message);if(active&&seq===request.current)setData(payload as Data)}catch(e){if(active&&seq===request.current){setData(null);setError(e instanceof Error?e.message:"Analytics unavailable")}}finally{if(active&&seq===request.current){setLoading(false);setRefreshing(false)}}})();
   return()=>{active=false};
  },[bounds.from,bounds.to,invalid,retry,router]);
- const chooseTab=(t:Tab)=>{setTab(t);setOpen("");setTopicUnit("");setTopicLimit(8)};
- const choosePaper=(v:string)=>{setPaper(v);setOpen("");setTopicUnit("");setTopicLimit(8)};
+ const chooseTab=(t:Tab)=>{setTab(t);setOpen("")};
+ const choosePaper=(v:string)=>{setPaper(v);setOpen("")};
  const toggle=(id:string)=>{const next=open===id?"":id;setOpen(next);if(next&&window.matchMedia("(max-width:760px)").matches)requestAnimationFrame(()=>document.getElementById("mban-"+next)?.scrollIntoView({block:"start",behavior:"smooth"}))};
  const drill=async(code:string,unit?:string,difficulty?:string,unattempted=false)=>{
   if(lock.current)return;lock.current=true;setBusy(true);setError("");
@@ -88,8 +88,6 @@ export default function AnalyticsPage(){
  const papers=data?.papers||[],selectedPaper=papers.find(p=>p.paper_code===paper)||papers[0],code=selectedPaper?.paper_code||"";
  const units=(data?.units||[]).filter(u=>u.paper_code===code);
  const unitOrder=sort==="syllabus"?units:[...units].sort((a,b)=>sort==="accuracy"?(a.accuracy??101)-(b.accuracy??101):Number(b.unique_questions>=20&&b.accuracy!=null&&b.accuracy<60)-Number(a.unique_questions>=20&&a.accuracy!=null&&a.accuracy<60)||(b.incorrect-a.incorrect)||(a.accuracy??101)-(b.accuracy??101));
- const unitIds=new Set(units.map(u=>u.id));
- const topics=(data?.topics||[]).filter(t=>unitIds.has(t.unit_id)&&(!topicUnit||t.unit_id===topicUnit)&&(t.total>0||t.answered>0)).sort((a,b)=>(a.accuracy??101)-(b.accuracy??101)||a.name.localeCompare(b.name));
  const difficulty=(data?.difficulty||[]).filter(d=>d.paper_code===code).sort((a,b)=>["easy","moderate","hard","unclassified"].indexOf(a.difficulty)-["easy","moderate","hard","unclassified"].indexOf(b.difficulty));
  const timing=data?.timing.find(t=>t.paper_code===code);
  const current=data?.current||{},previous=data?.previous,bank=data?.bank,bankPct=bank?cov(bank.attempted,bank.total):null;
@@ -143,11 +141,7 @@ export default function AnalyticsPage(){
  <div className="mban-matrix-axis">Accuracy ↑</div><div className="mban-matrix">{([{id:"expand",n:"Expand Practice",tone:"blue"},{id:"strong",n:"Strong Areas",tone:"good"},{id:"foundation",n:"Build Foundation",tone:"warn"},{id:"revise",n:"Priority Revision",tone:"bad"}] as const).map(g=><div className="mban-quadrant" data-tone={g.tone} key={g.id}><strong>{g.n}</strong>{units.filter(u=>bucket(u)===g.id).length?units.filter(u=>bucket(u)===g.id).map(u=><button type="button" key={u.id} title={pct(u.accuracy)+" accuracy · "+pct(cov(u.covered,u.total))+" coverage"} onClick={()=>{if(window.matchMedia("(max-width:760px)").matches)toggle("units");else document.getElementById("mban-unit-"+u.id)?.scrollIntoView({block:"center",behavior:"smooth"})}}>{u.name}</button>):<small>None yet</small>}</div>)}</div><div className="mban-matrix-axis mban-matrix-x">Question coverage →</div><small className="mban-note">80% accuracy and 50% all-time coverage split the groups. {units.filter(u=>bucket(u)==="insufficient").length} units have fewer than 20 graded unique questions or no question bank.</small>
  </Panel>
  <Panel id="units" title="Unit-wise Performance" summary={units.length+" units · selected period"} icon={<Target size={18}/>} {...panelProps}>
- {unitOrder.length?<div className="mban-unit-list">{unitOrder.map(u=><div className="mban-unit-row" id={"mban-unit-"+u.id} key={u.id}><div className="mban-unit-copy"><div className="mban-unit-label"><strong>{u.name}</strong><b data-text-tone={sampleTone(u)}>{pct(u.accuracy)}</b></div><Bar value={u.accuracy} tone={sampleTone(u)}/><small>{fmt(u.unique_questions)} unique · {fmt(u.incorrect)} wrong · {sampleLabel(u)}</small></div><button type="button" className="mban-btn" disabled={busy||u.total===0} onClick={()=>void drill(code,u.id)} aria-label={"Practise "+u.name}><Play size={13}/> Practise</button></div>)}</div>:<Empty>No units configured for this paper.</Empty>}
- </Panel>
- <Panel id="topics" title="Topic-wise Analysis" summary="Concept-level insights" icon={<Layers size={18}/>} {...panelProps}>
- <select className="mban-topic-filter" aria-label="Filter topics by unit" value={topicUnit} onChange={e=>{setTopicUnit(e.target.value);setTopicLimit(8)}}><option value="">All mapped units</option>{units.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select>
- {topics.length?<>{topics.slice(0,topicLimit).map(t=><div className="mban-stat-row" key={t.id}><div><strong>{t.name}</strong><b data-text-tone={sampleTone(t)}>{pct(t.accuracy)}</b></div><Bar value={t.accuracy} tone={sampleTone(t)}/><small>{fmt(t.unique_questions)} unique · {sampleLabel(t)}</small></div>)}{topics.length>topicLimit&&<button className="mban-btn" onClick={()=>setTopicLimit(n=>n+8)}>Show more ({topics.length-topicLimit})</button>}</>:<Empty>No topic-mapped questions for this selection yet.</Empty>}
+ {unitOrder.length?<div key={code+"-"+sort} className="mban-unit-list" tabIndex={0} role="region" aria-label="Scrollable unit-wise performance list">{unitOrder.map(u=><div className="mban-unit-row" id={"mban-unit-"+u.id} key={u.id}><div className="mban-unit-copy"><div className="mban-unit-label"><strong>{u.name}</strong><b data-text-tone={sampleTone(u)}>{pct(u.accuracy)}</b></div><Bar value={u.accuracy} tone={sampleTone(u)}/><small>{fmt(u.unique_questions)} unique · {fmt(u.incorrect)} wrong · {sampleLabel(u)}</small></div><button type="button" className="mban-btn" disabled={busy||u.total===0} onClick={()=>void drill(code,u.id)} aria-label={"Practise "+u.name}><Play size={13}/> Practise</button></div>)}</div>:<Empty>No units configured for this paper.</Empty>}
  </Panel>
  <Panel id="difficulty" title="Difficulty Analysis" summary="Easy · Medium · Hard" icon={<BarChart3 size={18}/>} {...panelProps}>
  {difficulty.length?difficulty.map(d=><div className="mban-stat-row" key={d.difficulty}><div><strong>{d.difficulty==="moderate"?"Medium":d.difficulty[0].toUpperCase()+d.difficulty.slice(1)}</strong><b data-text-tone={accuracyTone(d.accuracy)}>{pct(d.accuracy)}</b></div><Bar value={d.accuracy} tone={accuracyTone(d.accuracy)}/><div><small>{fmt(d.answered)} graded · {fmt(d.incorrect)} wrong</small>{["easy","moderate","hard"].includes(d.difficulty)&&<button className="mban-btn" disabled={busy} onClick={()=>void drill(code,undefined,d.difficulty)}>Practise</button>}</div></div>):<Empty>No graded questions by difficulty.</Empty>}
