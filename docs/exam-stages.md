@@ -1,0 +1,11 @@
+# Exam stages — admin implementation
+
+Approved hierarchy: exam > stage > paper > subject > unit > topic. Every exam gets a stage; a single-stage exam does not need a selector. New multi-stage exams have independently validated question count, marks, duration, timing and marking rules. Draft saving may omit patterns. Saved stages retain IDs and cannot be removed; live supported stages are locked. Existing UGC NET configuration mirrored to Single Stage; existing SSC_CHSL draft preserved as default single stage until admin configures it. No exam newly published.
+
+Migration 20261228181336 creates exam_stages (RLS admin-only), automatic single-stage on exam insertion, paper stage foreign key (same exam), guarded stage assignment and atomic admin_save_exam_stages RPC. Legacy single-stage exam configuration is synced; multi-stage patterns cannot be written at exam level. Existing paper codes and names remain unique within exam for compatibility; use distinct stage-specific codes/names. Stage transfer of existing paper is not permitted.
+
+UI: /admin/exams wizard basic details and stage names, stage pattern tabs, review per stage, save/resume. Workspace shows selected stage metrics and scoped papers/subjects/units/topics. Syllabus links include stage ID, hierarchy filters by stage, new paper writes stage ID. Optional stage_name column in syllabus Excel (required for multi-stage); missing stage accepted only for single-stage. Existing question and paper IDs unchanged.
+
+Rollback QA: two independent patterns, draft conversion preserving first stage ID, invalid marks rollback, ambiguous paper assignment and cross-exam FK rejected, saved stage removal rejected, non-admin stage reads and RPC writes rejected. No QA records retained. No browser QA yet.
+
+Not implemented: shared question eligibility across stages (Question Bank phase), stage-specific schedule/publication, sectional timing enforcement, student active stage/onboarding/filtering, and multi-stage engine integration. Existing syllabus import remains non-atomic; ancestor visibility for drafts still pending. New exams remain unpublished until engine support verified. Existing SSC CHSL draft has no paper/pattern configured; no actual exam pattern guessed.
