@@ -67,7 +67,7 @@ function Calendar({data}:{data:Data}){
 export default function AnalyticsPage(){
  const router=useRouter();
  const [data,setData]=useState<Data|null>(null),[loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[error,setError]=useState(""),[retry,setRetry]=useState(0);
- const [tab,setTab]=useState<Tab>("overview"),[range,setRange]=useState<Range>("month"),[from,setFrom]=useState(""),[to,setTo]=useState(""),[open,setOpen]=useState(""),[paper,setPaper]=useState("PAPER_1"),[sort,setSort]=useState("priority"),[busy,setBusy]=useState(false);
+ const [tab,setTab]=useState<Tab>("overview"),[range,setRange]=useState<Range>("month"),[from,setFrom]=useState(""),[to,setTo]=useState(""),[open,setOpen]=useState(""),[paper,setPaper]=useState("PAPER_1"),[sort,setSort]=useState("priority"),[coverageFilter,setCoverageFilter]=useState<"all"|"not-started"|"in-progress"|"completed">("all"),[busy,setBusy]=useState(false);
  const request=useRef(0),lock=useRef(false);
  const today=todayKey();
  const bounds=useMemo(()=>({from:range==="today"?today:range==="week"?shift(today,-6):range==="month"?shift(today,-29):range==="quarter"?shift(today,-89):range==="custom"?from||null:null,to:range==="custom"?to||today:today}),[range,from,to,today]);
@@ -78,8 +78,8 @@ export default function AnalyticsPage(){
   void(async()=>{try{const db=createSupabaseBrowserClient();const {data:auth,error:authError}=await db.auth.getUser();if(authError)throw new Error("Could not verify your session.");if(!auth.user){router.replace("/login");return}const {data:payload,error:rpcError}=await db.rpc("student_get_preparation_analytics",{p_from:bounds.from,p_to:bounds.to});if(rpcError)throw new Error(rpcError.message);if(active&&seq===request.current)setData(payload as Data)}catch(e){if(active&&seq===request.current){setData(null);setError(e instanceof Error?e.message:"Analytics unavailable")}}finally{if(active&&seq===request.current){setLoading(false);setRefreshing(false)}}})();
   return()=>{active=false};
  },[bounds.from,bounds.to,invalid,retry,router]);
- const chooseTab=(t:Tab)=>{setTab(t);setOpen("")};
- const choosePaper=(v:string)=>{setPaper(v);setOpen("")};
+ const chooseTab=(t:Tab)=>{setTab(t);setOpen("");setCoverageFilter("all")};
+ const choosePaper=(v:string)=>{setPaper(v);setOpen("");setCoverageFilter("all")};
  const toggle=(id:string)=>{const next=open===id?"":id;setOpen(next);if(next&&window.matchMedia("(max-width:760px)").matches)requestAnimationFrame(()=>document.getElementById("mban-"+next)?.scrollIntoView({block:"start",behavior:"smooth"}))};
  const drill=async(code:string,unit?:string,difficulty?:string,unattempted=false)=>{
   if(lock.current)return;lock.current=true;setBusy(true);setError("");
@@ -87,6 +87,10 @@ export default function AnalyticsPage(){
  };
  const papers=data?.papers||[],selectedPaper=papers.find(p=>p.paper_code===paper)||papers[0],code=selectedPaper?.paper_code||"";
  const units=(data?.units||[]).filter(u=>u.paper_code===code);
+ const coverageUnits=units.map((u,i)=>({...u,displayNumber:u.unit_number??i+1,status:u.total<=0?"unavailable":u.covered>=u.total?"completed":u.covered>0?"in-progress":"not-started"}));
+ const completedCoverage=coverageUnits.filter(u=>u.status==="completed").length;
+ const availableCoverage=coverageUnits.filter(u=>u.total>0).length;
+ const visibleCoverage=coverageUnits.filter(u=>coverageFilter==="all"||u.status===coverageFilter);
  const unitOrder=sort==="syllabus"?units:[...units].sort((a,b)=>sort==="accuracy"?(a.accuracy??101)-(b.accuracy??101):Number(b.unique_questions>=20&&b.accuracy!=null&&b.accuracy<60)-Number(a.unique_questions>=20&&a.accuracy!=null&&a.accuracy<60)||(b.incorrect-a.incorrect)||(a.accuracy??101)-(b.accuracy??101));
  const actualDifficulty=(data?.difficulty||[]).filter(d=>d.paper_code===code);
  const difficulty=(["easy","moderate","hard"] as const).map(level=>actualDifficulty.find(d=>d.difficulty===level)||{paper_code:code,difficulty:level,answered:0,incorrect:0,accuracy:null});
@@ -153,12 +157,35 @@ export default function AnalyticsPage(){
  {timing&&timing.timed>0?<>{([{n:"Fast correct",v:timing.fast_correct,tone:"good"},{n:"Slow correct",v:timing.slow_correct,tone:"primary"},{n:"Fast incorrect",v:timing.fast_incorrect,tone:"warn"},{n:"Slow incorrect",v:timing.slow_incorrect,tone:"bad"}]).map(t=><div className="mban-stat-row" key={t.n}><div><strong>{t.n}</strong><b>{pct(cov(t.v,timing.timed))}</b></div><Bar value={cov(t.v,timing.timed)} tone={t.tone}/><small>{fmt(t.v)} responses</small></div>)}</>:<Empty>Question-level timing is not available yet for this selection. Older attempts may have no recorded timings.</Empty>}
  </Panel>
  </div></>}
- {tab==="syllabus"&&<>
- <section className="mban-card mban-bank"><h2>Overall Question Bank Coverage</h2><div className="mban-bank-summary"><strong>{pct(bankPct)}</strong><span>{fmt(bank?.attempted)} of {fmt(bank?.total)} attempted</span><b>{fmt(bank?bank.total-bank.attempted:null)} remaining</b></div><Bar value={bankPct}/></section>
- <div className="mban-paper-tabs mban-syllabus-tabs">{papers.map(p=><button type="button" key={p.paper_code} aria-pressed={code===p.paper_code} onClick={()=>choosePaper(p.paper_code)}><span>{p.paper_code==="PAPER_1"?"Paper 1":"Paper 2 · "+p.subject_name}</span><strong>{pct(cov(p.attempted,p.total))}</strong></button>)}</div>
- <div className="mban-syllabus-grid">{units.map((u,i)=>{const id="coverage-"+u.id,expanded=open===id,p=cov(u.covered,u.total),unitTopics=(data.topics||[]).filter(t=>t.unit_id===u.id&&t.total>0);return <article key={u.id} className="mban-card mban-coverage" id={"mban-"+id}><button type="button" className="mban-coverage-toggle" aria-expanded={expanded} onClick={()=>toggle(id)}><span className="mban-unit-number">{u.unit_number??i+1}</span><span className="mban-coverage-name"><strong>{u.name}</strong><small>{fmt(u.covered)}/{fmt(u.total)} attempted · {fmt(u.total-u.covered)} remaining</small></span><b>{pct(p)}</b><ChevronDown size={16} className={expanded?"mban-turned":""}/></button><Bar value={p} tone={coverageTone(p)}/>{expanded&&<div className="mban-topic-expand"><strong>Topic-wise coverage</strong>{unitTopics.length?unitTopics.map(t=><div className="mban-stat-row" key={t.id}><div><strong>{t.name}</strong><b>{pct(cov(t.covered,t.total))}</b></div><Bar value={cov(t.covered,t.total)} tone={coverageTone(cov(t.covered,t.total))}/><small>{fmt(t.covered)}/{fmt(t.total)} attempted · {fmt(t.total-t.covered)} remaining</small></div>):<Empty>No topic-mapped approved questions in this unit.</Empty>}{u.total>u.covered&&<button className="mban-btn mban-primary" disabled={busy} onClick={()=>void drill(code,u.id,undefined,true)}>Practise unattempted questions <ChevronRight size={15}/></button>}</div>}</article>})}</div>
- {!units.length&&<div className="mban-card"><Empty>No syllabus units configured for this paper.</Empty></div>}
- </>}
+ {tab==="syllabus"&&<section className="mban-syllabus-redesign">
+ <section className="mban-card mban-bank mban-coverage-summary">
+  <div className="mban-coverage-summary-head"><h2>Overall Question Coverage</h2><strong>{pct(bankPct)}</strong></div>
+  <Bar value={bankPct}/>
+  <div className="mban-coverage-totals">
+   <div><small>Total</small><strong>{fmt(bank?.total)}</strong></div>
+   <div><small>Attempted</small><strong>{fmt(bank?.attempted)}</strong></div>
+   <div><small>Remaining</small><strong>{fmt(bank?Math.max(0,bank.total-bank.attempted):null)}</strong></div>
+  </div>
+ </section>
+ <div className="mban-paper-coverage" role="group" aria-label="Select paper for syllabus coverage">
+ {papers.map(p=>{const v=cov(p.attempted,p.total);return <button type="button" key={p.paper_code} aria-pressed={code===p.paper_code} className="mban-paper-coverage-card" onClick={()=>choosePaper(p.paper_code)}>
+ <span className="mban-paper-coverage-top"><strong>{p.paper_code==="PAPER_1"?"Paper 1":"Paper 2 · "+p.subject_name}</strong><b>{pct(v)}</b></span><Bar value={v}/><small>{p.total>0?fmt(p.attempted)+"/"+fmt(p.total)+" attempted":"No questions yet"}</small>
+ </button>})}
+ </div>
+ <div className="mban-coverage-heading"><h2>Unit-wise Coverage</h2><small>{completedCoverage}/{availableCoverage} completed</small></div>
+ <div className="mban-coverage-filters" role="group" aria-label="Filter units by question coverage">
+ {([{id:"all",label:"All"},{id:"not-started",label:"Not Started"},{id:"in-progress",label:"In Progress"},{id:"completed",label:"Completed"}] as const).map(f=><button type="button" key={f.id} aria-pressed={coverageFilter===f.id} onClick={()=>{setCoverageFilter(f.id);setOpen("")}}>{f.label}</button>)}
+ </div>
+ <div className="mban-syllabus-grid">
+ {visibleCoverage.map(u=>{const id="coverage-"+u.id,expanded=open===id,p=cov(u.covered,u.total),unitTopics=(data.topics||[]).filter(t=>t.unit_id===u.id&&t.total>0);return <article key={u.id} className="mban-card mban-coverage mban-coverage-compact" id={"mban-"+id}>
+ <div className="mban-coverage-unit-head"><span className="mban-unit-number">{String(u.displayNumber).padStart(2,"0")}</span><strong className="mban-coverage-unit-title">{u.name}</strong><b data-text-tone={u.status==="completed"?"good":u.status==="unavailable"?"idle":"primary"}>{pct(p)}</b>{unitTopics.length>0&&<button type="button" className="mban-coverage-expand-btn" aria-label={(expanded?"Collapse":"Expand")+" topics for "+u.name} aria-expanded={expanded} aria-controls={"mban-topics-"+u.id} onClick={()=>toggle(id)}><ChevronDown size={16} className={expanded?"mban-turned":""}/></button>}</div>
+ <Bar value={p} tone={u.status==="completed"?"good":u.status==="unavailable"?"idle":"primary"}/>
+ <div className="mban-coverage-unit-footer"><small>{u.total>0?<><strong>{fmt(u.covered)}/{fmt(u.total)}</strong> attempted <span className="mban-coverage-dot">·</span> {fmt(Math.max(0,u.total-u.covered))} remaining</>:"No questions yet"}</small>{u.total>u.covered&&<button type="button" className="mban-btn mban-coverage-practice" disabled={busy||!code} onClick={()=>void drill(code,u.id,undefined,true)} aria-label={"Practise unattempted questions in "+u.name}><Play size={12}/> Practise</button>}</div>
+ {expanded&&unitTopics.length>0&&<div className="mban-topic-expand" id={"mban-topics-"+u.id}><strong>Topic-wise Coverage</strong>{unitTopics.map(t=><div className="mban-stat-row" key={t.id}><div><strong>{t.name}</strong><b>{fmt(t.covered)}/{fmt(t.total)}</b></div><Bar value={cov(t.covered,t.total)} tone={t.covered>=t.total?"good":"primary"}/></div>)}</div>}
+ </article>})}
+ </div>
+ {!visibleCoverage.length&&<div className="mban-card"><Empty>{units.length?"No units in this category.":"No syllabus units configured for this paper."}</Empty></div>}
+ </section>}
  </>}
  </div></main>
 }

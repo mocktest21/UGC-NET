@@ -223,3 +223,60 @@
  #mban-difficulty .mban-stat-row,#mban-speed .mban-stat-row{padding:6px 0}
  #mban-difficulty[data-open=true] .mban-panel-body,#mban-speed[data-open=true] .mban-panel-body{padding-top:6px}
 }
+
+/* Syllabus coverage: compact floating cards, direct practice and real progress filters. */
+.mban-syllabus-redesign{display:grid;gap:10px;min-width:0}
+.mban-syllabus-redesign .mban-coverage-summary{padding:12px 14px;gap:8px}
+.mban-coverage-summary-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mban-coverage-summary-head>strong{font-size:26px;line-height:1.15;color:#4338ca;font-weight:750;font-variant-numeric:tabular-nums;flex:none}
+.mban-coverage-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mban-coverage-totals>div{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;padding:7px 9px;border-radius:7px;background:#f5f6fa}
+.mban-coverage-totals strong{font-size:15px;font-variant-numeric:tabular-nums;color:#172033}
+.mban-coverage-totals>div:nth-child(2) strong{color:#15803d}
+.mban-coverage-totals>div:nth-child(3) strong{color:#a16207}
+.mban-paper-coverage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mban-paper-coverage-card{display:grid;align-content:start;gap:6px;min-width:0;text-align:left;background:#fff;color:#172033;border:1px solid #e0e4ed;border-radius:10px;padding:11px 12px;box-shadow:0 2px 7px #17203308}
+.mban-paper-coverage-top{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.mban-paper-coverage-top strong{font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+.mban-paper-coverage-top b{font-size:20px;line-height:1.2;color:#4338ca;flex:none;font-variant-numeric:tabular-nums}
+.mban-paper-coverage-card[aria-pressed=true]{background:#4338ca;color:#fff;border-color:#4338ca}
+.mban-paper-coverage-card[aria-pressed=true] .mban-paper-coverage-top b{color:#fff}
+.mban-paper-coverage-card[aria-pressed=true] small{color:#e8e6ff}
+.mban-paper-coverage-card[aria-pressed=true] .mban-bar{background:#7770d9}
+.mban-paper-coverage-card[aria-pressed=true] .mban-bar>span{background:#fff}
+.mban-coverage-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:2px}
+.mban-coverage-heading h2{font-size:15px;font-weight:700}
+.mban-coverage-filters{display:flex;flex-wrap:wrap;gap:5px}
+.mban-coverage-filters>button{min-height:33px;padding:6px 11px;border:1px solid #e0e4ed;border-radius:7px;background:#fff;color:#475569;font-size:11px;font-weight:600}
+.mban-coverage-filters>button[aria-pressed=true]{background:#4338ca;border-color:#4338ca;color:#fff}
+.mban-coverage-compact{padding:10px 12px;gap:6px;min-width:0}
+.mban-coverage-unit-head{display:flex;align-items:center;gap:7px;min-width:0}
+.mban-coverage-unit-head .mban-unit-number{width:24px;height:24px;font-size:10px;flex:none;background:#eeedff}
+.mban-coverage-unit-title{font-size:12px;font-weight:650;line-height:1.35;min-width:0;flex:1;overflow-wrap:anywhere}
+.mban-coverage-unit-head>b{font-size:13px;color:#4338ca;white-space:nowrap;flex:none}
+.mban-coverage-expand-btn{display:grid;place-items:center;width:28px;height:28px;flex:none;padding:0;border:0;border-radius:6px;background:#f5f6fa;color:#64748b}
+.mban-coverage-unit-footer{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:30px;min-width:0}
+.mban-coverage-unit-footer>small{flex:1;min-width:0;line-height:1.35}
+.mban-coverage-unit-footer>small>strong{color:#334155;font-weight:650}
+.mban-coverage-unit-footer .mban-coverage-practice{min-height:29px;padding:4px 8px}
+.mban-coverage-compact .mban-topic-expand{gap:4px;padding-top:7px}
+.mban-coverage-compact .mban-topic-expand .mban-stat-row{padding:5px 0;gap:4px}
+@media(max-width:760px){
+ .mban-syllabus-redesign{gap:8px}
+ .mban-syllabus-redesign .mban-coverage-summary{padding:11px;gap:7px}
+ .mban-coverage-summary-head>strong{font-size:23px}
+ .mban-coverage-totals>div{flex-direction:column;align-items:flex-start;gap:1px;padding:6px 7px}
+ .mban-coverage-totals strong{font-size:15px}
+ .mban-paper-coverage{gap:7px}
+ .mban-paper-coverage-card{padding:9px;gap:5px}
+ .mban-paper-coverage-top{align-items:flex-start;flex-wrap:wrap;gap:4px}
+ .mban-paper-coverage-top strong{font-size:11px;flex:1;min-width:0}
+ .mban-paper-coverage-top b{font-size:17px}
+ .mban-paper-coverage-card small{font-size:10px}
+ .mban-coverage-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .mban-coverage-filters>button{min-height:38px;padding:4px 2px;font-size:10px;line-height:1.25}
+ .mban-coverage-compact{padding:9px 10px;gap:5px}
+ .mban-coverage-unit-head .mban-unit-number{width:23px;height:23px}
+ .mban-coverage-expand-btn{width:40px;height:40px}
+ .mban-coverage-unit-footer .mban-coverage-practice{min-height:40px;padding:5px 8px}
+}
