@@ -1,0 +1,5 @@
+# Approved student profile design
+Compact dual-tone Signature Indigo identity card, name/email/initials, inline edit icon, subject and target cycle strip. Target height 110–125px for ordinary content, allowed to grow for long names/email or accessibility. Desktop 60:40 identity/membership row, three account groups, no sidebar. Mobile stacked cards and natural scrolling; existing shared navigation unchanged.
+Personal Information and Exam Preferences are independently editable using existing authenticated account and preference persistence. Existing subject history is not deleted. Removed legacy teal road-to-exam timeline, jump shortcuts and fixed edit button.
+Membership and Payment History display honest pending states until monetisation is configured; no assumed Free Plan or fake transactions. Profile photo upload and notification settings deferred. Email remains read-only; password change links to existing secure recovery; privacy and support use existing routes; account deletion is a support request, not immediate destructive action.
+No database schema changes, new entitlements or payment integration.
