@@ -1,5 +1,5 @@
 /* Shared student header, typography and accessibility */
-.mm-shared-student-header{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:68px;padding:10px clamp(14px,4vw,48px);border-bottom:1px solid var(--border);background:rgba(255,254,250,.96);backdrop-filter:blur(12px)}
+.mm-shared-student-header{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:68px;padding:10px clamp(14px,4vw,48px);border-bottom:1px solid var(--border);background:rgba(246,247,251,.96);backdrop-filter:blur(12px)}
 .mm-shared-student-header nav{display:flex;align-items:center;gap:clamp(8px,1.6vw,22px);flex-wrap:wrap}
 .mm-shared-student-header nav a{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;font-weight:650;white-space:nowrap}
 .mm-shared-student-header nav a.active,.mm-shared-student-header nav a:hover{color:var(--primary)}

@@ -6,6 +6,7 @@ import {useEffect,useRef,useState} from "react";
 import {ArrowLeft,ArrowRight,BookOpen,CalendarDays,ChevronRight,ClipboardList,GraduationCap,History,SlidersHorizontal} from "lucide-react";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import PracticeShell from "./PracticeShell";
+import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import s from "./practice-centre.module.css";
 
 type Paper={id:string;code:string;name:string};
@@ -120,7 +121,7 @@ export default function PracticeCentre(){
   {view!=="home"&&<button type="button" className={s.back} style={{border:0,background:"transparent",cursor:"pointer",padding:0}} onClick={back}><ArrowLeft size={17}/>Practice Centre</button>}
   <div className={s.heading}><h1>{view==="home"?"Practice Centre":view==="mocks"?"Mock Tests":"Previous Year Questions"}</h1><span className={s.exam}><GraduationCap size={18}/>UGC NET{ctx?.preferred?" · "+ctx.preferred.name:""}</span></div>
   {error&&<div className={s.error} role="alert">{error} <button type="button" className={s.secondary} onClick={()=>window.location.reload()}>Retry</button></div>}
-  {loading?<div className={s.empty} role="status">Preparing your practice centre…</div>:ctx&&(view==="home"?<>
+  {loading?<MockMasterLoading variant="builder" title="Preparing your practice centre…"/>:ctx&&(view==="home"?<>
    <PreparationBanner/>
    <div className={`${s.sectionHeading} ${s.chooseHeading}`}><h2>Choose your practice</h2></div>
    <div className={s.cards}>{features.map(({tone,title,description,detail,action,href,Icon})=>{const content=<><span className={s.featureIcon}><Icon size={25} aria-hidden="true"/></span><div className={s.copy}><h2>{title}</h2><p>{description}</p><span className={s.mobileDetail}>{tone==="pyq"?"Year-wise · Unit-wise":detail}</span></div><span className={s.features}>{detail}</span><span className={s.action}>{action}<ArrowRight size={17} aria-hidden="true"/></span><ChevronRight className={s.mobileChevron} size={18} aria-hidden="true"/></>;return tone==="build"?<Link key={tone} className={s.feature} data-tone={tone} href={href}>{content}</Link>:<a key={tone} className={s.feature} data-tone={tone} href={href} onClick={()=>{setView(tone==="mocks"?"mocks":"pyq");window.scrollTo(0,0)}}>{content}</a>})}</div>

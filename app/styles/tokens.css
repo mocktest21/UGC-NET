@@ -1,12 +1,16 @@
+/* Mock Buddy Signature Indigo — canonical shared palette. */
 :root{
-  --primary:#0F766E; --primary-hover:#115E59; --primary-tint:#F0FDFA; --primary-border:#99F6E4;
-  --bg-page:#FFF9EE; --surface:#FFFFFF; --surface-sunken:#F6F0E4;
-  --border:#E7E1D5; --border-strong:#D8D2C7;
-  --ink:#172033; --muted:#475569;
-  --error:#DC2626; --error-bg:#FEF2F2; --error-border:#FECACA; --error-text:#B91C1C;
-  --warn:#D97706; --warn-bg:#FFFBEB; --warn-border:#FCD34D; --warn-text:#92400E;
-  --ok:#16A34A; --ok-bg:#DCFCE7; --ok-border:#86EFAC; --ok-text:#166534;
-  --review:#7C3AED; --skeleton:#F3EDE0;
-  --blue:var(--primary); --blue-hover:var(--primary-hover); --cream:var(--bg-page);
-  --green:var(--ok); --amber:var(--warn); --red:var(--error);
+ --mb-signature:#211b50; --primary:#4338ca; --primary-hover:#382eae; --primary-tint:#eeedff; --primary-border:#c4b5fd;
+ --bg-page:#f6f7fb; --surface:#ffffff; --surface-sunken:#eef0f5;
+ --border:#e0e4ed; --border-strong:#cbd5e1; --ink:#172033; --muted:#475569;
+ --error:#DC2626; --error-bg:#FEF2F2; --error-border:#FECACA; --error-text:#B91C1C;
+ --warn:#D97706; --warn-bg:#FFFBEB; --warn-border:#FCD34D; --warn-text:#92400E;
+ --ok:#16A34A; --ok-bg:#DCFCE7; --ok-border:#86EFAC; --ok-text:#166534;
+ --review:#7C3AED; --skeleton:#e8e9f3;
+ --blue:var(--primary); --blue-hover:var(--primary-hover); --cream:var(--bg-page);
+ --green:var(--ok); --amber:var(--warn); --red:var(--error);
+ --mb-ui-font:var(--font-poppins),Arial,sans-serif;
+ --mb-ui-title:23px; --mb-ui-card-title:15px; --mb-ui-body:13px; --mb-ui-meta:11px;
+ --mb-ui-control:12px; --mb-ui-control-radius:8px; --mb-ui-card-radius:12px;
 }
+@media(max-width:760px){:root{--mb-ui-title:20px;--mb-ui-card-title:14px}}

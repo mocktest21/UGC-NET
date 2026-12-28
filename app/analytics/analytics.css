@@ -54,7 +54,7 @@
 .mban-legend i{display:inline-block;width:10px;height:10px;border-radius:2px}
 .mban-legend i.p1{background:#a5b4fc}.mban-legend i.p2{background:#4338ca}
 .mban-legend>small{margin-left:auto}
-.mban-action{display:grid;gap:5px;border:1px solid #e8ebf2;background:#f7f8fc;border-radius:8px;padding:11px}
+.mban-action{display:grid;gap:5px;border:1px solid #e8ebf2;background:#f6f7fb;border-radius:8px;padding:11px}
 .mban-action[data-tone=bad]{background:#fef2f2;border-color:#f9dddd;color:#b91c1c}
 .mban-action[data-tone=warn]{background:#fffbeb;border-color:#f5e8c6;color:#a16207}
 .mban-action>strong{font-size:13px}
@@ -399,3 +399,6 @@
  .mban-locked-unit[data-status=unavailable] .mban-locked-unit-status{grid-column:2/4;grid-row:2;justify-content:flex-start;background:none;padding:0;min-height:20px}
  .mban-locked-unit .mban-topic-expand{grid-column:1/-1;grid-row:4}
 }
+
+.mban-shell{background:var(--bg-page);font-family:var(--mb-ui-font)}
+.mban-heading h1{font-size:var(--mb-ui-title)}

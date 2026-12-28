@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import StudentWorkspaceHeader from "@/components/navigation/StudentWorkspaceHeader";
-import { Inter, Manrope } from "next/font/google";
+import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Activity, ArrowRight, Bell, BookOpen, Bookmark, Check, ChevronDown, ChevronRight, ClipboardList, Compass, ExternalLink, GraduationCap, House, LifeBuoy, LogOut, Megaphone, Minus, NotebookPen, Radio, RefreshCw, SlidersHorizontal, Target, TrendingUp, UserRound, X, Zap } from "lucide-react";
@@ -10,8 +10,6 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import theme from "@/app/styles/design-system.module.css";
 import s from "./dashboard-home.module.css";
 
-const inter=Inter({subsets:["latin"],display:"swap"});
-const manrope=Manrope({subsets:["latin"],display:"swap",variable:"--mb-mobile-font"});
 type Overall={completed_tests:number;unique_questions_attempted:number;answered_responses:number;accuracy:number|null};
 type Unit={id:string;name:string;paper_name:string;attempted:number;incorrect:number;accuracy:number|null};
 type Attempt={id:string;title:string;started_at:string;submitted_at:string|null;score:number|null;max_score:number|null;correct_count?:number|null;incorrect_count?:number|null};
@@ -200,7 +198,7 @@ export default function StudyDesk(){
  const goalMetrics=<div className={s.finalMetrics}><div className={s.finalMetric}><Activity size={21} aria-hidden="true"/><span><strong>{accuracy}</strong><small>Overall accuracy</small></span></div><div className={s.finalMetric}><ClipboardList size={21} aria-hidden="true"/><span><strong>{fmt(overall?.completed_tests)}</strong><small>Tests completed</small></span></div></div>;
  const quickCards=<div className={s.finalQuickCards}>{[10,20].map(n=><button key={n} type="button" className={s.finalQuickCard} data-primary={n===10} disabled={busy} aria-label={n+" questions, "+n+" minutes"} onClick={()=>{if(n===10)void startQuick("ten");else void previewQuick();}}><span className={s.finalQuickCount}>{n}</span><span className={s.finalQuickCopy}><strong>Questions</strong><small>{n} min</small></span><ArrowRight size={19} aria-hidden="true"/></button>)}</div>;
  const quickStatus=<>{quickLoading&&<p className={s.note} role="status">Preparing practice options…</p>}{starting&&<p className={s.note} role="status">Preparing your test…</p>}{quickError&&!distribution&&<p className={s.inlineError} role="alert">{quickError}</p>}</>;
- return <div className={`${theme.theme} ${inter.className} ${manrope.variable} ${s.page} ${s.mobilePremiumPage}`}>
+ return <div className={`${theme.theme} ${s.page} ${s.mobilePremiumPage}`}>
   <StudentWorkspaceHeader name={name}/>
   {!loading&&<div className={s.mobileHeroShell}>{!loading&&<div className={s.mobileHero}>
     <h1>Hello, {first}!</h1>
@@ -209,7 +207,7 @@ export default function StudyDesk(){
     </Link>
    </div>}
   </div>}
-  {loading?<main className={s.loading} role="status"><RefreshCw size={20} className={s.spin} aria-hidden="true"/> Preparing your dashboard…</main>:<main className={s.content}>
+  {loading?<MockMasterLoading title="Preparing your dashboard…"/>:<main className={s.content}>
    <div className={s.mobileHome}>
     <section className={`${s.mobileCard} ${s.mobileGoal}`} aria-labelledby="mobile-goal-heading">
      <div className={s.mobileGoalTitle}><h2 id="mobile-goal-heading">Today's goal</h2><button type="button" disabled={!goals||busy||saving} aria-expanded={editing} onClick={()=>{if(goals)setDraft(goals.questions);setGoalError("");setEditing(v=>!v)}}>{editing?"Close":"Edit goal"}</button></div>

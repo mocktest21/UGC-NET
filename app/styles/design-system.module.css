@@ -1,21 +1,21 @@
-/* Mock Buddy Design System v1.0 — Academic Indigo.
+/* Mock Buddy Design System v1.0 — Signature Indigo.
    Opt in with .theme while legacy screens are migrated incrementally. */
 .theme {
-  --mb-primary: #3046B8;
-  --mb-hover: #253795;
-  --mb-pressed: #1D2C78;
-  --mb-accent: #6478ED;
-  --mb-tint: #EEF1FF;
-  --mb-deep: #17245F;
-  --mb-page: #F8FAFC;
+  --mb-primary: #4338ca;
+  --mb-hover: #382eae;
+  --mb-pressed: #352b68;
+  --mb-accent: #7566d8;
+  --mb-tint: #eeedff;
+  --mb-deep: #211b50;
+  --mb-page: #f6f7fb;
   --mb-surface: #FFFFFF;
-  --mb-soft: #F4F6FB;
-  --mb-hover-bg: #F1F4FA;
-  --mb-ink: #17213B;
+  --mb-soft: #eef0f5;
+  --mb-hover-bg: #eef0f5;
+  --mb-ink: #172033;
   --mb-muted: #475569;
   --mb-meta: #64748B;
   --mb-disabled: #94A3B8;
-  --mb-border: #E2E8F0;
+  --mb-border: #e0e4ed;
   --mb-border-strong: #CBD5E1;
   --mb-footer: #111D3E;
   --mb-success: #15803D;
@@ -35,13 +35,13 @@
   --mb-review: #6D28D9;
   --mb-review-bg: #F5F3FF;
   --mb-review-border: #DDD6FE;
-  --mb-exam-unvisited: #E2E8F0;
+  --mb-exam-unvisited: #e0e4ed;
   --mb-exam-unvisited-text: #334155;
   --mb-exam-answered: #166534;
   --mb-exam-unanswered: #B91C1C;
-  --mb-exam-current: #3046B8;
+  --mb-exam-current: #4338ca;
   --mb-exam-review: #6D28D9;
-  --mb-chart-1: #3046B8;
+  --mb-chart-1: #4338ca;
   --mb-chart-2: #0F766E;
   --mb-chart-3: #B45309;
   --mb-chart-4: #6D28D9;

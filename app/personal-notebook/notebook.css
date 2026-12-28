@@ -296,13 +296,13 @@
 .mn-review-top small{font-size:11px;color:#64748b;overflow-wrap:anywhere}
 .mn-review h2 span{font-size:11px;font-weight:500;color:#64748b}
 .mn-bookmark[aria-pressed=true]{background:#fff8e5;border-color:#ead7a0;color:#a16207}
-.mn-evidence{display:flex;gap:5px 10px;align-items:center;flex-wrap:wrap;font-size:11px;color:#64748b;padding:7px 9px;background:#f7f8fc;border-radius:7px}
+.mn-evidence{display:flex;gap:5px 10px;align-items:center;flex-wrap:wrap;font-size:11px;color:#64748b;padding:7px 9px;background:#f6f7fb;border-radius:7px}
 .mn-evidence>span:first-child{font-weight:750}
 .mn-recall{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .mn-recall small{color:#64748b;font-size:11px}
 .mn-recall .mn-btn[aria-pressed=true]{background:#efedff;border-color:#c7c3f2}
 .mn-passage,.mn-stem{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;text-align:justify;text-align-last:start;line-height:1.65}
-.mn-passage{padding:10px;background:#f6f8fc;border:1px solid #e6eaf1;border-radius:8px;font-size:13px;color:#374151}
+.mn-passage{padding:10px;background:#f6f7fb;border:1px solid #e6eaf1;border-radius:8px;font-size:13px;color:#374151}
 .mn-stem{font-size:15px;font-weight:650;color:#172033}
 .mn-assets{display:grid;gap:6px;justify-items:start}
 .mn-assets a{display:block;max-width:100%}
@@ -322,7 +322,7 @@
 .mn-review-option[data-tone=picked] svg{color:#4338ca}
 .mn-review-option .mn-assets{padding:0 9px 9px 43px}
 .mn-answer-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:7px}
-.mn-answer-pair>div{display:grid;gap:4px;padding:9px;border-radius:8px;border:1px solid #e0e5ee;background:#f7f8fc;overflow-wrap:anywhere}
+.mn-answer-pair>div{display:grid;gap:4px;padding:9px;border-radius:8px;border:1px solid #e0e5ee;background:#f6f7fb;overflow-wrap:anywhere}
 .mn-answer-pair small{font-size:10px;color:#526079}
 .mn-answer-pair strong{font-size:12px;line-height:1.45;font-weight:650}
 .mn-answer-pair .mn-answer-key{background:#eef9f2;border-color:#badfc5;color:#146c35}
@@ -444,3 +444,6 @@
 @media(prefers-reduced-motion:reduce){
  .mn-shell .mn-redesign .mn-list-item{transition:none}
 }
+
+.mn-shell{background:var(--bg-page);font-family:var(--mb-ui-font)}
+.mn-intro h1{font-size:var(--mb-ui-title)}

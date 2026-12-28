@@ -14,8 +14,8 @@ a { color: inherit; text-decoration: none; }
 button, input { font: inherit; }
 .container { width: min(1160px, calc(100% - 40px)); margin-inline: auto; }
 .site-header {
-  position: sticky; top: 0; z-index: 20; background: rgba(255,254,250,.93);
-  backdrop-filter: blur(14px); border-bottom: 1px solid rgba(231,225,213,.8);
+  position: sticky; top: 0; z-index: 20; background: rgba(246,247,251,.96);
+  backdrop-filter: blur(14px); border-bottom: 1px solid rgba(224,228,237,.8);
 }
 .nav { height: 76px; display:flex; align-items:center; justify-content:space-between; gap:24px; }
 .brand { display:flex; align-items:center; gap:10px; font-size:21px; font-weight:800; letter-spacing:-.8px; }
@@ -1778,7 +1778,7 @@ button, a, summary { touch-action: manipulation; }
    Typography, spacing, surfaces, buttons and status colours
    ========================================================= */
 :root{
-  --mm-font: "Poppins", Arial, sans-serif;
+  --mm-font: var(--mb-ui-font);
   --mm-font-xs: 11px;
   --mm-font-sm: 12px;
   --mm-font-body: 14px;
@@ -1791,7 +1791,7 @@ button, a, summary { touch-action: manipulation; }
   --mm-space-section: 20px;
   --mm-radius-card: 14px;
   --mm-radius-control: 9px;
-  --mm-border: #E7E1D5;
+  --mm-border: var(--border);
   --mm-border-soft: var(--border);
   --mm-primary: var(--primary);
   --mm-primary-hover: var(--primary-hover);
@@ -2758,3 +2758,8 @@ nav.mb-signature-bottom{display:none!important}
  nav.mb-signature-bottom>a.mm-bottom-active .mb-bottom-icon{background:#e9e3ff;color:#4338ca}
  nav.mb-signature-bottom>a.mm-bottom-active:after{background:#b2a4ff}
 }
+
+/* Canonical student canvas; card and question surfaces intentionally remain white. */
+:where(.mm-workspace-page,.mn-shell,.mban-shell,.mb-mentor-page,.mb-profile-page){background:var(--bg-page);font-family:var(--mb-ui-font)}
+:where(.mm-workspace-page,.mn-shell,.mban-shell,.mb-mentor-page,.mb-profile-page) :where(button,input,select,textarea){font-family:var(--mb-ui-font)}
+:where(.mm-workspace-page,.mn-shell,.mban-shell,.mb-mentor-page,.mb-profile-page) :where(button,a):focus-visible{outline-color:var(--primary)}

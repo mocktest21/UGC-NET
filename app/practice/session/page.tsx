@@ -1,6 +1,5 @@
 "use client";
 import {Check,Bookmark,ArrowLeft,ArrowRight,X,Clock,Flag,Grid3X3,ZoomIn,LogOut} from "lucide-react";
-import {Inter} from "next/font/google";
 
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
@@ -8,7 +7,6 @@ import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import "./session.css";
 import TestSessionLoading from "./loading";
 
-const inter=Inter({subsets:["latin"],display:"swap"});
 const hasResponse=(value:any):boolean=>value!==undefined&&value!==null&&(typeof value==="string"?value.trim().length>0:Array.isArray(value)?value.length>0:typeof value==="object"?Object.keys(value).length>0:true);
 type TimingSegment={segment_id:string;test_question_id:string;started_ms:number;ended_ms:number};
 type Option={id?:string;value?:string;text?:string;label?:string;[key:string]:unknown};
@@ -293,11 +291,11 @@ export default function PracticeSessionPage(){
  const statusFor=(item:Q,index:number)=>review.includes(item.id)?"review":hasResponse(answers[item.id])?"answered":visited.includes(index)?"unanswered":"unvisited";
  const totalMarks=questions.reduce((sum,item)=>sum+item.marks,0);
  if(loading)return <TestSessionLoading/>;
- if(!testStarted&&questions.length>0&&!submitted)return <main className={`ps2-ready ${inter.className}`}><div className="ps2-ready-card"><div className="ps2-ready-brand"><span className="ps2-logo">M</span>Mock Buddy</div><span className="ps2-ready-label">YOUR TEST IS READY</span>{launchCountdown!==null&&<div className="ps2-countdown" role="status">{launchCountdown}</div>}<h1>{launching?"Starting your test…":launchCountdown!==null?"Get ready":"Ready to begin?"}</h1><div className="ps2-ready-stats"><div><strong>{questions.length}</strong><small>Questions</small></div><div><strong>{duration??params?.get("minutes")??"—"}</strong><small>Minutes</small></div><div><strong>{totalMarks}</strong><small>Marks</small></div></div><p>Your timer begins after the countdown. Answers are saved as you progress.</p>{error&&<p role="alert">{error}</p>}{launchCountdown===null&&!launching&&<><button type="button" className="ps2-primary" disabled={submitting} onClick={()=>{setError("");setLaunchCountdown(5)}}>Start test <ArrowRight size={17}/></button><button className="ps2-outline" type="button" disabled={submitting} onClick={()=>void backToPrevious()}><ArrowLeft size={16}/> Go back</button></>}</div></main>;
- if(error&&!questions.length)return <main className={`ps2-ready ${inter.className}`}><div className="ps2-ready-card"><span className="ps2-logo">M</span><h1>Unable to start test</h1><p role="alert">{error}</p><button className="ps2-primary" onClick={()=>router.replace("/practice")}>Practice Centre</button></div></main>;
- if(submitted)return <main className={`ps2-ready ${inter.className}`}><div className="ps2-ready-card" role="status"><span className="ps2-logo">M</span><h1>Test submitted</h1><p>Opening your result…</p><button className="ps2-primary" onClick={()=>router.replace("/practice/result?"+new URLSearchParams({attempt:attemptId}))}>View result</button></div></main>;
+ if(!testStarted&&questions.length>0&&!submitted)return <main className="ps2-ready"><div className="ps2-ready-card"><div className="ps2-ready-brand"><span className="ps2-logo">M</span>Mock Buddy</div><span className="ps2-ready-label">YOUR TEST IS READY</span>{launchCountdown!==null&&<div className="ps2-countdown" role="status">{launchCountdown}</div>}<h1>{launching?"Starting your test…":launchCountdown!==null?"Get ready":"Ready to begin?"}</h1><div className="ps2-ready-stats"><div><strong>{questions.length}</strong><small>Questions</small></div><div><strong>{duration??params?.get("minutes")??"—"}</strong><small>Minutes</small></div><div><strong>{totalMarks}</strong><small>Marks</small></div></div><p>Your timer begins after the countdown. Answers are saved as you progress.</p>{error&&<p role="alert">{error}</p>}{launchCountdown===null&&!launching&&<><button type="button" className="ps2-primary" disabled={submitting} onClick={()=>{setError("");setLaunchCountdown(5)}}>Start test <ArrowRight size={17}/></button><button className="ps2-outline" type="button" disabled={submitting} onClick={()=>void backToPrevious()}><ArrowLeft size={16}/> Go back</button></>}</div></main>;
+ if(error&&!questions.length)return <main className="ps2-ready"><div className="ps2-ready-card"><span className="ps2-logo">M</span><h1>Unable to start test</h1><p role="alert">{error}</p><button className="ps2-primary" onClick={()=>router.replace("/practice")}>Practice Centre</button></div></main>;
+ if(submitted)return <main className="ps2-ready"><div className="ps2-ready-card" role="status"><span className="ps2-logo">M</span><h1>Test submitted</h1><p>Opening your result…</p><button className="ps2-primary" onClick={()=>router.replace("/practice/result?"+new URLSearchParams({attempt:attemptId}))}>View result</button></div></main>;
  if(!q)return null;
- return <main className={`ps2-shell ${inter.className}`} data-font={font}>
+ return <main className="ps2-shell" data-font={font}>
   <header className="ps2-header"><div className="ps2-brand"><span className="ps2-logo">M</span>Mock Buddy</div><div className="ps2-title"><strong>{testTitle}</strong>{testTitle.toLowerCase()!=="practice test"&&<small>Practice test</small>}</div><div className="ps2-head-actions"><div className="ps2-timer" data-tone={seconds<=60?"danger":seconds<=300?"warn":"normal"} aria-label={"Time remaining "+fmt(seconds)}><Clock size={19} aria-hidden="true"/><div><small>TIME LEFT</small><strong>{fmt(seconds)}</strong></div></div><button type="button" className="ps2-outline ps2-exit" disabled={locked} aria-label="Exit test" onClick={()=>setShowExitConfirm(true)}><LogOut size={17}/><span className="ps2-exit-text">Exit test</span></button></div></header>
   <div className="ps2-progress" role="progressbar" aria-label="Questions answered" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={answered}><span style={{width:(answered/questions.length*100)+"%"}}/></div>
   <div className="ps2-body"><section className="ps2-main" aria-label="Current question">

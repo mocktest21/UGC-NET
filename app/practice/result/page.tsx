@@ -7,6 +7,7 @@ import {Activity,AlertCircle,ArrowLeft,ArrowRight,Bookmark,BookOpen,Check,CheckC
 import {LiveRankings} from "@/app/live-test/leaderboard/LeaderboardClient";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import PracticeShell from "../PracticeShell";
+import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import "./result.css";
 
 type Attempt={id:string;test_id:string;attempt_number:number;score:number|null;max_score:number|null;accuracy:number|null;correct_count:number;incorrect_count:number;unanswered_count:number;questions_attempted?:number;time_taken_seconds:number|null;submitted_at:string|null};
@@ -183,7 +184,7 @@ export default function PracticeResultPage(){
  const pick=(id:string)=>{setSelected(id);paletteDialog.current?.close();};
  const openImage=(src:string,alt:string)=>{setImage({src,alt});setZoom(100);imageDialog.current?.showModal();};
  const renderAssets=(assets:any)=>Array.isArray(assets)&&assets.length>0?<div className="rs3-assets">{assets.map((asset:any,i:number)=>{const src=asset?.storage_path?assetUrls[asset.storage_path]:null;return src?<button type="button" key={i} onClick={()=>openImage(src,asset.alt_text||"Question image")} aria-label="Zoom question image"><img src={src} alt={asset.alt_text||"Question image"}/><ZoomIn size={20} aria-hidden="true"/></button>:null;})}</div>:null;
- if(loading)return <PracticeShell><main className="rs3" role="status"><Panel title="Preparing your result"><p className="rs3-muted">Loading performance and available diagnostic data…</p></Panel></main></PracticeShell>;
+ if(loading)return <PracticeShell><MockMasterLoading title="Preparing your result" message="Loading performance and diagnostic data…"/></PracticeShell>;
  if(!data)return <PracticeShell><main className="rs3"><Panel title={error.includes("Result awaited")?"Test submitted successfully · Result awaited":"Result unavailable"}><p className="rs3-error">{error||"No completed attempt found."}</p><div className="rs3-actions"><button className="rs3-btn" onClick={()=>void load()}>Retry</button><Link className="rs3-btn" href={error.includes("Result awaited")?"/live-test":"/practice"}>{error.includes("Result awaited")?"Live Tests":"Practice Centre"}</Link></div></Panel></main></PracticeShell>;
  const a=data.attempt,canReview=data.test.show_solutions,score=finite(a.score),maximum=finite(a.max_score),total=items.length,attempted=finite(a.questions_attempted)??(a.correct_count+a.incorrect_count),accuracy=attempted>0?finite(a.accuracy):null;
  const allLoss=score!==null&&maximum!==null?maximum-score:null;
