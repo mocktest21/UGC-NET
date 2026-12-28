@@ -1,6 +1,6 @@
 import type {Metadata} from "next";
 import Link from "next/link";
-import {ArrowUpRight,Headset} from "lucide-react";
+import {ArrowUpRight,ArrowRight,Headset,House,HeartHandshake,MessageCircle,Mail,Send,Instagram,CircleHelp,Settings,MessageSquare} from "lucide-react";
 import "./contact.css";
 
 export const metadata:Metadata={
@@ -15,31 +15,36 @@ function BrandLogo({brand}:{brand:"instagram"|"telegram"|"whatsapp"|"gmail"}){
  return <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 36V12l18 14L42 12v24" fill="none" stroke="#4285F4" strokeWidth="5" strokeLinejoin="round"/><path d="M6 12 24 26 42 12" fill="none" stroke="#EA4335" strokeWidth="5" strokeLinejoin="round"/><path d="M6 12v24" stroke="#34A853" strokeWidth="5"/><path d="M42 12v24" stroke="#FBBC04" strokeWidth="5"/></svg>;
 }
 
+// Configure only verified official contact destinations before launch.
 const contacts=[
- {name:"Instagram",handle:"@mockmaster_demo",detail:"Follow updates and announcements",href:"https://instagram.com/mockmaster_demo",brand:"instagram" as const},
- {name:"Telegram",handle:"t.me/mockmaster_demo",detail:"Join the student community",href:"https://t.me/mockmaster_demo",brand:"telegram" as const},
- {name:"WhatsApp",handle:"+91 90000 00000",detail:"Chat with our support team",href:"https://wa.me/919000000000",brand:"whatsapp" as const},
- {name:"Gmail",handle:"support@example.com",detail:"Send us your questions by email",href:"mailto:support@example.com",brand:"gmail" as const}
+ {name:"WhatsApp",tag:"PERSONAL SUPPORT",detail:"Need help with your account, mock tests or preparation?",cta:"Chat with Us",brand:"whatsapp" as const,Icon:MessageCircle,href:""},
+ {name:"Email",tag:"DETAILED ASSISTANCE",detail:"Share detailed queries, technical issues and suggestions.",cta:"Write to Us",brand:"gmail" as const,Icon:Mail,href:""},
+ {name:"Telegram",tag:"STUDENT COMMUNITY",detail:"Stay connected with preparation updates and announcements.",cta:"Join Community",brand:"telegram" as const,Icon:Send,href:""},
+ {name:"Instagram",tag:"STAY CONNECTED",detail:"Discover exam tips and Mock Buddy content.",cta:"Follow Mock Buddy",brand:"instagram" as const,Icon:Instagram,href:""}
 ];
-
+function SupportIllustration(){return <svg className="mb-contact-mascot" viewBox="0 0 240 225" aria-hidden="true">
+ <circle cx="120" cy="110" r="91" fill="#302561"/><circle cx="120" cy="110" r="70" fill="#423775"/><ellipse cx="120" cy="204" rx="61" ry="9" fill="#18123d" opacity=".5"/>
+ <rect x="90" y="137" width="60" height="62" rx="23" fill="#7566b3"/><rect x="75" y="149" width="17" height="36" rx="8" fill="#b2a4ff" transform="rotate(23 83 168)"/><rect x="148" y="145" width="17" height="36" rx="8" fill="#b2a4ff" transform="rotate(-35 156 165)"/><rect x="98" y="187" width="18" height="17" rx="6" fill="#e9e3ff"/><rect x="126" y="187" width="18" height="17" rx="6" fill="#e9e3ff"/>
+ <path d="M64 102V80a56 56 0 0 1 112 0v22" fill="none" stroke="#b2a4ff" strokeWidth="10" strokeLinecap="round"/><rect x="72" y="53" width="96" height="88" rx="33" fill="#e9e3ff"/><rect x="84" y="67" width="72" height="59" rx="23" fill="#211b50"/>
+ <path d="M96 103V87l12 11 12-11 12 11 12-11v16" stroke="#e9e3ff" fill="none" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/><path d="M110 110q10 9 20 0" stroke="#b2a4ff" strokeWidth="3.5" fill="none" strokeLinecap="round"/>
+ <rect x="57" y="86" width="22" height="39" rx="10" fill="#7566b3"/><rect x="161" y="86" width="22" height="39" rx="10" fill="#7566b3"/><path d="M172 119q-4 24-35 25" stroke="#b2a4ff" strokeWidth="5" fill="none" strokeLinecap="round"/><rect x="126" y="138" width="19" height="11" rx="5" fill="#e9e3ff"/><path d="M110 156l10 8 10-8v19h-20z" fill="#e9e3ff"/>
+ <rect x="8" y="33" width="48" height="34" rx="10" fill="#7566b3"/><path d="M35 63l13 13V63" fill="#7566b3"/>{[20,32,44].map(x=><circle key={x} cx={x} cy="50" r="3" fill="#fff"/>)}<rect x="182" y="43" width="49" height="34" rx="10" fill="#e9e3ff"/><path d="M194 59l8 8 17-16" stroke="#4338ca" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+ </svg>}
 export default function Contact(){
- return <main className="mm-contact-page">
-  <div className="mm-contact-container">
-   <div className="mm-contact-crumb"><Link href="/dashboard">Home</Link><span>/</span>Contact Us</div>
-   <header className="mm-contact-heading">
-    <span className="mm-contact-kicker"><Headset size={15}/> WE’RE HERE TO HELP</span>
-    <h1>Contact <span>Mock Buddy</span></h1>
-    <p>Have a question, suggestion or need help? Reach out to us through any of the channels below.</p>
-   </header>
-   <section className="mm-contact-grid" aria-label="Contact channels">
-    {contacts.map(({name,handle,detail,href,brand})=><a className={`mm-contact-card ${brand}`} href={href} key={name} target={href.startsWith("http")?"_blank":undefined} rel={href.startsWith("http")?"noopener noreferrer":undefined}>
-      <span className="mm-contact-icon"><BrandLogo brand={brand}/></span>
-      <span className="mm-contact-copy"><strong>{name}</strong><b>{handle}</b><small>{detail}</small></span>
-      <ArrowUpRight className="mm-contact-arrow" size={19}/>
-    </a>)}
-   </section>
-   <p className="mm-contact-demo-note">Demo contact details are shown for now. These are placeholder accounts and are not active support channels. Official contact details will be added before launch.</p>
-   <Link href="/dashboard" className="mm-contact-back">← Back to Home</Link>
-  </div>
- </main>;
+ return <div className="mb-contact-page">
+  <header className="mb-contact-header"><Link href="/dashboard" className="mb-contact-brand"><span>M</span>Mock Buddy</Link><Link href="/dashboard" className="mb-contact-home"><House size={17}/><span>Back to Home</span></Link></header>
+  <main className="mb-contact-main">
+   <div className="mb-contact-heading"><h1>Contact Us</h1><p>We're here to make your preparation journey smoother.</p></div>
+   <div className="mb-contact-layout">
+    <aside className="mb-contact-support"><div><span className="mb-contact-kicker"><Headset size={16}/> MOCK BUDDY SUPPORT</span><h2>Need a hand? We've got you.</h2><p>Every question matters. Connect with us whenever you need help.</p></div><SupportIllustration/><div className="mb-contact-topics">{[{Icon:CircleHelp,label:"General Enquiries"},{Icon:Settings,label:"Technical Assistance"},{Icon:MessageSquare,label:"Feedback & Suggestions"}].map(({Icon,label})=><div key={label}><span><Icon size={17}/></span>{label}</div>)}<small>Your preparation partner, Team Mock Buddy</small></div></aside>
+    <section className="mb-contact-grid" aria-label="Contact channels">{contacts.map(({name,tag,detail,cta,brand,Icon,href})=><article className={"mb-contact-card "+brand} key={brand}>
+      <div className="mb-contact-card-head"><Icon className="mb-contact-watermark" size={100} aria-hidden="true"/><div className="mb-contact-logo-row"><span className="mb-contact-logo"><BrandLogo brand={brand}/></span><span className="mb-contact-arrow"><ArrowUpRight size={17}/></span></div><div className="mb-contact-card-title"><small>{tag}</small><h2>{name}</h2></div></div>
+      <div className="mb-contact-card-body"><p>{detail}</p>{href?<a className="mb-contact-cta" href={href} target={href.startsWith("https:")?"_blank":undefined} rel={href.startsWith("https:")?"noopener noreferrer":undefined}><Icon size={16}/>{cta}<ArrowRight size={16}/></a>:<div className="mb-contact-cta mb-contact-cta-pending" aria-label={name+" channel not available yet"}><Icon size={16}/><span>{cta}</span><ArrowRight size={16}/></div>}{!href&&<small className="mb-contact-pending">Coming soon</small>}</div>
+    </article>)}</section>
+   </div>
+   <div className="mb-contact-feedback"><span><HeartHandshake size={24}/></span><div><strong>Help us make Mock Buddy better.</strong><p>Your suggestions help shape a better learning experience.</p></div></div>
+   <p className="mb-contact-notice">Official contact channels are not available yet. Verified contact details will be added before launch.</p>
+  </main>
+  <footer className="mb-contact-footer"><strong>Mock Buddy</strong><span>Your Preparation Partner</span></footer>
+ </div>;
 }
