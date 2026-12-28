@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import {useSearchParams} from "next/navigation";
-import {useMemo,useState} from "react";
+import {useEffect,useMemo,useState} from "react";
+import MentorshipCheckout from "./MentorshipCheckout";
 import {ArrowLeft,ArrowRight,BadgeCheck,BookOpen,BriefcaseBusiness,CalendarDays,ChevronDown,GraduationCap,Languages,Search,Star,UserRound,Video} from "lucide-react";
 import {publishedMentors,previewMentors,type Mentor,type MentorSession} from "./mentor-catalog";
 
 const fee=(paise:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(paise/100);
 function Avatar({mentor}:{mentor:Mentor}){return <div className="mb-mentor-avatar">{mentor.photoUrl?<img src={mentor.photoUrl} alt={mentor.name}/>:<UserRound aria-hidden="true" strokeWidth={1.6}/>}</div>}
-function route(preview:boolean,mentor?:string){const p=new URLSearchParams();if(preview)p.set("preview","1");if(mentor)p.set("mentor",mentor);return "/mentorship"+(p.size?"?"+p.toString():"")}
+function route(preview:boolean,mentor?:string,session?:string,checkout=false){const p=new URLSearchParams();if(preview)p.set("preview","1");if(mentor)p.set("mentor",mentor);if(session)p.set("session",session);if(checkout)p.set("checkout","1");return "/mentorship"+(p.size?"?"+p.toString():"")}
 function MentorCard({mentor,preview}:{mentor:Mentor;preview:boolean}){
  const starting=mentor.sessions.length?Math.min(...mentor.sessions.map(s=>s.pricePaise)):null;
  return <article className="mb-mentor-card mb-mentor-tile">
@@ -18,10 +19,10 @@ function MentorCard({mentor,preview}:{mentor:Mentor;preview:boolean}){
  <div className="mb-mentor-tile-footer"><div><small>{starting==null?"Sessions":"Starting from"}</small><strong>{starting==null?"Coming soon":fee(starting)}</strong></div><Link className="mb-mentor-primary" href={route(preview,mentor.id)}>View Profile <ArrowRight size={14}/></Link></div>
  </article>
 }
-function Profile({mentor,preview}:{mentor:Mentor;preview:boolean}){
- const [selected,setSelected]=useState(mentor.sessions[0]?.id||""),[more,setMore]=useState(false),[notice,setNotice]=useState(false);
+function Profile({mentor,preview,initialSession}:{mentor:Mentor;preview:boolean;initialSession?:string|null}){
+ const [selected,setSelected]=useState(mentor.sessions.some(s=>s.id===initialSession)?initialSession||"":mentor.sessions[0]?.id||""),[more,setMore]=useState(false);
  const session=mentor.sessions.find(s=>s.id===selected);
- const select=(s:MentorSession)=>{setSelected(s.id);setNotice(false)};
+ const select=(s:MentorSession)=>setSelected(s.id);
  return <>
  <Link className="mb-mentor-back" href={route(preview)}><ArrowLeft size={16}/>Back to Mentors</Link>
  <section className="mb-mentor-card mb-mentor-profile-head">
@@ -37,22 +38,23 @@ function Profile({mentor,preview}:{mentor:Mentor;preview:boolean}){
  </div>
  <aside className="mb-mentor-card mb-mentor-book"><h2>Book a Session</h2><p className="mb-mentor-muted mb-mentor-inline"><Video size={16}/>Private 1-to-1 online session</p>
  {mentor.sessions.length?<fieldset className="mb-mentor-options"><legend>Select session</legend>{mentor.sessions.map(s=><label key={s.id} className="mb-mentor-option" data-selected={selected===s.id}><input type="radio" name="mentor-session" value={s.id} checked={selected===s.id} onChange={()=>select(s)}/><span><strong>{s.title}</strong><small>{s.durationMinutes} min</small>{s.description&&<small>{s.description}</small>}</span><b>{fee(s.pricePaise)}</b></label>)}</fieldset>:<p className="mb-mentor-muted">Sessions coming soon.</p>}
- {session&&<div className="mb-mentor-book-action"><div><small>Session fee</small><strong>{fee(session.pricePaise)}</strong></div><button type="button" className="mb-mentor-primary" onClick={()=>setNotice(true)}>Select Date & Time <ArrowRight size={16}/></button>{notice&&<p role="status" className="mb-mentor-book-note">{preview?"Design preview only. Slot selection and payment are not enabled.":"Booking will open once session availability is configured."}</p>}</div>}
+ {session&&<div className="mb-mentor-book-action"><div><small>Session fee</small><strong>{fee(session.pricePaise)}</strong></div><Link className="mb-mentor-primary" href={route(preview,mentor.id,session.id,true)}>Select Date & Time <ArrowRight size={16}/></Link></div>}
  </aside>
  </div>
- {session&&<div className="mb-mentor-mobile-action"><div><strong>{fee(session.pricePaise)}</strong><small>{session.durationMinutes} min session</small></div><button type="button" className="mb-mentor-primary" onClick={()=>setNotice(true)}>Select Slot <ArrowRight size={15}/></button>{notice&&<p role="status">{preview?"Design preview only. Booking is not enabled.":"Booking will open once availability is configured."}</p>}</div>}
+ {session&&<div className="mb-mentor-mobile-action"><div><strong>{fee(session.pricePaise)}</strong><small>{session.durationMinutes} min session</small></div><Link className="mb-mentor-primary" href={route(preview,mentor.id,session.id,true)}>Select Slot <ArrowRight size={15}/></Link></div>}
  </>
 }
 export default function MentorshipClient(){
- const params=useSearchParams(),preview=params.get("preview")==="1",id=params.get("mentor");
+ const params=useSearchParams(),preview=params.get("preview")==="1",id=params.get("mentor"),sessionId=params.get("session"),checkout=params.get("checkout")==="1",requestedTab=params.get("tab");
  const mentors=preview?previewMentors:publishedMentors;
- const [tab,setTab]=useState<"explore"|"sessions">("explore"),[query,setQuery]=useState(""),[subject,setSubject]=useState("all");
+ const [tab,setTab]=useState<"explore"|"sessions">(requestedTab==="sessions"?"sessions":"explore"),[query,setQuery]=useState(""),[subject,setSubject]=useState("all");
+ useEffect(()=>{setTab(requestedTab==="sessions"?"sessions":"explore")},[requestedTab]);
  const subjects=useMemo(()=>Array.from(new Set(mentors.flatMap(m=>m.subjects))).sort(),[mentors]);
  const visible=mentors.filter(m=>(subject==="all"||m.subjects.includes(subject))&&[m.name,m.headline,...m.subjects,...m.expertise,...(m.qualifications||[])].filter(Boolean).join(" ").toLowerCase().includes(query.trim().toLowerCase()));
- const mentor=mentors.find(m=>m.id===id);
- return <section className={"mb-mentor-wrap"+(mentor?" mb-mentor-profile":"")}>
+ const mentor=mentors.find(m=>m.id===id),session=mentor?.sessions.find(s=>s.id===sessionId);
+ return <section className={"mb-mentor-wrap"+(mentor?(checkout?" mb-mentor-checkout":" mb-mentor-profile"):"")}>
  {preview&&<div className="mb-mentor-preview" role="note"><strong>Design preview</strong> · Sample profiles, prices and reviews. No real bookings. <Link href="/mentorship">Exit preview</Link></div>}
- {id?mentor?<Profile key={mentor.id} mentor={mentor} preview={preview}/>:<div className="mb-mentor-card mb-mentor-empty"><UserRound size={30}/><h1>Mentor unavailable</h1><Link href={route(preview)} className="mb-mentor-primary">Back to Mentors</Link></div>:<>
+ {id?mentor?(checkout?(session?<MentorshipCheckout key={mentor.id+":"+session.id} mentor={mentor} session={session} preview={preview} backHref={route(preview,mentor.id,session.id)}/>:<div className="mb-mentor-card mb-mentor-empty"><h1>Session unavailable</h1><Link className="mb-mentor-primary" href={route(preview,mentor.id)}>Choose another session</Link></div>):<Profile key={mentor.id+":"+(sessionId||"")} mentor={mentor} preview={preview} initialSession={sessionId}/>):<div className="mb-mentor-card mb-mentor-empty"><UserRound size={30}/><h1>Mentor unavailable</h1><Link href={route(preview)} className="mb-mentor-primary">Back to Mentors</Link></div>:<>
  <h1 className="mb-mentor-title">Mentorship</h1>
  <section className="mb-mentor-hero"><div><small>YOUR PREPARATION PARTNER</small><h2>The right guidance changes everything.</h2><p>Connect with experienced mentors for personalised 1-to-1 guidance.</p></div><span aria-hidden="true"><GraduationCap size={58} strokeWidth={1.4}/></span></section>
  <div className="mb-mentor-tabs" role="group" aria-label="Mentorship sections"><button type="button" aria-pressed={tab==="explore"} onClick={()=>setTab("explore")}>Explore Mentors</button><button type="button" aria-pressed={tab==="sessions"} onClick={()=>setTab("sessions")}>My Sessions</button></div>
