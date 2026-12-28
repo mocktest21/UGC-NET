@@ -10,7 +10,7 @@ import "./syllabus.css";
 import AdminNavigation from "../AdminNavigation";
 
 type Level="exams"|"papers"|"subjects"|"units"|"topics";
-type Row={id:string;code?:string|null;name:string;description?:string|null;is_active:boolean;display_order:number;exam_id?:string;paper_id?:string;subject_id?:string;unit_id?:string;unit_number?:number|null;is_compulsory?:boolean};
+type Row={id:string;code?:string|null;name:string;description?:string|null;is_active:boolean;display_order:number;exam_id?:string;paper_id?:string;subject_id?:string;unit_id?:string;unit_number?:number|null;is_compulsory?:boolean;engine_ready?:boolean};
 type QRef={unit_id:string|null;topic_id:string|null};
 type ImportRow={exam_code:string;exam_name:string;paper_code:string;paper_name:string;subject_code:string;subject_name:string;unit_number:string;unit_code:string;unit_name:string;topic_name:string;description:string;display_order:string;row:number;error?:string};
 const LEVELS:{key:Level;label:string;singular:string}[]=[{key:"exams",label:"Examinations",singular:"Examination"},{key:"papers",label:"Papers",singular:"Paper"},{key:"subjects",label:"Subjects",singular:"Subject"},{key:"units",label:"Units",singular:"Unit"},{key:"topics",label:"Topics",singular:"Topic"}];
@@ -82,10 +82,11 @@ export default function AdminSyllabusPage(){
   setBusy(true);
   const result=editing?await supabase.from(level as any).update(payload).eq("id",editing):await supabase.from(level as any).insert(payload);
   setBusy(false);if(result.error){setError(result.error.message);return;}
-  setMessage(editing?"Record updated successfully.":"Record added successfully.");setShowForm(false);setEditing(null);
+  if(!editing&&level==="exams"){setIncludeInactive(true);setMessage("Examination saved as an inactive draft. Complete configuration and publication before student access.");}else setMessage(editing?"Record updated successfully.":"Record added successfully.");setShowForm(false);setEditing(null);
   try{await load();}catch(err:any){setError(err?.message||"Saved, but refresh failed.");}
  }
  async function toggle(r:Row){
+  if(level==="exams"&&!r.is_active&&!r.engine_ready){setError("This exam is a draft. Student publication is unavailable until the examination engine is verified.");return;}
   if(r.is_active&&!window.confirm('Deactivate "'+r.name+'"? Existing question links and student history will be retained.'))return;
   setBusy(true);setError("");setMessage("");
   const {error:e}=await supabase.from(level as any).update({is_active:!r.is_active}).eq("id",r.id);
@@ -149,7 +150,7 @@ export default function AdminSyllabusPage(){
   }
   for(const r of importRows){
    try{
-    const ex=await findOrCreate("exams",x=>x.code?.toLowerCase()===r.exam_code.toLowerCase(),{code:r.exam_code,name:r.exam_name,description:null,is_active:true,display_order:0});
+    const ex=await findOrCreate("exams",x=>x.code?.toLowerCase()===r.exam_code.toLowerCase(),{code:r.exam_code,name:r.exam_name,description:null,is_active:false,display_order:0});
     if(ex.name.trim().toLowerCase()!==r.exam_name.toLowerCase())throw new Error("Exam code already exists with a different exam name.");
     const pa=await findOrCreate("papers",x=>x.exam_id===ex.id&&(x.code?.toLowerCase()===r.paper_code.toLowerCase()||x.name.toLowerCase()===r.paper_name.toLowerCase()),{exam_id:ex.id,code:r.paper_code,name:r.paper_name,description:null,is_compulsory:r.paper_code.toUpperCase()==="PAPER_1",is_active:true,display_order:0});
     if(pa.code?.toLowerCase()!==r.paper_code.toLowerCase()||pa.name.toLowerCase()!==r.paper_name.toLowerCase())throw new Error("Paper code/name conflicts with an existing paper under this exam.");
@@ -161,6 +162,7 @@ export default function AdminSyllabusPage(){
    }catch(err:any){failed.push({row:r.row,message:err?.message||"Import failed"});}
   }
   setImporting(false);
+  if(added.exams>0)setIncludeInactive(true);
   setImportSummary("Added — Exams: "+added.exams+", Papers: "+added.papers+", Subjects: "+added.subjects+", Units: "+added.units+", Topics: "+added.topics+". Reused existing: "+Object.values(reused).reduce((a,b)=>a+b,0)+". Failed rows: "+failed.length+(failed.length?" (Excel rows "+failed.slice(0,8).map(x=>x.row).join(", ")+")":""));
   if(failed.length)setError(failed.slice(0,8).map(x=>"Row "+x.row+": "+x.message).join(" | "));
   else setMessage("Syllabus Excel import completed successfully.");
