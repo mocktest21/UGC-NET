@@ -200,3 +200,26 @@
  .mban-performance-grid>.mban-panel,.mban-performance-grid>.mban-panel:nth-child(-n+2){grid-column:auto}
  .mban-unit-list{max-height:min(340px,50dvh);padding-right:4px}
 }
+
+/* Compact paired analytics panels: equal desktop height, natural mobile accordion height. */
+#mban-difficulty,#mban-speed{padding:12px;gap:7px}
+#mban-difficulty .mban-panel-body,#mban-speed .mban-panel-body{gap:0}
+#mban-difficulty .mban-stat-row,#mban-speed .mban-stat-row{padding:7px 0;gap:4px}
+#mban-difficulty .mban-stat-row:first-child,#mban-speed .mban-stat-row:first-child{padding-top:2px}
+#mban-difficulty .mban-stat-row:last-child,#mban-speed .mban-stat-row:last-child{padding-bottom:2px}
+#mban-difficulty .mban-difficulty-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label practice" "bar practice" "counts practice";column-gap:10px;align-items:center}
+#mban-difficulty .mban-difficulty-label{grid-area:label;align-items:center}
+#mban-difficulty .mban-difficulty-row>.mban-bar{grid-area:bar}
+#mban-difficulty .mban-difficulty-counts{grid-area:counts;min-width:0;line-height:1.35}
+#mban-difficulty .mban-difficulty-practice{grid-area:practice;align-self:center;min-height:32px;padding:5px 9px}
+#mban-difficulty .mban-note{padding-top:6px}
+@media(min-width:761px){
+ .mban-performance-grid>#mban-difficulty,.mban-performance-grid>#mban-speed{align-self:stretch;grid-template-rows:auto minmax(0,1fr);align-content:stretch}
+ #mban-difficulty .mban-panel-body,#mban-speed .mban-panel-body{align-content:stretch;grid-auto-rows:minmax(min-content,1fr)}
+}
+@media(max-width:760px){
+ #mban-difficulty,#mban-speed{padding:10px 11px;gap:6px}
+ #mban-difficulty .mban-difficulty-practice{min-height:40px}
+ #mban-difficulty .mban-stat-row,#mban-speed .mban-stat-row{padding:6px 0}
+ #mban-difficulty[data-open=true] .mban-panel-body,#mban-speed[data-open=true] .mban-panel-body{padding-top:6px}
+}
