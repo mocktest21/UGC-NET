@@ -2723,9 +2723,38 @@ nav.mb-signature-bottom{display:none!important}
  nav.mb-signature-bottom>a.mm-bottom-link{display:flex!important;flex-direction:column;justify-content:end;align-items:center;gap:2px;min-height:59px;padding:2px!important;color:#c5bfdf!important;background:none;border:0;min-width:0}
  nav.mb-signature-bottom .mb-bottom-icon{width:33px;height:31px;display:grid;place-items:center;border-radius:10px;color:#c2bddb}
  nav.mb-signature-bottom>a.mm-bottom-active .mb-bottom-icon{background:#423775;color:#fff}
- nav.mb-signature-bottom>a[data-practice=true] .mb-bottom-icon{background:#e9e3ff;color:#4338ca;width:42px;height:37px;border-radius:11px;box-shadow:0 0 0 3px #5143a5}
  nav.mb-signature-bottom>a small{font-size:10px!important;line-height:1.2;color:#c5bfdf!important;white-space:nowrap;font-weight:500}
  nav.mb-signature-bottom>a.mm-bottom-active small{color:#fff!important;font-weight:650}
  nav.mb-signature-bottom>a:after{content:"";width:13px;height:3px;background:transparent;border-radius:4px}
+ nav.mb-signature-bottom>a.mm-bottom-active:after{background:#b2a4ff}
+}
+
+/* Signature navigation refinement: distribute desktop destinations across the rail,
+   and reserve the mobile selection treatment exclusively for the active route. */
+@media(min-width:761px){
+ header.mb-signature-header.mm-shared-student-header{gap:clamp(10px,1.2vw,22px)}
+ header.mb-signature-header .mm-header-leading{flex:0 0 auto}
+ header.mb-signature-header .mm-workspace-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));flex:1 1 0;gap:3px;padding:3px;background:#ffffff08;border:1px solid #ffffff14;border-radius:11px}
+ header.mb-signature-header .mm-workspace-nav>a{justify-content:center;min-width:0;width:100%;gap:7px;padding:9px 6px;font-size:12px}
+ header.mb-signature-header .mm-workspace-nav>a.active:after{left:22%;right:22%;bottom:3px}
+ header.mb-signature-header .mm-header-account{flex:0 0 auto}
+ .mb-signature-account-name{display:block;max-width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:600;color:#fff}
+ .mb-signature-account>summary{gap:8px;padding-right:9px}
+}
+@media(min-width:1250px){
+ header.mb-signature-header .mm-workspace-nav>a{font-size:13px;padding:10px 8px}
+ header.mb-signature-header .mm-workspace-nav>a svg{width:17px;height:17px}
+}
+@media(min-width:761px) and (max-width:1000px){
+ header.mb-signature-header.mm-shared-student-header{gap:8px}
+ header.mb-signature-header .mm-workspace-nav>a{gap:3px;font-size:10px;padding:9px 3px}
+ header.mb-signature-header .mm-workspace-nav>a svg{width:12px;height:12px}
+ .mb-signature-account-name{display:none}
+}
+@media(max-width:760px){
+ .mb-signature-account-name{display:none}
+ nav.mb-signature-bottom>a.mm-bottom-link{justify-content:center;min-height:54px;gap:3px}
+ nav.mb-signature-bottom>a.mm-bottom-link .mb-bottom-icon{width:36px;height:32px;box-shadow:none;background:transparent;color:#c2bddb}
+ nav.mb-signature-bottom>a.mm-bottom-active .mb-bottom-icon{background:#e9e3ff;color:#4338ca}
  nav.mb-signature-bottom>a.mm-bottom-active:after{background:#b2a4ff}
 }

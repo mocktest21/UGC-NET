@@ -25,7 +25,7 @@ export default function StudentMobileNav() {
         const Icon = item.Icon;
         const active = item.href === "/dashboard" ? pathname === "/dashboard" : pathname === item.href || pathname.startsWith(item.href + "/");
         return (
-          <Link key={item.href} className={active ? "mm-bottom-link mm-bottom-active" : "mm-bottom-link"} href={item.href} aria-current={active?"page":undefined} data-practice={item.href==="/practice"}>
+          <Link key={item.href} className={active ? "mm-bottom-link mm-bottom-active" : "mm-bottom-link"} href={item.href} aria-current={active?"page":undefined}>
             <span className="mb-bottom-icon" aria-hidden="true"><Icon size={20} strokeWidth={1.8}/></span>
             <small>{item.label}</small>
           </Link>
