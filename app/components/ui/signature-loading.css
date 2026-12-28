@@ -15,3 +15,5 @@ header.mb-signature-header~.mb-signature-loader{min-height:calc(100svh - 80px)}
 @keyframes mbLoaderSlide{0%{transform:translateX(-100%)}100%{transform:translateX(365%)}}
 @media(max-width:760px){header.mb-signature-header~.mb-signature-loader{min-height:calc(100svh - 140px)}.mb-loader-brand>span{width:48px;height:48px;font-size:27px}}
 @media(prefers-reduced-motion:reduce){.mb-loader-progress>span{animation:none;transform:translateX(80%)}}
+
+.mb-loader-mascot{display:block;width:min(240px,65vw);height:auto;max-height:190px;object-fit:contain}.mb-loader-brand:has(.mb-loader-mascot){gap:3px}@media(max-width:760px){.mb-loader-mascot{width:min(210px,65vw);max-height:160px}}

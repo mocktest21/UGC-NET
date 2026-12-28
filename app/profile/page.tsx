@@ -103,7 +103,7 @@ export default function StudentProfilePage(){
   try{const {error}=await createSupabaseBrowserClient().auth.signOut();if(error)throw error;router.replace("/login");}
   catch(e:any){setError(e?.message||"Could not log out. Try again.");setSigningOut(false);}
  }
- if(loading)return <MockMasterLoading variant="workspace" title="Loading your profile" message="Fetching your account and exam details."/>;
+ if(loading)return <MockMasterLoading variant="workspace" mascot="personal-space-buddy" title="Preparing your personal space" message="Your preparation. Your journey."/>;
  const subjectName=subjects.find(s=>s.id===saved.subjectId)?.name||"Not selected";
  const initials=saved.name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"S";
  const title=section==="overview"?"My Profile":groups.flatMap(g=>g.items).find(i=>i.id===section)?.title||"My Profile";
