@@ -1,0 +1,14 @@
+
+.qu-content{max-width:1360px;margin-inline:auto;width:100%;padding-bottom:28px}
+.qu-destinations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.qu-destinations button{align-items:flex-start!important;justify-content:flex-start!important;text-align:left!important;min-height:79px;padding:12px!important;background:#f8f9fc!important;color:#4338ca!important}
+.qu-destinations button[aria-pressed=true]{background:#eeedff!important;border-color:#a5b4fc!important;box-shadow:inset 0 0 0 1px #a5b4fc}
+.qu-destinations button svg{flex-shrink:0;margin-top:3px}
+.qu-destinations button span{display:grid;gap:5px;min-width:0}
+.qu-destinations button b{font-size:13px;color:#17213b;line-height:1.4}
+.qu-destinations button small{font-size:11px;color:#64748b;font-weight:400}
+.qu-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;min-width:0}
+.qu-content a{font-size:12px;color:#4338ca;text-decoration:underline}
+.qu-content .qst-report-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1100px){.qu-destinations{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.qu-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.qu-destinations button{min-height:76px;padding:8px!important;gap:6px!important}.qu-destinations button b{font-size:12px}.qu-destinations button small{font-size:10px}.qu-content .qst-report-metrics strong{font-size:19px}}
