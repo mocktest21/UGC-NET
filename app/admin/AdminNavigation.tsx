@@ -12,6 +12,9 @@ const groups = [
   { title: "ACADEMIC MANAGEMENT", links: [
     {label:"Exam & Syllabus",href:"/admin/exams",key:"syllabus",icon:BookOpen},
     {label:"Exam Cycles & Dates",href:"/admin/exams/cycles",key:"cycles",icon:CalendarDays},
+  ]},
+  { title: "CONTENT MANAGEMENT", links: [
+    {label:"Question Upload",href:"/admin/upload",key:"upload",icon:FileStack},
     {label:"Question Bank",href:"/admin/questions",key:"questions",icon:FileStack},
   ]},
   { title: "ASSESSMENTS", links: [
@@ -23,7 +26,7 @@ const groups = [
 export default function AdminNavigation({onSignOut}:Props){
   const pathname=usePathname();
   const [menuOpen,setMenuOpen]=useState(false);
-  const active=pathname==="/admin"?"overview":pathname.startsWith("/admin/questions")?"questions":pathname.startsWith("/admin/full-length")?"full-length":pathname.startsWith("/admin/tests")?"tests":pathname.startsWith("/admin/exams/cycles")?"cycles":pathname.startsWith("/admin/syllabus")||pathname.startsWith("/admin/exams")?"syllabus":"";
+  const active=pathname==="/admin"?"overview":pathname.startsWith("/admin/upload")?"upload":pathname.startsWith("/admin/questions")?"questions":pathname.startsWith("/admin/full-length")?"full-length":pathname.startsWith("/admin/tests")?"tests":pathname.startsWith("/admin/exams/cycles")?"cycles":pathname.startsWith("/admin/syllabus")||pathname.startsWith("/admin/exams")?"syllabus":"";
   useEffect(()=>{setMenuOpen(false);},[pathname]);
   useEffect(()=>{if(!menuOpen)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setMenuOpen(false);};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[menuOpen]);
   return <aside className={"admin-nav admin-nav-compact admin-studio-nav"+(menuOpen?" menu-open":"")} aria-label="Admin workspace">
