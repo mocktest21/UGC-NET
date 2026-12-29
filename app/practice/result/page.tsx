@@ -222,12 +222,27 @@ export default function PracticeResultPage(){
   const efficiency=(g:Group)=>g.seconds!==null&&g.seconds>0&&g.timedMarks!==null?g.timedMarks/(g.seconds/60):null;
   if(time){
    const scale=Math.max(0,...units.map(g=>efficiency(g)??0));
-   return <div className="rs3-scroll-body rs3-efficiency-list rs3-comparison-list" tabIndex={0} role="region" aria-label="Scrollable unit time efficiency">
+   const recorded=units.filter(g=>g.timed>0&&g.seconds!==null);
+   const missing=units.filter(g=>g.timed===0||g.seconds===null);
+   const ranked=recorded.filter(g=>g.key!=="__unclassified"&&efficiency(g)!==null).slice().sort((x,y)=>(efficiency(y)??0)-(efficiency(x)??0));
+   const best=ranked[0];
+   return <>
+   <div className="rs3-eff-mobile">
+    {best&&<div className="rs3-eff-best"><span className="rs3-eff-best-copy"><small>Highest recorded efficiency</small><b>{unitName(best)}</b><span>{best.timed<best.items.length?"Partial timing · ":""}{best.timed}/{best.items.length} questions timed</span></span><span className="rs3-eff-best-value"><strong>{fmt(efficiency(best),2)}</strong><small>marks/min</small></span></div>}
+    {papers.map(p=>{const groups=recorded.filter(g=>paperOf(g)===p);return groups.length>0?<div className="rs3-eff-mobile-paper" key={p}><div className="rs3-eff-mobile-paper-head"><b>{p||"Unclassified paper"}</b><small>Marks/min</small></div>{groups.map(g=>{const rate=efficiency(g);return <button key={g.key} type="button" className="rs3-eff-mobile-row" disabled={!canReview} onClick={()=>openReview("all",undefined,g)} aria-label={"Review "+g.name+", "+(rate===null?"efficiency unavailable":fmt(rate,2)+" marks per recorded minute")}>
+     <b>{unitName(g)}</b><strong>{fmt(rate,2)}</strong><ChevronRight size={14} aria-hidden="true"/>
+     <span className="rs3-eff-mobile-meta"><span title="Total recorded time">{clock(g.seconds)} total</span><span title="Average per timed question">{clock(g.seconds!==null&&g.timed?g.seconds/g.timed:null)}/Q</span><span title="Accuracy on all graded attempted questions">{ptext(g.accuracy)} acc.</span><span title="Questions with recorded timing">{g.timed}/{g.items.length} timed</span></span>
+     <Bar value={rate===null||scale<=0?null:Math.max(0,rate)/scale*100} tone="blue" label={rate===null?"Efficiency unavailable":fmt(rate,2)+" marks per recorded minute; bar relative to highest positive rate in this attempt"}/>
+    </button>})}</div>:null})}
+    {missing.length>0&&<details className="rs3-eff-missing"><summary><Clock3 size={15} aria-hidden="true"/><span>{missing.length} {missing.length===1?"unit":"units"} without timing data</span><ChevronDown size={15} aria-hidden="true"/></summary><div className="rs3-eff-missing-list">{missing.map(g=><button key={g.key} type="button" disabled={!canReview} onClick={()=>openReview("all",undefined,g)} aria-label={"Review "+g.name+", timing unavailable"}><span>{g.name}</span><span>—</span></button>)}</div></details>}
+    {!recorded.length&&!missing.length&&<Empty>No unit timing available.</Empty>}
+   </div>
+   <div className="rs3-eff-desktop"><div className="rs3-scroll-body rs3-efficiency-list rs3-comparison-list" tabIndex={0} role="region" aria-label="Scrollable unit time efficiency">
     {papers.map(p=><div key={p}>{p&&<div className="rs3-efficiency-paper">{p}</div>}{units.filter(g=>paperOf(g)===p).map(g=>{const rate=efficiency(g);return <button type="button" key={g.key} className="rs3-compare-row rs3-eff-compare" disabled={!canReview} onClick={()=>openReview("all",undefined,g)} aria-label={"Review "+g.name+", "+fmt(rate,2)+" marks per recorded minute"}>
      <span className="rs3-compare-copy"><b>{unitName(g)}</b><span className="rs3-compare-meta"><span title="Total recorded time">{clock(g.seconds)} total</span><span title="Average per timed question">{clock(g.seconds!==null&&g.timed?g.seconds/g.timed:null)}/Q</span><span title="Accuracy">{ptext(g.accuracy)} acc.</span>{g.timed<g.items.length&&<span title="Questions with recorded timing">{g.timed}/{g.items.length} timed</span>}</span></span>
      <span className="rs3-compare-number"><strong>{fmt(rate,2)}</strong><Bar value={rate===null||scale<=0?null:Math.max(0,rate)/scale*100} tone="blue" label={rate===null?"Efficiency unavailable":fmt(rate,2)+" marks per recorded minute; bar relative to highest positive rate in this attempt"}/></span><ChevronRight size={14} aria-hidden="true"/>
     </button>})}</div>)}
-   </div>;
+   </div></div></>;
   }
   return <div className="rs3-scroll-body rs3-unit-list" tabIndex={0} role="region" aria-label={time?"Scrollable unit timing":"Scrollable unit performance"}>
    <div className="rs3-unit-head"><span>Unit</span><span>{time?"Time":"Accuracy"}</span><span>{time?"Avg / Q":"Correct"}</span><span>{time?"Marks/min":"Lost"}</span><span/></div>
@@ -347,7 +362,7 @@ export default function PracticeResultPage(){
        <span className="rs3-compare-number"><strong>{clock(x.seconds)}</strong><Bar value={pct(x.seconds,slowest[0]?.seconds??null)} tone={tone} label={clock(x.seconds)+" recorded time; bar relative to longest recorded question"}/></span><ChevronRight size={14} aria-hidden="true"/>
       </button>})}</div>
     </Panel>
-    <Panel title="Unit-wise Time Efficiency" subtitle="Marks/min · relative to best unit" mobile={mobileCard("efficiency","Unit-wise Time Efficiency",canReview&&hasUnitMetadata?units.filter(g=>g.timed>0&&g.key!=="__unclassified").length+" timed units · marks/min":"Unit timing unavailable",Activity)}>
+    <Panel title="Unit-wise Time Efficiency" subtitle="Marks/min · relative to best unit" mobile={mobileCard("efficiency","Unit-wise Time Efficiency",canReview&&hasUnitMetadata?units.filter(g=>g.timed>0&&g.seconds!==null&&g.key!=="__unclassified").length+" of "+units.filter(g=>g.key!=="__unclassified").length+" units timed · marks/min":"Unit timing unavailable",Activity)}>
      {canReview&&hasUnitMetadata?unitList(true):<Empty>Requires unit classification and released grading.</Empty>}
     </Panel>
    </div></>}
