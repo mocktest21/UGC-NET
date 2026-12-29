@@ -8,12 +8,13 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import "./test-builder.css";
 import AdminNavigation from "../AdminNavigation";
+import TestExcelImport,{type ExcelPlan} from "./TestExcelImport";
 
 type Taxonomy = { id: string; name: string; code?: string | null };
 type Question = {
   id: string; question_type: string; difficulty: string | null; created_at: string;
   prompt: { stem?: { text?: string } } | null; options: Array<{id?:string;text?:string}> | null;
-  marks: number; negative_marks: number; subject_name?: string;
+  marks: number; negative_marks: number; subject_name?: string; subject_id?:string; version_id?:string;
 };
 type SelectedQuestion = Question & { section_title: string; selected_marks: number; selected_negative: number };
 type TestRow = { id:string; title:string; mode:string; status:string; duration_seconds:number; total_marks:number; created_at:string };
@@ -49,6 +50,10 @@ export default function AdminTestBuilderPage() {
   const [showSolutions,setShowSolutions]=useState(true);
   const [questions,setQuestions]=useState<Question[]>([]);
   const [selected,setSelected]=useState<SelectedQuestion[]>([]);
+  const [excelPlan,setExcelPlan]=useState<ExcelPlan|null>(null);
+  const [excelBusy,setExcelBusy]=useState(false);
+  const [excelPending,setExcelPending]=useState(false);
+  const [questionSource,setQuestionSource]=useState<"bank"|"excel">("bank");
   const [search,setSearch]=useState("");
   const [loadingQuestions,setLoadingQuestions]=useState(false);
   const [tests,setTests]=useState<TestRow[]>([]);
@@ -81,6 +86,8 @@ export default function AdminTestBuilderPage() {
     void (async()=>{const {data}=await db.from("subjects").select("id,name,code").eq("paper_id",paperId).eq("is_active",true).order("display_order");setSubjects((data||[]) as Taxonomy[]);setSubjectId("");})();
   },[admin,paperId,supabase]);
 
+  useEffect(()=>{setSelected([]);setExcelPlan(null);setExcelPending(false);},[examId,paperId,subjectId]);
+
   const loadQuestions=useCallback(async()=>{
     if(!admin||!examId||!paperId)return;
     setLoadingQuestions(true);
@@ -92,7 +99,7 @@ export default function AdminTestBuilderPage() {
     const ids=(base||[]).map((q:any)=>q.id);
     if(!ids.length){setQuestions([]);setLoadingQuestions(false);return;}
     const {data:versions,error:versionError}=await db.from("question_versions")
-      .select("question_id,prompt,options,default_marks,default_negative_marks,version_number")
+      .select("id,question_id,prompt,options,default_marks,default_negative_marks,version_number")
       .in("question_id",ids).order("version_number",{ascending:false});
     if(versionError){setError(versionError.message);setLoadingQuestions(false);return;}
     const latest=new Map<string,any>();
@@ -100,7 +107,7 @@ export default function AdminTestBuilderPage() {
     const subjectNames=new Map(subjects.map(s=>[s.id,s.name]));
     const mapped=(base||[]).flatMap((q:any)=>{
       const v=latest.get(q.id);if(!v)return[];
-      return [{...q,prompt:v.prompt,options:v.options,marks:Number(v.default_marks??2),negative_marks:Number(v.default_negative_marks??0),subject_name:subjectNames.get(q.subject_id)||""} as Question];
+      return [{...q,version_id:v.id,prompt:v.prompt,options:v.options,marks:Number(v.default_marks??2),negative_marks:Number(v.default_negative_marks??0),subject_name:subjectNames.get(q.subject_id)||""} as Question];
     });
     setQuestions(mapped);setLoadingQuestions(false);
   },[admin,examId,paperId,subjects,supabase]);
@@ -117,19 +124,28 @@ export default function AdminTestBuilderPage() {
 
   const filtered=useMemo(()=>{
     const term=search.trim().toLowerCase();
-    return questions.filter(q=>!term||[q.prompt?.stem?.text||"",q.question_type,q.difficulty||"",q.subject_name||""].join(" ").toLowerCase().includes(term));
-  },[questions,search]);
+    return questions.filter(q=>(!subjectId||q.subject_id===subjectId)&&(!term||[q.prompt?.stem?.text||"",q.question_type,q.difficulty||"",q.subject_name||""].join(" ").toLowerCase().includes(term)));
+  },[questions,search,subjectId]);
   const selectedIds=new Set(selected.map(q=>q.id));
-  const totalMarks=selected.reduce((sum,q)=>sum+q.selected_marks,0);
+  const excelValid=!!excelPlan&&excelPlan.results.every(r=>r.kind!=="invalid")&&excelPlan.items.length===excelPlan.results.length;
+  const excelCount=excelValid?excelPlan!.results.length:0;
+  const excelMarks=excelValid?excelPlan!.results.reduce((sum,r)=>sum+Number(r.marks||0),0):0;
+  const totalMarks=selected.reduce((sum,q)=>sum+q.selected_marks,0)+excelMarks;
+  const excelConflict=!!excelPlan?.results.some(r=>r.question_id&&selectedIds.has(r.question_id));
 
-  function addQuestion(q:Question){if(selectedIds.has(q.id))return;setSelected(old=>[...old,{...q,section_title:"General",selected_marks:q.marks,selected_negative:q.negative_marks}]);}
+  function addQuestion(q:Question){if(selectedIds.has(q.id)||selected.length+excelCount>=300||excelPlan?.results.some(r=>r.question_id===q.id))return;setSelected(old=>[...old,{...q,section_title:"General",selected_marks:q.marks,selected_negative:q.negative_marks}]);}
   function updateSelected(id:string,patch:Partial<SelectedQuestion>){setSelected(old=>old.map(q=>q.id===id?{...q,...patch}:q));}
 
   async function saveTest(publish:boolean){
     setError("");setMessage("");
     if(!title.trim()){setError("Enter a test title.");return;}
     if(!examId||!paperId){setError("Select an examination and paper.");return;}
-    if(selected.length===0){setError("Add at least one approved question.");return;}
+    if(saving||excelBusy)return;
+    if(excelPending&&!excelValid){setError("Validate or remove the Excel workbook before saving.");return;}
+    if(excelConflict){setError("Remove duplicate selections between the bank and Excel.");return;}
+    if(selected.length+excelCount===0||selected.length+excelCount>300){setError("Add between 1 and 300 questions.");return;}
+    if(excelValid&&publish){setError("Save the Excel test as a draft first, review it, then publish from Saved tests.");return;}
+    if(excelValid&&(excelPlan!.context.exam_id!==examId||excelPlan!.context.paper_id!==paperId||excelPlan!.context.subject_id!==subjectId)){setError("Academic context changed. Validate workbook again.");return;}
     if(mode==="live"&&publish&&(!startAt||!endAt)){setError("Set the live test start and end time before publishing.");return;}
     const durationSeconds=Number(duration)*60;
     if(!Number.isFinite(durationSeconds)||durationSeconds<60){setError("Enter a valid test duration in minutes.");return;}
@@ -143,16 +159,17 @@ export default function AdminTestBuilderPage() {
       shuffle_questions:shuffleQuestions,shuffle_options:shuffleOptions,show_solutions:showSolutions,
       instructions:["Read each question carefully.","Submit your test before the timer ends."]
     };
-    const questionPayload=selected.map(q=>({question_id:q.id,section_title:q.section_title||"General",marks:q.selected_marks,negative_marks:q.selected_negative,is_compulsory:true}));
-    const {data,error}=await db.rpc("admin_create_test",{p_test:payload,p_questions:questionPayload,p_publish:publish});
+    const questionPayload=selected.map(q=>({question_id:q.id,expected_version:q.version_id,section_title:q.section_title||"General",marks:q.selected_marks,negative_marks:q.selected_negative,is_compulsory:true}));
+    const {data,error}=excelValid?await db.rpc("admin_test_excel_workbook",{p_test:{...payload,...excelPlan!.context,subject_id:subjectId||null},p_rows:excelPlan!.items,p_selected:questionPayload,p_apply:true}):await db.rpc("admin_create_test",{p_test:payload,p_questions:questionPayload,p_publish:publish});
     setSaving(false);
     if(error){setError(error.message);return;}
-    setMessage(publish?"Test created and published successfully.":"Test saved as draft successfully.");
-    setTitle("");setDescription("");setSelected([]);setStartAt("");setEndAt("");setTab("tests");
+    setMessage(excelValid?("Test draft saved with "+Number(data?.question_count||0)+" questions. "+Number(data?.new_questions||0)+" new questions added to the bank as drafts."):publish?"Test created and published successfully.":"Test saved as draft successfully.");
+    setTitle("");setDescription("");setSelected([]);setExcelPlan(null);setExcelPending(false);setQuestionSource("bank");setStartAt("");setEndAt("");setTab("tests");
     await loadTests();
   }
 
   async function publishTest(id:string){
+    if(!window.confirm("Publish this saved test? Confirm that its questions and answer keys have been reviewed. New Excel questions remain separate bank drafts."))return;
     setError("");setMessage("");
     const {error}=await db.rpc("admin_publish_test",{p_test_id:id});
     if(error)setError(error.message);else{setMessage("Test published successfully.");await loadTests();}
@@ -164,7 +181,7 @@ export default function AdminTestBuilderPage() {
   return <main className="tb-shell">
     <AdminNavigation onSignOut={async()=>{await db.auth.signOut();router.replace("/admin/login");}} />
     <div className="tb-content">
-      <div className="tb-heading"><div><span>ASSESSMENT MANAGEMENT</span><h1>Test Builder</h1><p>Create practice tests and schedule live examinations using approved questions.</p></div><button className="tb-primary" onClick={()=>setTab("builder")}>＋ Create test</button></div>
+      <div className="tb-heading"><div><span>ASSESSMENT MANAGEMENT</span><h1>Test Builder</h1><p>Create practice and live tests from the bank or an Excel workbook.</p></div><button className="tb-primary" onClick={()=>setTab("builder")}>＋ Create test</button></div>
       {message&&<div className="tb-message">{message}</div>}{error&&<div className="tb-error">{error}</div>}
       <div className="tb-tabs"><button className={tab==="builder"?"selected":""} onClick={()=>setTab("builder")}>Create a test</button><button className={tab==="tests"?"selected":""} onClick={()=>setTab("tests")}>Saved tests ({tests.length})</button></div>
       {tab==="builder"?<div className="tb-layout">
@@ -180,14 +197,17 @@ export default function AdminTestBuilderPage() {
           <div className="tb-checks"><label><input type="checkbox" checked={shuffleQuestions} onChange={e=>setShuffleQuestions(e.target.checked)}/> Shuffle questions</label><label><input type="checkbox" checked={shuffleOptions} onChange={e=>setShuffleOptions(e.target.checked)}/> Shuffle options</label><label><input type="checkbox" checked={showSolutions} onChange={e=>setShowSolutions(e.target.checked)}/> Show solutions</label></div>
         </section>
         <section className="tb-panel tb-question-panel">
-          <div className="tb-panel-title"><div><h2>Question selection</h2><p>Only approved questions are available.</p></div><span>STEP 2</span></div>
-          <div className="tb-question-summary"><b>{selected.length}</b><span>Questions selected</span><i>{totalMarks.toFixed(2)} marks</i></div>
+          <div className="tb-panel-title"><div><h2>Question selection</h2><p>Select approved bank questions or import new questions from Excel.</p></div><span>STEP 2</span></div>
+          <div className="tb-question-summary"><b>{selected.length+excelCount}</b><span>Questions selected</span><i>{totalMarks.toFixed(2)} marks</i></div>
+          <div className="tb-source-tabs"><button type="button" className={questionSource==="bank"?"selected":""} disabled={saving||excelBusy} onClick={()=>setQuestionSource("bank")}>Question Bank</button><button type="button" className={questionSource==="excel"?"selected":""} disabled={saving||excelBusy} onClick={()=>setQuestionSource("excel")}>Import Excel{excelCount?(" · "+excelCount):""}</button></div>
+          <div hidden={questionSource!=="excel"}><TestExcelImport key={examId+"|"+paperId+"|"+subjectId} db={db} examId={examId} paperId={paperId} subjectId={subjectId} subjects={subjects} selectedCount={selected.length} selectedIds={Array.from(selectedIds)} plan={excelPlan} onPlan={setExcelPlan} onBusy={setExcelBusy} onPending={setExcelPending} disabled={saving}/></div>
+          {questionSource==="bank"&&<>
           <input className="tb-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search question text or type…"/>
           {!paperId?<div className="tb-empty">Select an examination and paper to load approved questions.</div>:loadingQuestions?<MockMasterLoading variant="table" title="Loading approved questions…"/>:filtered.length===0?<div className="tb-empty">No approved questions found for this paper.</div>:
-            <div className="tb-question-list">{filtered.map(q=><article key={q.id} className="tb-question-item"><div><small>{q.question_type.replaceAll("_"," ")} · {q.difficulty||"Unrated"}</small><p>{q.prompt?.stem?.text||"Question text unavailable"}</p><span>{q.marks} marks · −{q.negative_marks} negative</span></div><button disabled={selectedIds.has(q.id)} onClick={()=>addQuestion(q)}>{selectedIds.has(q.id)?"Added":"＋ Add"}</button></article>)}</div>}
-          <div className="tb-selected"><h3>Selected questions</h3>{selected.length===0?<p className="tb-muted">Your selected questions will appear here.</p>:selected.map((q,i)=><article key={q.id}><div><b>Q{i+1}</b><span>{(q.prompt?.stem?.text||"").slice(0,100)}</span></div><label>Section<input value={q.section_title} onChange={e=>updateSelected(q.id,{section_title:e.target.value})}/></label><label>Marks<input type="number" min="0" step=".25" value={q.selected_marks} onChange={e=>updateSelected(q.id,{selected_marks:Number(e.target.value)})}/></label><label>Negative<input type="number" min="0" step=".25" value={q.selected_negative} onChange={e=>updateSelected(q.id,{selected_negative:Number(e.target.value)})}/></label><button onClick={()=>setSelected(old=>old.filter(x=>x.id!==q.id))}>Remove</button></article>)}</div>
+            <div className="tb-question-list">{filtered.map(q=><article key={q.id} className="tb-question-item"><div><small>{q.question_type.replaceAll("_"," ")} · {q.difficulty||"Unrated"}</small><p>{q.prompt?.stem?.text||"Question text unavailable"}</p><span>{q.marks} marks · −{q.negative_marks} negative</span></div><button disabled={saving||excelBusy||selectedIds.has(q.id)||selected.length+excelCount>=300||!!excelPlan?.results.some(r=>r.question_id===q.id)} onClick={()=>addQuestion(q)}>{selectedIds.has(q.id)?"Added":"＋ Add"}</button></article>)}</div>}</>}
+          <div className="tb-selected"><h3>Selected bank questions</h3>{excelCount>0&&<p className="tb-excel-selected">{excelCount} validated Excel questions will follow the manually selected questions.</p>}{selected.length===0?<p className="tb-muted">Your selected questions will appear here.</p>:selected.map((q,i)=><article key={q.id}><div><b>Q{i+1}</b><span>{(q.prompt?.stem?.text||"").slice(0,100)}</span></div><label>Section<input value={q.section_title} onChange={e=>updateSelected(q.id,{section_title:e.target.value})}/></label><label>Marks<input type="number" min="0" step=".25" value={q.selected_marks} onChange={e=>updateSelected(q.id,{selected_marks:Number(e.target.value)})}/></label><label>Negative<input type="number" min="0" step=".25" value={q.selected_negative} onChange={e=>updateSelected(q.id,{selected_negative:Number(e.target.value)})}/></label><button disabled={saving||excelBusy} onClick={()=>setSelected(old=>old.filter(x=>x.id!==q.id))}>Remove</button></article>)}</div>
           <div className="tb-total"><span>Total marks</span><b>{totalMarks.toFixed(2)}</b></div>
-          <div className="tb-actions"><button disabled={saving} onClick={()=>void saveTest(false)}>{saving?"Saving…":"Save as draft"}</button><button className="tb-primary" disabled={saving} onClick={()=>void saveTest(true)}>{saving?"Publishing…":"Publish test"}</button></div>
+          <div className="tb-actions"><button disabled={saving||excelBusy||(excelPending&&!excelValid)||excelConflict} onClick={()=>void saveTest(false)}>{saving?"Saving…":"Save as draft"}</button><button className="tb-primary" disabled={saving||excelBusy||excelPending||!!excelPlan} onClick={()=>void saveTest(true)}>{saving?"Publishing…":"Publish test"}</button></div>
         </section>
       </div>:<section className="tb-panel tb-saved"><div className="tb-panel-title"><div><h2>Saved tests</h2><p>Manage drafts and published tests.</p></div><button className="tb-secondary" onClick={()=>void loadTests()}>Refresh</button></div>{loadingTests?<div className="tb-empty">Loading tests…</div>:tests.length===0?<div className="tb-empty">No tests created yet. Start by creating your first test.</div>:<div className="tb-table-wrap"><table><thead><tr><th>Test</th><th>Mode</th><th>Duration</th><th>Marks</th><th>Status</th><th>Action</th></tr></thead><tbody>{tests.map(t=><tr key={t.id}><td><b>{t.title}</b><small>{new Date(t.created_at).toLocaleDateString()}</small></td><td>{t.mode}</td><td>{fmtDuration(t.duration_seconds)}</td><td>{Number(t.total_marks).toFixed(2)}</td><td><span className={t.status==="published"?"tb-status published":"tb-status"}>{t.status}</span></td><td>{t.status==="draft"?<button className="tb-publish" onClick={()=>void publishTest(t.id)}>Publish</button>:<span className="tb-muted">Live</span>}</td></tr>)}</tbody></table></div>}</section>}
       <footer className="tb-footer">Mock Buddy · Test Builder <span>A Buddy for Every Attempt.</span></footer>
