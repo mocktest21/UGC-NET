@@ -17,7 +17,7 @@ type Question = {
   marks: number; negative_marks: number; subject_name?: string; subject_id?:string; version_id?:string;
 };
 type SelectedQuestion = Question & { section_title: string; selected_marks: number; selected_negative: number };
-type TestRow = { id:string; title:string; mode:string; status:string; duration_seconds:number; total_marks:number; created_at:string };
+type TestRow = { id:string; title:string; mode:string; status:string; duration_seconds:number; total_marks:number; created_at:string; starts_at:string|null; ends_at:string|null; pyq_year:number|null; test_category:string; source_live_test_id:string|null };
 
 const fmtDuration = (seconds:number) => {
   const h=Math.floor(seconds/3600), m=Math.floor((seconds%3600)/60);
@@ -59,6 +59,9 @@ export default function AdminTestBuilderPage() {
   const [tests,setTests]=useState<TestRow[]>([]);
   const [loadingTests,setLoadingTests]=useState(false);
   const [saving,setSaving]=useState(false);
+  const [repost,setRepost]=useState<TestRow|null>(null),[repostTitle,setRepostTitle]=useState(""),[repostStart,setRepostStart]=useState(""),[repostEnd,setRepostEnd]=useState(""),[repostLatest,setRepostLatest]=useState(false);
+  const [testFilter,setTestFilter]=useState("all");
+  useEffect(()=>{if(new URLSearchParams(window.location.search).get("tab")==="tests")setTab("tests")},[]);
   const [message,setMessage]=useState("");
   const [error,setError]=useState("");
 
@@ -116,7 +119,7 @@ export default function AdminTestBuilderPage() {
 
   const loadTests=useCallback(async()=>{
     if(!supabase||!admin)return;setLoadingTests(true);
-    const {data,error}=await db.from("tests").select("id,title,mode,status,duration_seconds,total_marks,created_at").order("created_at",{ascending:false}).limit(100);
+    const {data,error}=await db.from("tests").select("id,title,mode,status,duration_seconds,total_marks,created_at,starts_at,ends_at,pyq_year,test_category,source_live_test_id").eq("creation_type","admin").order("created_at",{ascending:false}).limit(100);
     if(error)setError(error.message);else setTests((data||[]) as TestRow[]);
     setLoadingTests(false);
   },[admin,supabase]);
@@ -168,6 +171,8 @@ export default function AdminTestBuilderPage() {
     await loadTests();
   }
 
+  function openRepost(t:TestRow){setRepost(t);setRepostTitle(t.title+" · Repost");setRepostStart("");setRepostEnd("");setRepostLatest(false);setError("");setMessage("");}
+  async function saveRepost(){if(!repost||saving)return;setError("");if(!repostTitle.trim()||!repostStart||!repostEnd||new Date(repostStart).valueOf()<=Date.now()||new Date(repostEnd).valueOf()<=new Date(repostStart).valueOf()){setError("Enter a new name and valid future schedule.");return;}if(!window.confirm("Create a separate live-test draft from this completed test? Earlier participants may have seen these questions."))return;setSaving(true);try{const {data,error}=await db.rpc("admin_repost_live_test",{p_source_id:repost.id,p_title:repostTitle.trim(),p_starts_at:new Date(repostStart).toISOString(),p_ends_at:new Date(repostEnd).toISOString(),p_use_latest:repostLatest});if(error)throw error;if(!data)throw Error("Repost not confirmed");setRepost(null);setMessage("Repost draft created. Review and publish when ready.");await loadTests();}catch(e:any){setError(e?.message||"Could not repost test");}finally{setSaving(false);}}
   async function publishTest(id:string){
     if(!window.confirm("Publish this saved test? Confirm that its questions and answer keys have been reviewed. New Excel questions remain separate bank drafts."))return;
     setError("");setMessage("");
@@ -209,7 +214,7 @@ export default function AdminTestBuilderPage() {
           <div className="tb-total"><span>Total marks</span><b>{totalMarks.toFixed(2)}</b></div>
           <div className="tb-actions"><button disabled={saving||excelBusy||(excelPending&&!excelValid)||excelConflict} onClick={()=>void saveTest(false)}>{saving?"Saving…":"Save as draft"}</button><button className="tb-primary" disabled={saving||excelBusy||excelPending||!!excelPlan} onClick={()=>void saveTest(true)}>{saving?"Publishing…":"Publish test"}</button></div>
         </section>
-      </div>:<section className="tb-panel tb-saved"><div className="tb-panel-title"><div><h2>Saved tests</h2><p>Manage drafts and published tests.</p></div><button className="tb-secondary" onClick={()=>void loadTests()}>Refresh</button></div>{loadingTests?<div className="tb-empty">Loading tests…</div>:tests.length===0?<div className="tb-empty">No tests created yet. Start by creating your first test.</div>:<div className="tb-table-wrap"><table><thead><tr><th>Test</th><th>Mode</th><th>Duration</th><th>Marks</th><th>Status</th><th>Action</th></tr></thead><tbody>{tests.map(t=><tr key={t.id}><td><b>{t.title}</b><small>{new Date(t.created_at).toLocaleDateString()}</small></td><td>{t.mode}</td><td>{fmtDuration(t.duration_seconds)}</td><td>{Number(t.total_marks).toFixed(2)}</td><td><span className={t.status==="published"?"tb-status published":"tb-status"}>{t.status}</span></td><td>{t.status==="draft"?<button className="tb-publish" onClick={()=>void publishTest(t.id)}>Publish</button>:<span className="tb-muted">Live</span>}</td></tr>)}</tbody></table></div>}</section>}
+      </div>:<section className="tb-panel tb-saved"><div className="tb-panel-title"><div><h2>Saved tests</h2><p>Manage drafts, published PYQs, mock tests and live tests.</p></div><button className="tb-secondary" onClick={()=>void loadTests()}>Refresh</button></div><div className="tb-source-tabs">{[["all","All"],["live","Live tests"],["pyq","PYQs"],["full_length","Full-length"],["draft","Drafts"]].map(([k,label])=><button key={k} className={testFilter===k?"selected":""} onClick={()=>setTestFilter(k)}>{label}</button>)}</div>{repost&&<div className="tb-excel"><h3>Repost · {repost.title}</h3><p>This creates a separate draft with its own schedule and results. Earlier participants may already know the questions.</p><label>New name<input value={repostTitle} disabled={saving} onChange={e=>setRepostTitle(e.target.value)}/></label><div className="tb-grid2"><label>Starts at<input type="datetime-local" value={repostStart} disabled={saving} onChange={e=>setRepostStart(e.target.value)}/></label><label>Ends at<input type="datetime-local" value={repostEnd} disabled={saving} onChange={e=>setRepostEnd(e.target.value)}/></label></div><label>Question versions<select value={repostLatest?"latest":"original"} disabled={saving} onChange={e=>setRepostLatest(e.target.value==="latest")}><option value="original">Original test versions</option><option value="latest">Current bank versions (review required)</option></select></label><div className="tb-excel-actions"><button disabled={saving} onClick={()=>setRepost(null)}>Cancel</button><button className="tb-primary" disabled={saving} onClick={()=>void saveRepost()}>{saving?"Saving…":"Create repost draft"}</button></div></div>}{loadingTests?<div className="tb-empty">Loading tests…</div>:tests.length===0?<div className="tb-empty">No tests created yet. Start by creating your first test.</div>:<div className="tb-table-wrap"><table><thead><tr><th>Test</th><th>Mode</th><th>Duration</th><th>Marks</th><th>Status</th><th>Action</th></tr></thead><tbody>{tests.filter(t=>testFilter==="all"||(testFilter==="live"?t.mode==="live":testFilter==="pyq"?t.pyq_year!=null:testFilter==="full_length"?t.test_category==="full_length":t.status==="draft")).map(t=><tr key={t.id}><td><b>{t.title}</b><small>{new Date(t.created_at).toLocaleDateString()}</small></td><td>{t.pyq_year!=null?"PYQ "+t.pyq_year:t.test_category==="full_length"?"Full-length":t.mode}{t.source_live_test_id&&<small>Repost</small>}</td><td>{fmtDuration(t.duration_seconds)}</td><td>{Number(t.total_marks).toFixed(2)}</td><td><span className={t.status==="published"?"tb-status published":"tb-status"}>{t.status}</span></td><td>{t.status==="draft"?<button className="tb-publish" disabled={saving} onClick={()=>void publishTest(t.id)}>Publish</button>:t.mode==="live"&&t.status==="published"&&t.ends_at&&new Date(t.ends_at).valueOf()<=Date.now()?<button className="tb-publish" disabled={saving} onClick={()=>openRepost(t)}>Repost test</button>:<span className="tb-muted">{t.mode!=="live"?"Published":t.starts_at&&new Date(t.starts_at).valueOf()>Date.now()?"Scheduled":"Live"}</span>}</td></tr>)}</tbody></table></div>}</section>}
       <footer className="tb-footer">Mock Buddy · Test Builder <span>A Buddy for Every Attempt.</span></footer>
     </div>
   </main>;
