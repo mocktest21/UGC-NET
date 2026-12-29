@@ -81,3 +81,32 @@
 .qst-report-list summary{font-size:11px;color:#4338ca;cursor:pointer}
 @media(max-width:1100px){.qst-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.qst-row{grid-template-columns:20px minmax(0,1fr)}.qst-row-actions{grid-column:2/-1;justify-content:flex-start}}
 @media(max-width:650px){.qst{gap:10px}.qst-panel{padding:10px;gap:10px}.qst-hero{padding:14px}.qst-hero h2{font-size:20px}.qst-hero-actions{width:100%}.qst-hero-actions button{flex:1}.qst-filters,.qst-editor .qst-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.qst-extra{grid-template-columns:repeat(2,minmax(0,1fr))}.qst-extra button{grid-column:1/-1}.qst-tabs button{font-size:11px;padding-inline:5px;min-height:44px}.qst button{min-height:42px}.qst-option-grid,.qst-excel-grid{grid-template-columns:1fr}.qst-row{gap:7px;padding:8px 0}.qst-row-actions button{min-height:40px}.qst-report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.qst-footer button{width:100%}.qst-search label input{padding-inline:5px}.qst-select,.qst input:not([type=checkbox],[type=radio],[type=file]),.qst textarea{font-size:16px}}
+
+/* Image attachments and version history */
+.qst-revisions .qst-mode{display:grid;grid-template-columns:1fr 1fr}
+.qst-revision-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:9px}
+.qst-revision-card{display:grid;gap:7px;padding:8px;border:1px solid #e0e4ed;border-radius:9px;min-width:0;background:#f8f9fc}
+.qst-revision-image{display:grid;gap:5px;min-width:0;align-content:start}
+.qst-revision-image>a{display:flex;align-items:center;justify-content:center;background:white;border:1px solid #e0e4ed;border-radius:7px;min-height:88px;padding:5px;overflow:hidden}
+.qst-revision-image img{max-width:100%;max-height:170px;object-fit:contain;display:block}
+.qst-revision-image small{overflow-wrap:anywhere;font-size:11px;color:#64748b;line-height:1.4}
+.qst-revision-card .qst-inline>button{flex:1}
+.qst-revision-upload{display:grid;gap:10px;background:#f7f8fc;border:1px solid #e1e5ef;border-radius:10px;padding:12px}
+.qst-revision-upload h4,.qst-version-preview h4{font-size:14px}
+.qst-upload-preview{display:block;max-width:100%;max-height:220px;object-fit:contain;border-radius:7px;background:white;justify-self:center}
+.qst-history-layout{display:grid;grid-template-columns:minmax(175px,1fr) minmax(0,2fr);gap:12px;align-items:start;min-width:0}
+.qst-history-list{display:grid;gap:6px;min-width:0}
+.qst-history-list>small{font-size:11px;color:#64748b}
+.qst-history-list>button{justify-content:space-between;text-align:left;gap:8px;color:#17213b}
+.qst-history-list>button[aria-pressed=true]{border-color:#a5b4fc;background:#eeedff;color:#4338ca}
+.qst-history-list>button>span:first-child{display:grid;gap:3px}
+.qst-history-list>button small{font-size:10px;font-weight:400;color:#64748b}
+.qst-current-label{background:#e6f3ef;color:#0f766e;border-radius:5px;font-size:10px;padding:4px 6px}
+.qst-version-preview{display:grid;gap:9px;min-width:0;border:1px solid #e0e4ed;background:#f8f9fc;padding:12px;border-radius:10px;font-size:12px}
+.qst-version-question,.qst-version-stimulus{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:13px}
+.qst-version-stimulus{padding:10px;border:1px solid #dfe3ed;background:white;border-radius:8px}
+.qst-version-option{display:flex;align-items:center;gap:7px;padding:8px;border:1px solid #e0e4ed;border-radius:7px;background:white;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.5}
+.qst-version-option[data-correct=true]{background:#edf9f2;border-color:#a7d9bf}
+.qst-version-option small{margin-left:auto;color:#166534;font-size:10px;font-weight:700}
+.qst-history-image{display:grid;gap:4px;padding:8px;border-radius:8px;border:1px solid #e0e4ed;background:white}
+@media(max-width:650px){.qst-history-layout{grid-template-columns:1fr}.qst-history-list{max-height:260px;overflow:auto}.qst-revision-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qst-revision-card{padding:6px}.qst-revision-image img{max-height:125px}.qst-revision-card .qst-inline>button{padding-inline:5px;font-size:11px}.qst-revision-upload{padding:9px}}
