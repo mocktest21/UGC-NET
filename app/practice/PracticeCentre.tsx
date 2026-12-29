@@ -12,7 +12,6 @@ import s from "./practice-centre.module.css";
 type Paper={id:string;code:string;name:string};
 type Subject={id:string;paper_id:string;name:string};
 type Context={examId:string;studentId:string;papers:Paper[];subjects:Subject[];preferred:Subject|null};
-type Mock={id:string;title:string;description:string|null;duration_seconds:number;total_marks:number;previous?:{score:number|null;max_score:number|null}};
 type Group={id:string;name:string;count:number};
 const features=[
  {tone:"build",title:"Build Your Test",description:"Practise what you need.",detail:"Paper · Units · Source · Time",action:"Create test",href:"/practice/build-test",Icon:SlidersHorizontal},
@@ -87,36 +86,27 @@ function PracticeHistory({ctx,onNavigate}:{ctx:Context;onNavigate:(view:"mocks"|
   </div>
  </section></>;
 }
+type DynamicMock={id:string;title:string;description:string|null;exam_id:string;exam_name:string;subject_name:string|null;stage_name:string;question_count:number;duration_seconds:number;total_marks:number;max_attempts:number|null;show_solutions:boolean;attempts:number;previous_score:number|null;previous_max_score:number|null;has_active_attempt:boolean};
 function MockList({ctx}:{ctx:Context}){
  const router=useRouter(),lock=useRef(false);
- const [type,setType]=useState("full"),[filter,setFilter]=useState("all"),[tests,setTests]=useState<Mock[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[historyError,setHistoryError]=useState(false),[busy,setBusy]=useState("");
- useEffect(()=>{let active=true;setLoading(true);setError("");setHistoryError(false);setTests([]);void(async()=>{
-  if(!ctx.preferred)return;
-  const db=createSupabaseBrowserClient();
-  const {data,error}=await db.from("tests").select("id,title,description,duration_seconds,total_marks").eq("exam_id",ctx.examId).eq("subject_id",ctx.preferred.id).eq("test_category","full_length").eq("status","published").order("published_at",{ascending:false});
-  if(error)throw error;
-  const rows=(data||[]) as Mock[];
-  if(!active)return;
-  setTests(rows);
-  if(rows.length){const {data:attempts,error:attemptError}=await db.from("test_attempts").select("test_id,score,max_score,submitted_at").eq("student_id",ctx.studentId).in("test_id",rows.map(t=>t.id)).in("status",["submitted","auto_submitted"]).order("submitted_at",{ascending:false});
-   if(!active)return;if(attemptError){setHistoryError(true);return}
-   const latest=new Map<string,{score:number|null;max_score:number|null}>();for(const a of attempts||[])if(!latest.has(a.test_id))latest.set(a.test_id,{score:a.score,max_score:a.max_score});
-   setTests(rows.map(t=>({...t,previous:latest.get(t.id)})));
-  }
- })().catch(()=>{if(active)setError("Mocks could not be loaded. Please refresh and try again.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[ctx]);
- async function start(test:Mock){if(lock.current)return;lock.current=true;setBusy(test.id);setError("");try{const {data,error}=await createSupabaseBrowserClient().rpc("student_start_full_length_test",{p_test_id:test.id});if(error||!data?.test_id||!data?.attempt_id)throw new Error("Unable to start test");router.push("/practice/session?"+new URLSearchParams({test:data.test_id,attempt:data.attempt_id,minutes:String(Math.ceil(Number(data.duration_seconds)/60))}));}catch{setError("Could not start this mock. Please try again.");lock.current=false;setBusy("");}}
- const filtered=tests.filter(t=>filter==="all"||(filter==="attempted"?Boolean(t.previous):!t.previous));
+ const [type,setType]=useState("full"),[filter,setFilter]=useState("all"),[examFilter,setExamFilter]=useState("all"),[stageFilter,setStageFilter]=useState("all"),[tests,setTests]=useState<DynamicMock[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState("");
+ useEffect(()=>{let active=true;setLoading(true);setError("");setTests([]);void(async()=>{const db=createSupabaseBrowserClient();const {data,error}=await db.rpc("student_list_full_length_tests");if(error)throw error;if(active)setTests((Array.isArray(data)?data:[]) as DynamicMock[])})().catch(()=>{if(active)setError("Mocks could not be loaded. Please refresh and try again.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[ctx.studentId]);
+ async function start(test:DynamicMock){if(lock.current)return;lock.current=true;setBusy(test.id);setError("");try{const {data,error}=await createSupabaseBrowserClient().rpc("student_start_full_length_test",{p_test_id:test.id});if(error||!data?.test_id||!data?.attempt_id)throw Error(error?.message||"Unable to start test");router.push("/practice/session?"+new URLSearchParams({test:data.test_id,attempt:data.attempt_id,minutes:String(Math.ceil(Number(data.duration_seconds)/60))}));}catch(e:any){setError(e?.message||"Could not start this mock. Please try again.");lock.current=false;setBusy("");}}
+ const exams=[...new Map(tests.map(t=>[t.exam_id,t.exam_name])).entries()],stages=[...new Set(tests.filter(t=>examFilter==="all"||t.exam_id===examFilter).map(t=>t.stage_name))];
+ const filtered=tests.filter(t=>(examFilter==="all"||t.exam_id===examFilter)&&(stageFilter==="all"||t.stage_name===stageFilter)&&(filter==="all"||(filter==="attempted"?t.attempts>0:!t.attempts)));
  return <>
-  <div className={s.tabs} role="group" aria-label="Mock type">{[{id:"full",name:"Full-length"},{id:"p1",name:"Paper 1"},{id:"p2",name:"Paper 2"}].map(t=><button key={t.id} type="button" disabled={!!busy} aria-pressed={type===t.id} onClick={()=>{setType(t.id);setFilter("all")}}>{t.name}</button>)}</div>
-  <section className={s.mockHero}><h2>{type==="full"?"Full-Length Mock Tests":type==="p1"?"Paper 1 Mock Tests":(ctx.preferred?.name||"Paper 2")+" Mock Tests"}</h2><div className={s.metrics}>{[{v:type==="full"?150:type==="p1"?50:100,l:"Questions"},{v:type==="full"?180:type==="p1"?60:120,l:"Minutes"},{v:type==="full"?300:type==="p1"?100:200,l:"Marks"}].map(m=><div key={m.l}><strong>{m.v}</strong><small>{m.l}</small></div>)}</div>{type!=="full"&&<small>Suggested practice format</small>}</section>
-  {error&&<div className={s.error} role="alert">{error}</div>}
-  {type!=="full"?<div className={s.empty}>Fixed paper-wise mocks are not available yet. You can practise this paper using <Link href={"/practice/build-test?paper="+(type==="p1"?"PAPER_1":"PAPER_2")} className={s.secondary}>Build Your Test <ArrowRight size={16}/></Link>.</div>:!ctx.preferred?<div className={s.empty}>Choose your Paper 2 subject in <Link href="/profile">your profile</Link> to see relevant mocks.</div>:loading?<div className={s.empty} role="status">Loading published mocks…</div>:<>
-  <div className={s.filter}><label htmlFor="mock-status">Published mocks</label><select id="mock-status" disabled={historyError||!!busy} value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All mocks</option><option value="attempted">Attempted</option><option value="unattempted">Not attempted</option></select></div>
-  {historyError&&<p className={s.note}>Attempt history is temporarily unavailable.</p>}
-  <div className={s.list}>{filtered.length?filtered.map(t=><article key={t.id} className={s.row}><span className={s.rowIcon}><ClipboardList size={22}/></span><div className={s.rowCopy}><h3>{t.title}</h3><p>150 Qs · {Math.ceil(t.duration_seconds/60)} min · {t.total_marks} marks</p>{t.previous?<p className={s.score}>Previous score: {t.previous.score??"—"}/{t.previous.max_score??"—"}</p>:<p>{historyError?"Attempt status unavailable":"Not attempted"}</p>}</div><button type="button" className={t.previous?s.secondary:s.primary} disabled={!!busy} onClick={()=>void start(t)}>{busy===t.id?"Preparing…":t.previous?"Reattempt":"Start test"}</button></article>):!error&&<div className={s.empty}>{tests.length?"No mocks match this filter.":"No full-length mocks published for your subject yet."}</div>}</div>
-  </>}
+ <div className={s.tabs} role="group" aria-label="Mock type">{[{id:"full",name:"Full-length"},{id:"p1",name:"Paper 1"},{id:"p2",name:"Paper 2"}].map(t=><button key={t.id} type="button" disabled={!!busy} aria-pressed={type===t.id} onClick={()=>{setType(t.id);setFilter("all")}}>{t.name}</button>)}</div>
+ <section className={s.mockHero}><h2>{type==="full"?"Full-Length Mock Tests":type==="p1"?"Paper 1 Practice":(ctx.preferred?.name||"Paper 2")+" Practice"}</h2>{type==="full"?<p>Actual exam-stage patterns, marking and duration are shown on each published mock.</p>:<small>UGC NET · Suggested paper-wise practice format</small>}</section>
+ {error&&<div className={s.error} role="alert">{error}</div>}
+ {type!=="full"?<div className={s.empty}>Use <Link href={"/practice/build-test?paper="+(type==="p1"?"PAPER_1":"PAPER_2")} className={s.secondary}>Build Your Test <ArrowRight size={16}/></Link> to practise this UGC NET paper.</div>:loading?<div className={s.empty} role="status">Loading published mocks…</div>:<>
+ <div className={s.filter}><label htmlFor="mock-exam">Exam</label><select id="mock-exam" disabled={!!busy} value={examFilter} onChange={e=>{setExamFilter(e.target.value);setStageFilter("all")}}><option value="all">All enrolled exams</option>{exams.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></div>
+ {stages.length>1&&<div className={s.filter}><label htmlFor="mock-stage">Stage</label><select id="mock-stage" disabled={!!busy} value={stageFilter} onChange={e=>setStageFilter(e.target.value)}><option value="all">All stages</option>{stages.map(st=> <option key={st} value={st}>{st}</option>)}</select></div>}
+ <div className={s.filter}><label htmlFor="mock-status">Published mocks</label><select id="mock-status" disabled={!!busy} value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All mocks</option><option value="attempted">Attempted</option><option value="unattempted">Not attempted</option></select></div>
+ <div className={s.list}>{filtered.length?filtered.map(t=>{const limited=t.max_attempts!=null&&t.attempts>=t.max_attempts&&!t.has_active_attempt;return <article key={t.id} className={s.row}><span className={s.rowIcon}><ClipboardList size={22}/></span><div className={s.rowCopy}><h3>{t.title}</h3><p>{[t.exam_name,t.stage_name,t.subject_name].filter(Boolean).join(" · ")}</p><p>{t.question_count} Qs · {Math.ceil(t.duration_seconds/60)} min · {t.total_marks} marks</p><p>{t.max_attempts==null?"Unlimited attempts":t.attempts+"/"+t.max_attempts+" attempts used"} · {t.show_solutions?"Solutions available":"Solutions hidden"}</p>{t.previous_score!=null&&<p className={s.score}>Previous score: {t.previous_score}/{t.previous_max_score??"—"}</p>}</div><button type="button" className={t.attempts?s.secondary:s.primary} disabled={!!busy||limited} onClick={()=>void start(t)}>{busy===t.id?"Preparing…":limited?"Limit reached":t.has_active_attempt?"Continue":t.attempts?"Reattempt":"Start test"}</button></article>}):!error&&<div className={s.empty}>{tests.length?"No mocks match this filter.":<>No published full-length mocks are available for your exam profile. Check your <Link href="/profile">profile</Link>.</>}</div>}</div>
+ </>}
  </>;
 }
+
 type FixedPyq={id:string;title:string;pyq_year:number;pyq_session:string|null;pyq_shift:string|null;duration_seconds:number;total_marks:number};
 function FixedPyqPapers({ctx,paperId,subjectId}:{ctx:Context;paperId:string;subjectId:string}){
  const router=useRouter(),lock=useRef(false);const [items,setItems]=useState<FixedPyq[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState("");
