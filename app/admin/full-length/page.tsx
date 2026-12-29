@@ -87,8 +87,9 @@ export default function FullLengthAdminPage(){
  return <main className="fl-shell">
   <AdminNavigation onSignOut={async()=>{await db?.auth.signOut();router.replace("/admin/login");}}/>
   <div className="fl-content">
-   <div className="fl-head"><div><span>ASSESSMENT MANAGEMENT</span><h1>Full-Length Tests</h1><p>Create a fixed 150-question UGC NET mock using the existing Question Bank Excel format.</p></div><Link href="/admin/tests">← Test Builder</Link></div>
+   <div className="fl-head"><div><span>ASSESSMENT MANAGEMENT</span><h1>Full-Length Tests</h1><p>Use the universal uploader for saved exam-stage patterns, or the legacy UGC NET importer below for older workbooks.</p></div><Link href="/admin/tests">← Test Builder</Link></div>
    {message&&<div className="fl-message" role="status">{message}</div>}
+   <section className="fl-panel"><h2>Dynamic Full-Length Tests</h2><p>Configure your examination stage once, then use the same 19-column Excel for each mock. Existing tests keep their saved rules.</p><div style={{display:"flex",gap:12,flexWrap:"wrap"}}><Link className="fl-primary" href="/admin/upload?destination=full_length">Create full-length test →</Link><Link href="/admin/exams">Configure pattern</Link><Link href="/admin/tests?tab=tests">Saved tests</Link></div></section><h2>Legacy UGC NET importer (150 questions)</h2>
    <section className="fl-panel">
     <h2>1. Test details</h2>
     <div className="fl-fields"><label>Test title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. Full Length Mock Test 01"/></label><label>Examination<select value={examId} onChange={e=>{setExamId(e.target.value);setRows([]);setDraftId("");}}>{exams.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><label>Paper 2 subject<select value={subjectId} onChange={e=>{setSubjectId(e.target.value);setRows([]);setDraftId("");}}>{paper2Subjects.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label></div>
