@@ -41,7 +41,11 @@ const change=(a:number|null|undefined,b:number|null|undefined)=>a==null||b==null
 const delta=(n:number|null,suffix="")=>n==null?"—":(n>0?"+":"")+fmt(n)+suffix;
 function Bar({value,tone="primary"}:{value:number|null; tone?:string}){return <div className="mban-bar" role="progressbar" aria-label="Percentage" aria-valuenow={value==null?undefined:cap(value)}><span data-tone={tone} style={{width:cap(value)+"%"}}/></div>}
 function Empty({children}:{children:ReactNode}){return <p className="mban-empty">{children}</p>}
-function Metric({label,value,sub,tone}:{label:string;value:string;sub:string;tone?:string}){return <article className="mban-card mban-metric"><small>{label}</small><strong>{value}</strong><small data-text-tone={tone||"muted"}>{sub}</small></article>}
+function Metric({label,value,sub,tone,kind,progress,mobileLabel,mobileSub}:{label:string;value:string;sub:string;tone?:string;kind:"accuracy"|"coverage"|"activity"|"mock";progress:number|null;mobileLabel?:string;mobileSub?:string}){
+ const Icon={accuracy:Target,coverage:BookOpenCheck,activity:CalendarDays,mock:GraduationCap}[kind];
+ const hasProgress=progress!=null&&Number.isFinite(progress);
+ return <article className="mban-card mban-metric" data-metric={kind}><small><span className="mban-metric-desktop-label">{label}</span><span className="mban-metric-mobile-label">{mobileLabel||label}</span></small><strong>{value}</strong><span className="mban-metric-icon" aria-hidden="true"><Icon size={17} strokeWidth={1.9}/></span><small data-text-tone={tone||"muted"}><span className="mban-metric-desktop-sub">{sub}</span><span className="mban-metric-mobile-sub">{mobileSub||sub}</span></small><span className="mban-metric-track" aria-hidden="true">{hasProgress&&<i style={{width:cap(progress)+"%"}}/>}</span></article>
+}
 function Panel({id,title,summary,icon,open,toggle,children,wide=false}:{id:string;title:string;summary:string;icon:ReactNode;open:string;toggle:(id:string)=>void;children:ReactNode;wide?:boolean}){
  return <section className={"mban-card mban-panel"+(wide?" mban-wide":"")} data-open={open===id} id={"mban-"+id}>
  <h2 className="mban-desktop-title">{title}</h2><button type="button" className="mban-panel-toggle" aria-expanded={open===id} aria-controls={"mban-body-"+id} onClick={()=>toggle(id)}><span className="mban-icon">{icon}</span><span><strong>{title}</strong><small>{summary}</small></span><ChevronDown size={18} className="mban-chevron"/></button>
@@ -116,10 +120,10 @@ export default function AnalyticsPage(){
  {refreshing?<div className="mban-card"><Empty>Updating analytics…</Empty></div>:invalid&&tab!=="syllabus"?<div className="mban-card"><Empty>Select a valid start and end date.</Empty></div>:!data?<div className="mban-card"><Empty>Analytics could not be loaded. Use refresh to retry.</Empty></div>:<>
  {tab==="overview"&&<>
  <div className="mban-metrics">
- <Metric label="Overall accuracy" value={pct(current.accuracy)} sub={accDelta==null?"Graded answers":delta(accDelta," pp")+" vs previous"} tone={accDelta==null?"muted":accDelta>=0?"good":"bad"}/>
- <Metric label="Question coverage" value={pct(bankPct)} sub={fmt(bank?.attempted)+" / "+fmt(bank?.total)+" · all time"}/>
- <Metric label="Active days" value={active+"/"+Math.max(1,daysBetween(activityFrom,data.to))} sub="Days with graded activity"/>
- <Metric label="Full-length mock avg." value={mockRecent==null?"—":fmt(mockRecent)+"/300"} sub={lastFive.length?"Latest "+lastFive.length+" comparable mocks":"No comparable mocks yet"}/>
+ <Metric kind="accuracy" progress={current.accuracy??null} label="Overall accuracy" value={pct(current.accuracy)} sub={accDelta==null?"Graded answers":delta(accDelta," pp")+" vs previous"} tone={accDelta==null?"muted":accDelta>=0?"good":"bad"}/>
+ <Metric kind="coverage" progress={bankPct} mobileSub={fmt(bank?.attempted)+"/"+fmt(bank?.total)+" · All time"} label="Question coverage" value={pct(bankPct)} sub={fmt(bank?.attempted)+" / "+fmt(bank?.total)+" · all time"}/>
+ <Metric kind="activity" progress={100*active/Math.max(1,daysBetween(activityFrom,data.to))} mobileSub="Days with activity" label="Active days" value={active+"/"+Math.max(1,daysBetween(activityFrom,data.to))} sub="Days with graded activity"/>
+ <Metric kind="mock" progress={mockRecent==null?null:mockRecent/3} mobileLabel="Mock average" mobileSub={lastFive.length?"Latest "+lastFive.length+" comparable mocks":"No comparable mocks"} label="Full-length mock avg." value={mockRecent==null?"—":fmt(mockRecent)+"/300"} sub={lastFive.length?"Latest "+lastFive.length+" comparable mocks":"No comparable mocks yet"}/>
  </div>
  <div className="mban-overview-grid">
  <Panel id="mocks" title="Full-length Mock Performance" summary={latest?"Latest "+fmt(latest.score)+"/300":"No comparable mocks yet"} icon={<GraduationCap size={19}/>} {...panelProps}>
