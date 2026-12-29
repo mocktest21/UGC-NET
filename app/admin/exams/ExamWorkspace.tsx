@@ -48,7 +48,7 @@ export default function ExamWorkspace(){
   setExams(sorted);setConfigs(c as Config[]);setPapers(p as Paper[]);setSubjects(s as Subject[]);setUnits(u as Unit[]);setTopics(t as Topic[]);
   setSelected(old=>sorted.some(x=>x.id===(preferred||old))?(preferred||old):(sorted[0]?.id||""));
  },[db]);
- useEffect(()=>{let alive=true;(async()=>{try{const {data,error}=await db.auth.getUser();if(!alive)return;if(error||!data.user){router.replace("/admin/login");return;}if(data.user.app_metadata?.role!=="admin"){setChecking(false);return;}setAdmin(true);await load();}catch(e){if(alive)setError(e instanceof Error?e.message:"Could not load examinations.");}finally{if(alive)setChecking(false);}})();return()=>{alive=false;};},[db,router,load]);
+ useEffect(()=>{let alive=true;(async()=>{try{const {data,error}=await db.auth.getUser();if(!alive)return;if(error||!data.user){router.replace("/admin/login");return;}if(data.user.app_metadata?.role!=="admin"){setChecking(false);return;}setAdmin(true);const params=new URLSearchParams(window.location.search);setSelectedStage(params.get("stage")||"");await load(params.get("exam")||undefined);}catch(e){if(alive)setError(e instanceof Error?e.message:"Could not load examinations.");}finally{if(alive)setChecking(false);}})();return()=>{alive=false;};},[db,router,load]);
  const exam=exams.find(e=>e.id===selected);
  const cfg=configs.find(c=>c.exam_id===selected);
  const examStages=stages.filter(s=>s.exam_id===selected);
