@@ -10,6 +10,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import "./admin-questions.css";
 import AdminNavigation from "../AdminNavigation";
+import QuestionStudio from "./QuestionStudio";
 
 type Taxonomy = { id: string; code?: string | null; name: string; paper_id?: string; subject_id?: string; unit_id?: string; unit_number?: number | null };
 type QuestionRow = { id: string; status: string; question_type: string; difficulty: string | null; created_at: string; paper_id:string; unit_id:string|null; subject_id:string; question_text:string; paper_name:string; unit_name:string };
@@ -23,7 +24,7 @@ export default function AdminQuestionsPage() {
   const [supabase] = useState(() => (typeof window === "undefined" ? null : createSupabaseBrowserClient()) as ReturnType<typeof createSupabaseBrowserClient>);
   const [checking, setChecking] = useState(true);
   const [admin, setAdmin] = useState(false);
-  const [tab, setTab] = useState<"bank" | "import">("bank");
+  const [tab, setTab] = useState<"studio" | "bank" | "import">("studio");
   const [exams, setExams] = useState<Taxonomy[]>([]);
   const [papers, setPapers] = useState<Taxonomy[]>([]);
   const [subjects, setSubjects] = useState<Taxonomy[]>([]);
@@ -441,10 +442,12 @@ export default function AdminQuestionsPage() {
           <div className="aq-title-row"><div><span className="aq-eyebrow">CONTENT MANAGEMENT</span><h1>Question Bank</h1><p>Upload, organise and review your examination questions.</p></div></div>
           {message && <div className="aq-message" role="status">{message}<button onClick={() => setMessage("")}>×</button></div>}
           <div className="aq-tabs">
-            <button className={tab === "bank" ? "selected" : ""} onClick={() => setTab("bank")}>All questions</button>
-            <button className={tab === "import" ? "selected" : ""} onClick={() => setTab("import")}>Excel import</button>
+            <button className={tab === "studio" ? "selected" : ""} onClick={() => setTab("studio")}>Content Studio</button>
+            <button className={tab === "bank" ? "selected" : ""} onClick={() => setTab("bank")}>Legacy repository</button>
+            <button className={tab === "import" ? "selected" : ""} onClick={() => setTab("import")}>Legacy Excel / ZIP</button>
           </div>
 
+          {tab === "studio" && <QuestionStudio db={supabase}/>}
           {tab === "bank" && <section className="aq-card">
             <div className="aq-card-heading"><div><h2>Question repository</h2><p>Uploaded questions with paper-wise and unit-wise filtering. Showing up to 500 matching records.</p></div><button className="aq-secondary" onClick={() => void loadQuestions()}>↻ Refresh</button></div>
             <div className="aq-toolbar aq-bank-filters"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search question text, ID, type or status…" /><select aria-label="Filter by paper" value={bankPaperFilter} onChange={e=>{setBankPaperFilter(e.target.value);setBankUnitFilter("");}}><option value="">All papers</option>{papers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select><select aria-label="Filter by unit" value={bankUnitFilter} onChange={e=>setBankUnitFilter(e.target.value)}><option value="">All units</option>{bankUnits.filter(x=>!bankPaperFilter||bankSubjects.some(s=>s.id===x.subject_id&&s.paper_id===bankPaperFilter)).map(x=><option key={x.id} value={x.id}>Unit {x.unit_number}: {x.name}</option>)}</select><select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}><option value="all">All statuses</option><option value="draft">Draft</option><option value="in_review">In review</option><option value="approved">Approved</option><option value="archived">Archived</option></select></div>
