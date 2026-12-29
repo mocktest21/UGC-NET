@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {House,Activity,BookOpen,Radio,NotebookPen} from "lucide-react";
+import {House,Activity,BookOpen,Radio,NotebookPen,GraduationCap} from "lucide-react";
 import { usePathname } from "next/navigation";
 
 const items = [
@@ -10,6 +10,7 @@ const items = [
   { label: "Practice", href: "/practice", Icon: BookOpen },
   { label: "Live Test", href: "/live-test", Icon: Radio },
   { label: "Notebook", href: "/personal-notebook", Icon: NotebookPen },
+  { label: "Mentorship", href: "/mentorship", Icon: GraduationCap },
 ];
 
 export default function StudentMobileNav() {
