@@ -13,14 +13,14 @@ const groups:{title:string;links:NavItem[]}[] = [
  {title:"WORKSPACE",links:[{label:"Overview",href:"/admin",key:"overview",icon:LayoutDashboard}]},
  {title:"ACADEMIC",links:[{label:"Exam & Syllabus",href:"/admin/exams",key:"syllabus",icon:BookOpen},{label:"Exam Cycles & Dates",href:"/admin/exams/cycles",key:"cycles",icon:CalendarDays}]},
  {title:"CONTENT & TESTS",links:[{label:"Question Upload",href:"/admin/upload",key:"upload",icon:FileUp},{label:"Question Bank",href:"/admin/questions",key:"questions",icon:FileStack},{label:"Question Reports",key:"reports",icon:Flag},{label:"Test Builder",href:"/admin/tests",key:"tests",icon:ClipboardList},{label:"Full-Length Tests",href:"/admin/full-length",key:"full-length",icon:FileStack}]},
- {title:"MANAGEMENT",links:[{label:"Students",key:"students",icon:Users},{label:"Notifications",key:"notifications",icon:Bell},{label:"Mentorship",key:"mentorship",icon:Video},{label:"Support & Feedback",key:"support",icon:MessageSquare},{label:"Analytics",key:"analytics",icon:BarChart3}]},
+ {title:"MANAGEMENT",links:[{label:"Students",href:"/admin/students",key:"students",icon:Users},{label:"Notifications",key:"notifications",icon:Bell},{label:"Mentorship",key:"mentorship",icon:Video},{label:"Support & Feedback",key:"support",icon:MessageSquare},{label:"Analytics",key:"analytics",icon:BarChart3}]},
 ];
 
 export default function AdminNavigation({onSignOut}:Props){
  const pathname=usePathname();
  const [menuOpen,setMenuOpen]=useState(false);
  const [collapsed,setCollapsed]=useState<string[]>([]);
- const active=pathname==="/admin"?"overview":pathname.startsWith("/admin/upload")?"upload":pathname.startsWith("/admin/questions")?"questions":pathname.startsWith("/admin/full-length")?"full-length":pathname.startsWith("/admin/tests")?"tests":pathname.startsWith("/admin/exams/cycles")?"cycles":pathname.startsWith("/admin/syllabus")||pathname.startsWith("/admin/exams")?"syllabus":"";
+ const active=pathname==="/admin"?"overview":pathname.startsWith("/admin/students")?"students":pathname.startsWith("/admin/upload")?"upload":pathname.startsWith("/admin/questions")?"questions":pathname.startsWith("/admin/full-length")?"full-length":pathname.startsWith("/admin/tests")?"tests":pathname.startsWith("/admin/exams/cycles")?"cycles":pathname.startsWith("/admin/syllabus")||pathname.startsWith("/admin/exams")?"syllabus":"";
  useEffect(()=>{setMenuOpen(false);},[pathname]);
  useEffect(()=>{if(!menuOpen)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setMenuOpen(false);};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[menuOpen]);
  return <aside className={"admin-nav admin-nav-compact admin-studio-nav admin-command-nav"+(menuOpen?" menu-open":"")} aria-label="Admin workspace">
