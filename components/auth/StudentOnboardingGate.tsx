@@ -1,36 +1,20 @@
 "use client";
-
-import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-
-export default function StudentOnboardingGate({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const checked = useRef(false);
-  const isPublic = pathname === "/" || pathname === "/about" || pathname === "/contact" || pathname === "/terms" || pathname === "/privacy" || pathname === "/login" || pathname === "/signup" ||
-    pathname.startsWith("/admin") || pathname.startsWith("/auth") ||
-    pathname === "/forgot-password" || pathname === "/reset-password" || pathname === "/onboarding";
-  const [checking, setChecking] = useState(!isPublic);
-
-  useEffect(() => {
-    if (isPublic || checked.current) return;
-    let active = true;
-    void (async () => {
-      const supabase = createSupabaseBrowserClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!active) return;
-      checked.current = true;
-      if (!user) { router.replace("/login"); return; }
-      if (user.app_metadata?.role === "admin" || user.user_metadata?.role === "admin") { setChecking(false); return; }
-      if (user.user_metadata?.onboarding_completed !== true) { router.replace("/onboarding"); return; }
-      setChecking(false);
-    })();
-    return () => { active = false; };
-  }, [isPublic, pathname, router]);
-
-  // Keep the requested page and shared navigation visible while the auth/onboarding
-  // check runs in the background. Redirect unauthenticated or incomplete users
-  // without replacing the whole viewport with a generic Loading screen.
-  return <>{children}</>;
+import {useEffect,useState,type ReactNode} from "react";
+import Link from "next/link";
+import {usePathname,useRouter} from "next/navigation";
+import {createSupabaseBrowserClient} from "@/lib/supabase/client";
+import {readExamWorkspace,primaryExam} from "@/lib/student/exam-workspace";
+import StudentWorkspaceHeader from "@/components/navigation/StudentWorkspaceHeader";
+import "@/components/exam/exam-picker.css";
+const publicPaths=["/","/about","/contact","/terms","/privacy","/login","/signup","/forgot-password","/reset-password","/onboarding"];
+const legacyPaths=["/dashboard","/practice","/practice/build-test","/analytics","/personal-notebook","/live-test"];
+export default function StudentOnboardingGate({children}:{children:ReactNode}){
+ const path=usePathname(),router=useRouter(),[state,setState]=useState<{path:string;kind:"checking"|"ready"|"blocked"|"error";name?:string}>({path:"",kind:"checking"}),[rev,setRev]=useState(0);
+ const isPublic=publicPaths.includes(path)||path.startsWith("/admin")||path.startsWith("/auth");
+ const legacy=legacyPaths.includes(path);
+ useEffect(()=>{if(isPublic)return;let active=true;setState({path,kind:"checking"});async function check(){try{const db=createSupabaseBrowserClient();const {data,error}=await db.auth.getUser();if(!active)return;if(error||!data.user){router.replace("/login");return}if(data.user.app_metadata?.role==="admin"){setState({path,kind:"ready"});return}if(data.user.user_metadata?.onboarding_completed!==true){router.replace("/onboarding");return}if(legacy){const w=await readExamWorkspace(db);if(!active)return;const e=primaryExam(w);if(!e||e.code!=="UGC_NET"){setState({path,kind:"blocked",name:e?.name});return}}setState({path,kind:"ready"})}catch{if(active)setState({path,kind:"error"})}}void check();return()=>{active=false}},[path,isPublic,legacy,router,rev]);
+ if(isPublic||!legacy)return <>{children}</>;
+ if(state.path!==path||state.kind==="checking")return <><StudentWorkspaceHeader/><main className="mb-exam-guard" aria-busy="true">Checking your exam workspace…</main></>;
+ if(state.kind==="ready")return <>{children}</>;
+ return <><StudentWorkspaceHeader/><main className="mb-exam-guard"><h1>{state.kind==="error"?"Exam workspace unavailable":state.name?state.name+" workspace is not ready yet":"Choose your primary exam"}</h1><p>{state.kind==="error"?"We could not verify your exam. Please retry.":state.name?"This module is still being connected to the selected exam. Your existing data is safe; we will not display or start a test from another exam.":"Choose an available exam in your profile to continue."}</p><Link href="/profile?exam=1">Manage exams</Link>{state.kind==="error"&&<button onClick={()=>setRev(v=>v+1)}>Retry</button>}</main></>;
 }

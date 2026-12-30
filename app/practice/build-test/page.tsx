@@ -6,6 +6,7 @@ import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import {readExamWorkspace,primaryExam} from "@/lib/student/exam-workspace";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import "./build-test.css";
 
@@ -53,9 +54,8 @@ export default function StudentBuildTestPage(){
     const {data:authData,error:authError}=await db.auth.getUser();
     if(authError)throw authError;
     if(!authData.user){router.replace("/login");return;}
-    const {data:exam,error:examError}=await db.from("exams").select("id").eq("code","UGC_NET").eq("is_active",true).maybeSingle();
-    if(examError)throw examError;
-    if(!exam){if(live)setError("UGC NET is not available right now. Please try again later.");return;}
+    const exam=primaryExam(await readExamWorkspace(db));
+    if(!exam){if(live)setError("Your primary exam is not available right now. Please try again later.");return;}
     if(live)setExamId(exam.id);
     const [{data:paperRows,error:paperError},{data:preference,error:preferenceError}]=await Promise.all([
      db.from("papers").select("id,name,code").eq("exam_id",exam.id).eq("is_active",true).order("display_order"),

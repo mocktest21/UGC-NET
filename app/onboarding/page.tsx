@@ -16,6 +16,8 @@ const stepTitles=["Choose your focus.","Give your ambition a direction.","Make y
 const stepIntros=["Select the subject you want to prepare for. We’ll tailor your workspace around it.","Tell us the qualification you are working towards and your target exam cycle.","These details help match your profile with relevant historical qualification cutoffs where available.","Review your choices before we save your preparation profile."];
 const stepIcons=[BookOpen,Target,ShieldCheck,Flag];
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import ExamPicker from "@/components/exam/ExamPicker";
+import {readExamWorkspace,saveExamWorkspace,initialEnrollment,validSelection,type ExamWorkspace,type Enrollment} from "@/lib/student/exam-workspace";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type Subject = { id: string; name: string; code: string | null };
@@ -26,8 +28,8 @@ const qualificationGoals = ["Assistant Professor", "JRF", "Both"];
 export default function OnboardingPage() {
   const router = useRouter();
   const [supabase, setSupabase] = useState<SupabaseClient | null>(null);
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [subjectId, setSubjectId] = useState("");
+  const [workspace,setWorkspace]=useState<ExamWorkspace|null>(null),[enrollments,setEnrollments]=useState<Enrollment[]>([]),[primary,setPrimary]=useState("");
+  const primaryRow=workspace?.exams.find(e=>e.id===primary);const net=primaryRow?.code==="UGC_NET";const subjectId=enrollments.find(e=>e.exam_id===primary)?.subject_id||"";
   const [targetAttempt, setTargetAttempt] = useState("June 2027");
   const [category, setCategory] = useState("");
   const [isPwd, setIsPwd] = useState(false);
@@ -54,19 +56,12 @@ export default function OnboardingPage() {
         if (!user) { router.replace("/login"); return; }
         if (user.user_metadata?.onboarding_completed === true) { router.replace("/dashboard"); return; }
 
-        const { data: exam, error: examError } = await client.from("exams").select("id").eq("code", "UGC_NET").maybeSingle();
-        if (examError || !exam) { setError(examError?.message || "UGC NET exam setup was not found."); setLoading(false); return; }
-        const { data: paper, error: paperError } = await client.from("papers").select("id").eq("exam_id", exam.id).or("code.ilike.%2%,name.ilike.%Paper 2%").eq("is_active", true).maybeSingle();
-        if (paperError || !paper) { setError(paperError?.message || "UGC NET Paper 2 setup was not found."); setLoading(false); return; }
-        const { data: subjectRows, error: subjectError } = await client.from("subjects").select("id,name,code").eq("paper_id", paper.id).eq("is_active", true).order("display_order");
-        if (!active) return;
-        if (subjectError) setError(subjectError.message);
-        const list = (subjectRows || []) as Subject[];
-        setSubjects(list);
-        const savedSubject = user.user_metadata?.paper2_subject_id;
-        setSubjectId(list.some(s => s.id === savedSubject) ? savedSubject : "");
-        if(!subjectError && list.length) setReady(true);
-        else if(!subjectError) setError("No active Paper 2 subjects are available yet. Please try again later.");
+        const w=await readExamWorkspace(client);
+        if(!active)return;
+        const existing=initialEnrollment(w),first=w.exams[0];
+        const rows=existing.length?existing:first?[{exam_id:first.id,subject_id:null}]:[];
+        setWorkspace(w);setEnrollments(rows);setPrimary(w.primary_exam_id||rows[0]?.exam_id||"");
+        setReady(w.exams.length>0);if(!w.exams.length)setError("No active exams are available yet.");
         const savedAttempt=user.user_metadata?.target_attempt;
         if(targetAttempts.includes(savedAttempt)) setTargetAttempt(savedAttempt);
         setCategory(categories.includes(user.user_metadata?.category) ? user.user_metadata.category : "");
@@ -86,42 +81,22 @@ export default function OnboardingPage() {
     event.preventDefault();
     if(submitting.current||completed||!ready) return;
     if(step<3){
-      if(step===0&&!subjectId){setError("Choose your Paper 2 subject to continue.");return;}
-      if(step===1&&(!qualificationGoals.includes(qualificationGoal)||!targetAttempts.includes(targetAttempt))){setError("Choose your goal and target cycle.");return;}
-      if(step===2&&!categories.includes(category)){setError("Choose your category to continue.");return;}
+      if(step===0&&(!workspace||!validSelection(workspace,primary,enrollments))){setError("Select your exams, one primary exam and any required subject.");return;}
+      if(step===1&&net&&(!qualificationGoals.includes(qualificationGoal)||!targetAttempts.includes(targetAttempt))){setError("Choose your goal and target cycle.");return;}
+      if(step===2&&net&&!categories.includes(category)){setError("Choose your category to continue.");return;}
       goTo(step+1);return;
     }
     setError("");
     if (!supabase) { setError("Supabase is not available. Please refresh and try again."); return; }
-    if (!subjectId) { setError("Please select your Paper 2 subject."); return; }
-    if (!category) { setError("Please select your category."); return; }
-    if (!qualificationGoal) { setError("Please select your qualification target."); return; }
+    if(!workspace||!validSelection(workspace,primary,enrollments)){setError("Choose your primary exam and required subject.");return;}
+    if(net&&!category){setError("Please select your category.");return;}
     submitting.current=true;
     setSaving(true);
     try {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) { setError(userError?.message || "Please log in again."); setSaving(false); return; }
-    const { data: exam, error: examError } = await supabase.from("exams").select("id").eq("code", "UGC_NET").maybeSingle();
-    if (examError || !exam) { setError(examError?.message || "UGC NET exam setup was not found."); setSaving(false); return; }
-    const { error: preferenceError } = await supabase.from("student_exam_preferences").upsert({
-      student_id: user.id,
-      exam_id: exam.id,
-      selected_subject_id: subjectId,
-      category,
-      is_pwd: isPwd,
-      qualification_goal: qualificationGoal,
-      target_exam_cycle: targetAttempt,
-    }, { onConflict: "student_id,exam_id" });
-    if (preferenceError) { setError(preferenceError.message); setSaving(false); return; }
-    const { error: metadataError } = await supabase.auth.updateUser({ data: {
-      onboarding_completed: true,
-      exam_preference: "UGC NET",
-      paper2_subject_id: subjectId,
-      target_attempt: targetAttempt,
-      category,
-      is_pwd: isPwd,
-      qualification_goal: qualificationGoal,
-    }});
+    await saveExamWorkspace(supabase,primary,enrollments,net?{category,is_pwd:isPwd,qualification_goal:qualificationGoal,target_exam_cycle:targetAttempt}:undefined);
+    const { error: metadataError } = await supabase.auth.updateUser({data:{onboarding_completed:true,exam_preference:primaryRow?.name||"",...(net?{paper2_subject_id:subjectId,target_attempt:targetAttempt,category,is_pwd:isPwd,qualification_goal:qualificationGoal}:{})}});
     if (metadataError) { setError(metadataError.message); setSaving(false); return; }
     moved.current=true;
     setCompleted(true);
@@ -131,7 +106,7 @@ export default function OnboardingPage() {
 
   if(loading)return <MockMasterLoading title="Loading your exam and subjects…"/>;
   const Icon=stepIcons[step];
-  const selectedSubject=subjects.find(subject=>subject.id===subjectId);
+  const selectedSubject=primaryRow?.papers.flatMap(p=>p.subjects).find(subject=>subject.id===subjectId);
   return <main className={`${theme.theme} ${inter.className} ${s.page}`}>
     <header className={s.header}><Link href="/" className={s.brand}><BrandLogo size="nav"/></Link><span className={s.headerNote}>A Buddy for Every Attempt.</span></header>
     {loading||!ready?<section className={`${s.card} ${s.center}`}>
@@ -143,15 +118,15 @@ export default function OnboardingPage() {
       <section className={s.card} aria-labelledby="onboarding-title">
         <div className={s.progressHead}><span>{completed?"Profile saved":"STEP "+(step+1)+" OF 4"}</span><span>{completed?"Ready to begin":stepLabels[step]}</span></div>
         <div className={s.progress} role="progressbar" aria-label="Profile setup progress" aria-valuemin={0} aria-valuemax={4} aria-valuenow={completed?4:step}><span data-active={completed||step>=0}/><span data-active={completed||step>=1}/><span data-active={completed||step>=2}/><span data-active={completed||step>=3}/></div>
-        {completed?<div className={s.scene}><div className={s.icon}><CheckCircle2 size={28} aria-hidden="true"/></div><h1 ref={titleRef} tabIndex={-1} id="onboarding-title" className={s.title}>Your first milestone is complete.</h1><p className={s.intro}>Your preparation profile is saved. Now it’s time to put your ambition into action.</p><div className={s.callout}><Target size={20} aria-hidden="true"/><span>{selectedSubject?.name} · {qualificationGoal} · {targetAttempt}</span></div><div className={s.actions}><button className={s.button} type="button" onClick={()=>{router.replace("/dashboard");router.refresh();}}>Enter my dashboard <ArrowRight size={18} aria-hidden="true"/></button></div></div>:
+        {completed?<div className={s.scene}><div className={s.icon}><CheckCircle2 size={28} aria-hidden="true"/></div><h1 ref={titleRef} tabIndex={-1} id="onboarding-title" className={s.title}>Your first milestone is complete.</h1><p className={s.intro}>Your preparation profile is saved. Now it’s time to put your ambition into action.</p><div className={s.callout}><Target size={20} aria-hidden="true"/><span>{primaryRow?.name}{selectedSubject?" · "+selectedSubject.name:""}{net?" · "+qualificationGoal+" · "+targetAttempt:""}</span></div><div className={s.actions}><button className={s.button} type="button" onClick={()=>{router.replace("/dashboard");router.refresh();}}>Enter my dashboard <ArrowRight size={18} aria-hidden="true"/></button></div></div>:
         <form onSubmit={handleSubmit} aria-busy={saving}>
           <div key={step} className={s.scene}>
             <div className={s.icon}><Icon size={25} aria-hidden="true"/></div>
             <h1 ref={titleRef} tabIndex={-1} className={s.title} id="onboarding-title">{stepTitles[step]}</h1><p className={s.intro}>{stepIntros[step]}</p>
-            {step===0&&<><div className={s.field}><span className={s.label}>Your examination</span><div className={s.exam}><GraduationCap size={27} aria-hidden="true"/><div><strong>UGC NET</strong><small>Currently available</small></div><CheckCircle2 size={21} aria-hidden="true"/></div></div><fieldset className={s.field}><legend className={s.label}>Paper 2 subject</legend><div className={s.choices}>{subjects.map(subject=><label className={s.choice} key={subject.id}><input type="radio" name="subject" value={subject.id} checked={subjectId===subject.id} onChange={()=>setSubjectId(subject.id)} required/><span>{subject.name}{subject.code?` (Code ${subject.code})`:""}</span></label>)}</div></fieldset></>}
-            {step===1&&<><fieldset className={s.field}><legend className={s.label}>Qualification target</legend><div className={s.choices}>{qualificationGoals.map(goal=><label key={goal} className={s.choice}><input type="radio" name="goal" checked={qualificationGoal===goal} onChange={()=>setQualificationGoal(goal)} required/><span>{goal}</span></label>)}</div></fieldset><div className={s.field}><label htmlFor="attempt" className={s.label}>Target exam cycle</label><select id="attempt" className={s.select} value={targetAttempt} onChange={e=>setTargetAttempt(e.target.value)} required>{targetAttempts.map(attempt=><option key={attempt}>{attempt}</option>)}</select></div></>}
-            {step===2&&<><div className={s.field}><label htmlFor="category" className={s.label}>Your category</label><select id="category" className={s.select} value={category} onChange={e=>setCategory(e.target.value)} required><option value="">Select your category</option>{categories.map(value=><option key={value}>{value}</option>)}</select></div><fieldset className={s.field}><legend className={s.label}>Do you belong to the PwBD category?</legend><div className={s.choices}>{[false,true].map(value=><label className={s.choice} key={String(value)}><input type="radio" name="pwd" checked={isPwd===value} onChange={()=>setIsPwd(value)}/><span>{value?"Yes":"No"}</span></label>)}</div></fieldset><p className={s.help}>These details are used for relevant benchmark selection, not as a guarantee of qualification. See our <Link href="/privacy">Privacy Policy</Link>.</p></>}
-            {step===3&&<><dl className={s.review}>{[["Exam","UGC NET"],["Paper 2 subject",selectedSubject?.name||"Not selected"],["Qualification goal",qualificationGoal],["Target cycle",targetAttempt],["Category",category],["PwBD",isPwd?"Yes":"No"]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><div className={s.callout}><Flag size={19} aria-hidden="true"/><span>Every purposeful practice session is a step towards your goal. Your actual progress will come from your attempts and revision.</span></div></>}
+            {step===0&&workspace&&<ExamPicker workspace={workspace} rows={enrollments} primary={primary} disabled={saving} onChange={(rows,id)=>{setEnrollments(rows);setPrimary(id)}}/>}
+            {step===1&&!net&&<p className={s.help}>Your preparation will follow the selected primary exam. No UGC NET qualification goal is required.</p>}{step===1&&net&&<><fieldset className={s.field}><legend className={s.label}>Qualification target</legend><div className={s.choices}>{qualificationGoals.map(goal=><label key={goal} className={s.choice}><input type="radio" name="goal" checked={qualificationGoal===goal} onChange={()=>setQualificationGoal(goal)} required/><span>{goal}</span></label>)}</div></fieldset><div className={s.field}><label htmlFor="attempt" className={s.label}>Target exam cycle</label><select id="attempt" className={s.select} value={targetAttempt} onChange={e=>setTargetAttempt(e.target.value)} required>{targetAttempts.map(attempt=><option key={attempt}>{attempt}</option>)}</select></div></>}
+            {step===2&&!net&&<p className={s.help}>No additional eligibility details are required for this exam at this stage.</p>}{step===2&&net&&<><div className={s.field}><label htmlFor="category" className={s.label}>Your category</label><select id="category" className={s.select} value={category} onChange={e=>setCategory(e.target.value)} required><option value="">Select your category</option>{categories.map(value=><option key={value}>{value}</option>)}</select></div><fieldset className={s.field}><legend className={s.label}>Do you belong to the PwBD category?</legend><div className={s.choices}>{[false,true].map(value=><label className={s.choice} key={String(value)}><input type="radio" name="pwd" checked={isPwd===value} onChange={()=>setIsPwd(value)}/><span>{value?"Yes":"No"}</span></label>)}</div></fieldset><p className={s.help}>These details are used for relevant benchmark selection, not as a guarantee of qualification. See our <Link href="/privacy">Privacy Policy</Link>.</p></>}
+            {step===3&&<><dl className={s.review}>{[["Primary exam",primaryRow?.name||"Not selected"],["Selected exams",enrollments.map(r=>workspace?.exams.find(e=>e.id===r.exam_id)?.name).filter(Boolean).join(", ")],["Subject",selectedSubject?.name||"Not selected"],...(net?[["Qualification goal",qualificationGoal],["Target cycle",targetAttempt],["Category",category],["PwBD",isPwd?"Yes":"No"]]:[])].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><div className={s.callout}><Flag size={19} aria-hidden="true"/><span>Every purposeful practice session is a step towards your goal. Your actual progress will come from your attempts and revision.</span></div></>}
           </div>
           {error&&<p className={s.error} role="alert">{error}</p>}
           <div className={s.actions}><button className={s.back} type="button" disabled={step===0||saving} onClick={()=>goTo(step-1)}><ArrowLeft size={17} aria-hidden="true"/> Back</button><button className={s.button} type="submit" disabled={saving}>{saving?<><Loader2 className={s.spinner} size={18} aria-hidden="true"/> Saving…</>:<>{step===3?"Save my profile":"Continue"} <ArrowRight size={17} aria-hidden="true"/></>}</button></div>

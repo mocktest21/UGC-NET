@@ -9,6 +9,8 @@ import StudentWorkspaceHeader from "@/components/navigation/StudentWorkspaceHead
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import "./profile.css";
+import ExamPicker from "@/components/exam/ExamPicker";
+import {readExamWorkspace,saveExamWorkspace,primaryExam,initialEnrollment,selectableSubjects,validSelection,type ExamWorkspace,type Enrollment} from "@/lib/student/exam-workspace";
 import ProfileProCard,{type ProfileMembership,previewMembership} from "./ProfileProCard";
 
 type Section="overview"|"personal"|"exam"|"subscription"|"payments"|"settings"|"help";
@@ -36,10 +38,12 @@ export default function StudentProfilePage(){
  const [signingOut,setSigningOut]=useState(false);
  const [email,setEmail]=useState("");
  const [subjects,setSubjects]=useState<Subject[]>([]);
+ const [workspace,setWorkspace]=useState<ExamWorkspace|null>(null),[enrollments,setEnrollments]=useState<Enrollment[]>([]),[primary,setPrimary]=useState("");
+ const activeExam=workspace?primaryExam(workspace):null;const net=activeExam?.code==="UGC_NET";
  const [form,setForm]=useState<FormState>(initial);
  const [saved,setSaved]=useState<FormState>(initial);
 
- useEffect(()=>{const value=new URLSearchParams(window.location.search).get("previewPro");if(value==="active"||value==="expiring"||value==="expired"||value==="free"){setMembership(previewMembership(value));setMembershipPreview(true)}void load();},[]);
+ useEffect(()=>{const value=new URLSearchParams(window.location.search).get("previewPro");if(new URLSearchParams(window.location.search).get("exam")==="1"){setSection("exam");setEditing(true)}if(value==="active"||value==="expiring"||value==="expired"||value==="free"){setMembership(previewMembership(value));setMembershipPreview(true)}void load();},[]);
  async function load(){
   setLoading(true);setLoaded(false);setError("");
   try{
@@ -48,15 +52,8 @@ export default function StudentProfilePage(){
    if(authError||!user){router.replace("/login");return;}
    const meta=user.user_metadata||{};
    setEmail(user.email||"");
-   const {data:exam,error:examError}=await db.from("exams").select("id").eq("code","UGC_NET").maybeSingle();
-   if(examError||!exam)throw examError||new Error("UGC NET setup not found.");
-   const {data:pref,error:prefError}=await db.from("student_exam_preferences").select("selected_subject_id,category,is_pwd,qualification_goal,target_exam_cycle").eq("student_id",user.id).eq("exam_id",exam?.id||"").maybeSingle();
-   if(prefError)throw prefError;
-   const {data:paper,error:paperError}=await db.from("papers").select("id").eq("exam_id",exam.id).eq("code","PAPER_2").maybeSingle();
-   if(paperError||!paper)throw paperError||new Error("Paper 2 setup not found.");
-   const {data:subjectRows,error:subjectError}=await db.from("subjects").select("id,name").eq("paper_id",paper.id).eq("is_active",true).order("display_order");
-   if(subjectError)throw subjectError;
-   setSubjects(subjectRows||[]);
+   const w=await readExamWorkspace(db);const exam=primaryExam(w);const pref=exam;
+   setWorkspace(w);setEnrollments(initialEnrollment(w));setPrimary(w.primary_exam_id||"");setSubjects(exam?selectableSubjects(exam):[]);
    const emailName=(user.email||"").split("@")[0].replace(/[._-]+/g," ").replace(/\b\w/g,ch=>ch.toUpperCase());
    const profileName=String(meta.full_name||meta.name||meta.fullName||emailName||"Student").trim();
    const next:FormState={name:profileName||emailName||"Student",phone:meta.phone_number||meta.phone||"",subjectId:pref?.selected_subject_id||"",category:pref?.category||"",isPwd:Boolean(pref?.is_pwd),goal:pref?.qualification_goal||"Both",cycle:pref?.target_exam_cycle||"June 2027"};
@@ -67,7 +64,7 @@ export default function StudentProfilePage(){
 
  function open(next:Section,edit=false){
   if(saving||signingOut)return;
-  setSection(next);setForm(saved);setEditing(edit);setError("");setSuccess("");
+  setSection(next);setForm(saved);if(workspace){setEnrollments(initialEnrollment(workspace));setPrimary(workspace.primary_exam_id||"")}setEditing(edit);setError("");setSuccess("");
   window.scrollTo(0,0);
  }
  async function save(){
@@ -84,13 +81,14 @@ export default function StudentProfilePage(){
     if(updateError)throw updateError;
     setSaved(next);setForm(next);
    }else{
-    const {data:exam,error:examError}=await db.from("exams").select("id").eq("code","UGC_NET").maybeSingle();
-    if(examError||!exam)throw examError||new Error("UGC NET setup not found.");
-    const next={...saved,subjectId:form.subjectId,category:form.category,isPwd:form.isPwd,goal:form.goal,cycle:form.cycle};
-    const {error:prefError}=await db.from("student_exam_preferences").upsert({student_id:user.id,exam_id:exam.id,selected_subject_id:next.subjectId||null,category:next.category||null,is_pwd:next.isPwd,qualification_goal:next.goal||null,target_exam_cycle:next.cycle||null},{onConflict:"student_id,exam_id"});
-    if(prefError)throw prefError;
+    if(!workspace||!validSelection(workspace,primary,enrollments))throw Error("Select a primary exam and required subjects.");
+    const next={...saved,subjectId:enrollments.find(x=>x.exam_id===primary)?.subject_id||"",category:form.category,isPwd:form.isPwd,goal:form.goal,cycle:form.cycle};
+    const newPrimary=workspace.exams.find(e=>e.id===primary);
+    const w=await saveExamWorkspace(db,primary,enrollments,newPrimary?.code==="UGC_NET"&&primary===workspace.primary_exam_id?{category:next.category,is_pwd:next.isPwd,qualification_goal:next.goal,target_exam_cycle:next.cycle}:undefined);
+    setWorkspace(w);setEnrollments(initialEnrollment(w));setPrimary(w.primary_exam_id||"");setSubjects(primaryExam(w)?selectableSubjects(primaryExam(w)!):[]);
+    if(primary!==workspace.primary_exam_id){window.location.assign("/dashboard");return;}
     // Keep existing preference metadata mirror for older consumers.
-    const {error:updateError}=await db.auth.updateUser({data:{paper2_subject_id:next.subjectId,category:next.category,is_pwd:next.isPwd,qualification_goal:next.goal,target_attempt:next.cycle}});
+    const {error:updateError}=await db.auth.updateUser({data:{exam_preference:newPrimary?.name||"",...(newPrimary?.code==="UGC_NET"?{paper2_subject_id:next.subjectId,category:next.category,is_pwd:next.isPwd,qualification_goal:next.goal,target_attempt:next.cycle}:{})}});
     setSaved(next);setForm(next);
     if(updateError){setEditing(false);setError("Exam preferences saved, but account metadata could not be synced. Please try again.");return;}
    }
@@ -110,8 +108,8 @@ export default function StudentProfilePage(){
  const title=section==="overview"?"My Profile":groups.flatMap(g=>g.items).find(i=>i.id===section)?.title||"My Profile";
  const field=(label:string,value:string)=><div className="mb-profile-field"><dt>{label}</dt><dd>{value||"Not provided"}</dd></div>;
  const change=<K extends keyof FormState,>(key:K,value:FormState[K])=>setForm(v=>({...v,[key]:value}));
- const edit=()=>{setForm(saved);setEditing(true);setError("");setSuccess("")};
- const cancel=()=>{setForm(saved);setEditing(false);setError("");};
+ const edit=()=>{setForm(saved);if(workspace){setEnrollments(initialEnrollment(workspace));setPrimary(workspace.primary_exam_id||"")}setEditing(true);setError("");setSuccess("")};
+ const cancel=()=>{setForm(saved);if(workspace){setEnrollments(initialEnrollment(workspace));setPrimary(workspace.primary_exam_id||"")}setEditing(false);setError("");};
  const formActions=<div className="mb-profile-form-actions"><button className="mb-profile-outline" type="button" disabled={saving} onClick={cancel}>Cancel</button><button className="mb-profile-primary" type="submit" disabled={saving||(section==="personal"&&!form.name.trim())}><Save size={15}/>{saving?"Saving…":"Save changes"}</button></div>;
  return <div className="mb-profile-page">
  <StudentWorkspaceHeader name={saved.name||"Student"} proPreview={membershipPreview&&(membership.status==="active"||membership.status==="expiring")}/>
@@ -123,8 +121,8 @@ export default function StudentProfilePage(){
  {!loaded?<section className="mb-profile-card mb-profile-empty"><h2>Unable to load profile</h2><button className="mb-profile-primary" onClick={()=>void load()}>Try again</button></section>:section==="overview"?<>
  <div className="mb-profile-hub"><div className="mb-profile-top">
  <section className="mb-profile-identity">
-  <div className="mb-profile-name-row"><span className={`mb-profile-avatar${membership.status==="active"||membership.status==="expiring"?" mb-profile-avatar-pro":""}`}>{initials}</span><div className="mb-profile-name"><h2>{saved.name||"Student"}{(membership.status==="active"||membership.status==="expiring")&&<span className="mb-profile-pro-badge"><Crown size={11}/>PRO</span>}</h2><p>{email||"Email not provided"}</p><small>UGC NET Aspirant</small></div><button className="mb-profile-edit-icon" type="button" aria-label="Edit personal information" title="Edit profile" onClick={()=>open("personal",true)}><Edit3 size={17}/></button></div>
-  <div className="mb-profile-exam-strip"><div><BookOpen size={19}/><span><small>Paper 2 Subject</small><strong>{subjectName}</strong></span></div><div><CalendarDays size={19}/><span><small>Target Cycle</small><strong>{saved.cycle||"Not selected"}</strong></span></div></div>
+  <div className="mb-profile-name-row"><span className={`mb-profile-avatar${membership.status==="active"||membership.status==="expiring"?" mb-profile-avatar-pro":""}`}>{initials}</span><div className="mb-profile-name"><h2>{saved.name||"Student"}{(membership.status==="active"||membership.status==="expiring")&&<span className="mb-profile-pro-badge"><Crown size={11}/>PRO</span>}</h2><p>{email||"Email not provided"}</p><small>{activeExam?activeExam.name+" Aspirant":"Choose your exam"}</small></div><button className="mb-profile-edit-icon" type="button" aria-label="Edit personal information" title="Edit profile" onClick={()=>open("personal",true)}><Edit3 size={17}/></button></div>
+  <div className="mb-profile-exam-strip"><div><BookOpen size={19}/><span><small>{net?"Paper 2 Subject":"Preferred Subject"}</small><strong>{subjectName}</strong></span></div><div><CalendarDays size={19}/><span><small>Target Cycle</small><strong>{saved.cycle||"Not selected"}</strong></span></div></div>
  </section>
  <ProfileProCard membership={membership} onAction={()=>open("subscription")}/>
  <div className="mb-profile-logout-row mb-profile-logout-desktop"><button type="button" className="mb-profile-logout" disabled={signingOut} onClick={()=>void logout()}><LogOut size={17}/>{signingOut?"Logging out…":"Log Out"}</button></div>
@@ -135,7 +133,7 @@ export default function StudentProfilePage(){
  </div>
  </>:<div className="mb-profile-detail">
  {section==="personal"&&<section className="mb-profile-card mb-profile-detail-card"><div className="mb-profile-section-head"><h2>Personal Information</h2>{!editing&&<button className="mb-profile-outline" type="button" onClick={edit}><Edit3 size={15}/>Edit</button>}</div><div className="mb-profile-photo"><span className="mb-profile-avatar">{initials}</span><div><strong>Profile photo</strong><small>Initials shown by default. Photo uploads are not enabled yet.</small></div></div>{editing?<form className="mb-profile-form" onSubmit={e=>{e.preventDefault();void save()}}><label>Full name<input required value={form.name} maxLength={150} autoComplete="name" onChange={e=>change("name",e.target.value)}/></label><label>Email address<input value={email} readOnly type="email" autoComplete="email"/></label><label>Mobile number<input value={form.phone} type="tel" maxLength={30} autoComplete="tel" onChange={e=>change("phone",e.target.value)}/></label>{formActions}</form>:<dl>{field("Full name",saved.name)}{field("Email address",email)}{field("Mobile number",saved.phone)}</dl>}</section>}
- {section==="exam"&&<section className="mb-profile-card mb-profile-detail-card"><div className="mb-profile-section-head"><h2>Exam Preferences</h2>{!editing&&<button className="mb-profile-outline" type="button" onClick={edit}><Edit3 size={15}/>Edit</button>}</div>{editing?<form className="mb-profile-form" onSubmit={e=>{e.preventDefault();void save()}}><label>Target exam<input readOnly value="UGC NET"/></label><label>Paper 2 subject<select value={form.subjectId} onChange={e=>change("subjectId",e.target.value)}><option value="">Select subject</option>{saved.subjectId&&!subjects.some(s=>s.id===saved.subjectId)&&<option value={saved.subjectId}>Previously selected subject</option>}{subjects.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label>Category<select value={form.category} onChange={e=>change("category",e.target.value)}><option value="">Select category</option>{Array.from(new Set(["General","EWS","OBC-NCL","SC","ST",saved.category].filter(Boolean))).map(x=><option key={x}>{x}</option>)}</select></label><label>PwBD<select value={form.isPwd?"yes":"no"} onChange={e=>change("isPwd",e.target.value==="yes")}><option value="no">No</option><option value="yes">Yes</option></select></label><label>Qualification goal<select value={form.goal} onChange={e=>change("goal",e.target.value)}>{Array.from(new Set(["Assistant Professor","JRF","Both",saved.goal].filter(Boolean))).map(x=><option key={x}>{x}</option>)}</select></label><label>Target exam cycle<select value={form.cycle} onChange={e=>change("cycle",e.target.value)}>{Array.from(new Set(["December 2026","June 2027","December 2027","June 2028",saved.cycle].filter(Boolean))).map(x=><option key={x}>{x}</option>)}</select></label>{formActions}</form>:<dl>{field("Target exam","UGC NET")}{field("Paper 2 subject",subjectName)}{field("Target exam cycle",saved.cycle)}{field("Qualification goal",saved.goal==="Both"?"JRF + Assistant Professor":saved.goal)}{field("Category",saved.category)}{field("PwBD",saved.isPwd?"Yes":"No")}</dl>}</section>}
+ {section==="exam"&&<section className="mb-profile-card mb-profile-detail-card"><div className="mb-profile-section-head"><h2>Exam Preferences</h2>{!editing&&<button className="mb-profile-outline" type="button" onClick={edit}><Edit3 size={15}/>Edit</button>}</div>{editing?<form className="mb-profile-form" onSubmit={e=>{e.preventDefault();void save()}}>{workspace&&<ExamPicker workspace={workspace} rows={enrollments} primary={primary} disabled={saving} preserveEnrolled onChange={(rows,id)=>{setEnrollments(rows);setPrimary(id)}}/>}{net&&primary===workspace?.primary_exam_id&&<><label>Category<select value={form.category} onChange={e=>change("category",e.target.value)}><option value="">Select category</option>{Array.from(new Set(["General","EWS","OBC-NCL","SC","ST",saved.category].filter(Boolean))).map(x=><option key={x}>{x}</option>)}</select></label><label>PwBD<select value={form.isPwd?"yes":"no"} onChange={e=>change("isPwd",e.target.value==="yes")}><option value="no">No</option><option value="yes">Yes</option></select></label><label>Qualification goal<select value={form.goal} onChange={e=>change("goal",e.target.value)}>{Array.from(new Set(["Assistant Professor","JRF","Both",saved.goal].filter(Boolean))).map(x=><option key={x}>{x}</option>)}</select></label><label>Target exam cycle<select value={form.cycle} onChange={e=>change("cycle",e.target.value)}>{Array.from(new Set(["December 2026","June 2027","December 2027","June 2028",saved.cycle].filter(Boolean))).map(x=><option key={x}>{x}</option>)}</select></label></>}{formActions}</form>:<dl>{field("Primary exam",activeExam?.name||"Not selected")}{field("Selected exams",workspace?.exams.filter(e=>e.enrolled).map(e=>e.name).join(", ")||"Not selected")}{field(net?"Paper 2 subject":"Preferred subject",subjectName)}{net&&<>{field("Target exam cycle",saved.cycle)}{field("Qualification goal",saved.goal==="Both"?"JRF + Assistant Professor":saved.goal)}{field("Category",saved.category)}{field("PwBD",saved.isPwd?"Yes":"No")}</>}</dl>}</section>}
  {section==="subscription"&&<section className="mb-profile-card mb-profile-empty"><Crown size={34}/><h2>{membershipPreview?"Membership preview":"Mock Buddy PRO — coming soon"}</h2><p>{membershipPreview?"This is a visual preview. Membership management, renewal and payments are not connected.":"Explore PRO plans and benefits when memberships launch. No paid plans are available to purchase yet."}</p></section>}
  {section==="payments"&&<section className="mb-profile-card mb-profile-empty"><Receipt size={34}/><h2>Payment history</h2><p>Transactions and receipts will be available when payments are connected.</p></section>}
  {section==="settings"&&<section className="mb-profile-card mb-profile-menu mb-profile-detail-card"><Link href="/forgot-password"><span className="mb-profile-menu-icon"><LockKeyhole size={19}/></span><span className="mb-profile-menu-copy"><strong>Change Password</strong><small>Use secure email recovery</small></span><ChevronRight size={16}/></Link><Link href="/profile/notifications?settings=1"><span className="mb-profile-menu-icon"><Bell size={19}/></span><span className="mb-profile-menu-copy"><strong>Notification Preferences</strong><small>Manage your updates</small></span><ChevronRight size={16}/></Link><Link href="/privacy"><span className="mb-profile-menu-icon"><ShieldCheck size={19}/></span><span className="mb-profile-menu-copy"><strong>Privacy Settings</strong><small>Read our privacy policy</small></span><ChevronRight size={16}/></Link><Link href="/contact"><span className="mb-profile-menu-icon mb-profile-danger"><Trash2 size={19}/></span><span className="mb-profile-menu-copy"><strong>Delete Account</strong><small>Contact support to request deletion</small></span><ChevronRight size={16}/></Link></section>}

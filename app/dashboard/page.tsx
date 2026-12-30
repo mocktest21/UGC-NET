@@ -8,6 +8,7 @@ import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Activity, ArrowRight, Bell, BookOpen, Bookmark, Check, ChevronDown, ChevronRight, ClipboardList, Compass, ExternalLink, GraduationCap, House, LifeBuoy, LogOut, Megaphone, Minus, NotebookPen, Radio, RefreshCw, SlidersHorizontal, Target, TrendingUp, UserRound, X, Zap } from "lucide-react";
+import {readExamWorkspace,primaryExam} from "@/lib/student/exam-workspace";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import theme from "@/app/styles/design-system.module.css";
 import s from "./dashboard-home.module.css";
@@ -95,7 +96,7 @@ export default function StudyDesk(){
     if(error||!Array.isArray(n?.incorrect)||!Array.isArray(n?.bookmarks)){setRevision(null);return;}
     setRevision({incorrect:n.incorrect.length,bookmarks:n.bookmarks.length,eligible:new Set([...n.incorrect.filter(q=>Number(q.correctCount??0)===0),...n.bookmarks].map(q=>q.id)).size});
    }).catch(()=>setRevision(null)).finally(()=>setRevisionLoading(false));
-   const {data:exam,error:examError}=await db.from("exams").select("id").eq("code","UGC_NET").maybeSingle();
+   const exam=primaryExam(await readExamWorkspace(db));const examError=exam?null:new Error("Primary exam unavailable");
    const [pref,stats,targets,news,bank,live]=await Promise.all([
     db.from("student_exam_preferences").select("selected_subject_id,qualification_goal,target_exam_cycle,subjects(name)").eq("student_id",user.id).eq("exam_id",exam?.id||"").maybeSingle(),
     db.rpc("student_get_analytics_v2",{p_from:null,p_to:null}),
