@@ -1,0 +1,4 @@
+"use client";
+import {useEffect,useState} from "react";
+import {createSupabaseBrowserClient} from "@/lib/supabase/client";
+export default function SupportImage({path}:{path:string|null}){const [url,setUrl]=useState(""),[error,setError]=useState(false);useEffect(()=>{let active=true;setUrl("");setError(false);if(path){async function load(){try{const r=await createSupabaseBrowserClient().storage.from("support-screenshots").createSignedUrl(path!,180);if(active){if(r.error||!r.data?.signedUrl)setError(true);else setUrl(r.data.signedUrl)}}catch{if(active)setError(true)}}void load()}return()=>{active=false}},[path]);if(!path)return null;return url?<a href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt="Attached screenshot" style={{maxWidth:"100%",maxHeight:250,objectFit:"contain",borderRadius:8}}/></a>:<small>{error?"Screenshot unavailable. Reopen to retry.":"Loading screenshot…"}</small>}

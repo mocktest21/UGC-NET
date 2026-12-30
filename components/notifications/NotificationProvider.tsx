@@ -10,7 +10,7 @@ type Feed={rows:Notice[];unread:number};
 type Context={feed:Feed|null;updates:Feed|null;error:boolean;refresh:()=>Promise<void>;event:(id:string,event:string)=>Promise<boolean>;markAll:()=>Promise<boolean>};
 const C=createContext<Context|null>(null);
 export const useNotifications=()=>useContext(C);
-const routes=["/dashboard","/analytics","/practice","/practice/build-test","/practice/result","/live-test","/live-test/leaderboard","/personal-notebook","/profile","/profile/question-reports","/profile/notifications","/mentorship"];
+const routes=["/dashboard","/analytics","/practice","/practice/build-test","/practice/result","/live-test","/live-test/leaderboard","/personal-notebook","/profile","/profile/question-reports","/profile/notifications","/profile/support","/mentorship"];
 const icons={exam:CalendarDays,content:BookOpen,live:Clock3,report:Flag,result:CheckCircle2,mentorship:GraduationCap,support:Headphones};
 export function NoticeIcon({category}:{category:string}){const Icon=icons[category as keyof typeof icons]||Megaphone;return <Icon size={19}/>}
 export function NoticeImage({path,alt}:{path:string|null;alt:string|null}){const [url,setUrl]=useState("");useEffect(()=>{let active=true;setUrl("");if(path)void createSupabaseBrowserClient().storage.from("announcement-images").createSignedUrl(path,120).then(r=>{if(active&&!r.error&&r.data?.signedUrl)setUrl(r.data.signedUrl)}).catch(()=>{});return()=>{active=false}},[path]);return url?<img className="mb-notice-image" src={url} alt={alt||"Announcement image"}/>:null;}

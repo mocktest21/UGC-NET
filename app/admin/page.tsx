@@ -66,8 +66,8 @@ export default function AdminDashboardPage(){
  const tasks:{title:string;value:number|null|undefined;Icon:LucideIcon;href?:string}[]=[
  {title:"Questions in review",value:review,Icon:BookOpen,href:"/admin/questions"},
  {title:"Question reports",value:attention?.pending_question_reports,Icon:Flag,href:"/admin/question-reports"},
- {title:"Open support tickets",value:attention?.open_support_tickets,Icon:Ticket},
- {title:"New feedback",value:attention?.new_feedback,Icon:MessageSquare},
+ {title:"Open support tickets",value:attention?.open_support_tickets,Icon:Ticket,href:"/admin/support"},
+ {title:"New feedback",value:attention?.new_feedback,Icon:MessageSquare,href:"/admin/support?tab=feedback"},
  {title:"Upcoming mentorship",value:attention?.upcoming_mentorship_platform_wide,Icon:CalendarDays},
  {title:"Low coverage units",value:attention?.low_coverage_units,Icon:BookOpen,href:"/admin/exams"}
  ];
