@@ -8,6 +8,7 @@ import PwaProvider from "@/components/pwa/PwaProvider";
 import {Poppins} from "next/font/google";
 import StudentOnboardingGate from "@/components/auth/StudentOnboardingGate";
 import StudentMobileNav from "@/components/navigation/StudentMobileNav";
+import NotificationProvider from "@/components/notifications/NotificationProvider";
 
 const poppins=Poppins({subsets:["latin"],weight:["400","500","600","700","800"],display:"swap",variable:"--font-poppins"});
 
@@ -30,7 +31,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={poppins.variable}>
-      <body><PwaProvider><PersistentMobileHeader><StudentOnboardingGate>{children}</StudentOnboardingGate></PersistentMobileHeader><StudentMobileNav /></PwaProvider></body>
+      <body><PwaProvider><NotificationProvider><PersistentMobileHeader><StudentOnboardingGate>{children}</StudentOnboardingGate></PersistentMobileHeader><StudentMobileNav /></NotificationProvider></PwaProvider></body>
     </html>
   );
 }

@@ -2,7 +2,7 @@
 import {useState,type ReactNode} from "react";
 import {usePathname} from "next/navigation";
 import StudentWorkspaceHeader,{MobileHeaderContext,type MobileHeaderInfo} from "./StudentWorkspaceHeader";
-const routes=["/dashboard","/analytics","/practice","/practice/build-test","/practice/result","/live-test","/live-test/leaderboard","/personal-notebook","/profile","/mentorship"];
+const routes=["/dashboard","/analytics","/practice","/practice/build-test","/practice/result","/live-test","/live-test/leaderboard","/personal-notebook","/profile","/profile/notifications","/mentorship"];
 export default function PersistentMobileHeader({children}:{children:ReactNode}){
  const path=usePathname(),[info,setInfo]=useState<MobileHeaderInfo|null>(null);
  const active=routes.includes(path);

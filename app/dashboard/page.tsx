@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {InstallAppCard} from "@/components/pwa/PwaProvider";
 import StudentWorkspaceHeader from "@/components/navigation/StudentWorkspaceHeader";
+import {DashboardUpdates} from "@/components/notifications/NotificationProvider";
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -241,7 +242,7 @@ export default function StudyDesk(){
      </div>{revisionError&&<p className={s.inlineError} role="alert">{revisionError}</p>}
     </section>
     <section className={s.mobileUpdatesFinal} aria-labelledby="mobile-updates-heading"><div className={s.dpPanelHead}><h2 id="mobile-updates-heading">Latest Updates</h2>{safeNotices.length>1&&<button type="button" aria-expanded={allUpdates} onClick={()=>setAllUpdates(v=>!v)}>{allUpdates?"Show less":"View all"} ›</button>}</div>
-     {safeNotices.length?safeNotices.slice(0,allUpdates?safeNotices.length:1).map(n=><a key={n.id} href={n.source_url} target="_blank" rel="noopener noreferrer" className={s.mobileUpdateFinalRow}><span className={s.dpUpdateIcon}><Megaphone size={19} aria-hidden="true"/></span><span className={s.dpUpdateCopy}><strong>{n.title}</strong><small>Official NTA update</small></span><ChevronRight size={17} aria-hidden="true"/></a>):<div className={`${s.mobileCard} ${s.mobileNotice}`}>{notices===null?"Updates temporarily unavailable.":"No active official updates."}</div>}
+     <DashboardUpdates rowClass={s.mobileUpdateFinalRow} iconClass={s.dpUpdateIcon} copyClass={s.dpUpdateCopy} limit={allUpdates?6:1}/>{safeNotices.length?safeNotices.slice(0,allUpdates?safeNotices.length:1).map(n=><a key={n.id} href={n.source_url} target="_blank" rel="noopener noreferrer" className={s.mobileUpdateFinalRow}><span className={s.dpUpdateIcon}><Megaphone size={19} aria-hidden="true"/></span><span className={s.dpUpdateCopy}><strong>{n.title}</strong><small>Official NTA update</small></span><ChevronRight size={17} aria-hidden="true"/></a>):<div className={`${s.mobileCard} ${s.mobileNotice}`}>{notices===null?"Updates temporarily unavailable.":"No active official updates."}</div>}
     </section>
     <footer className={s.footer}><button className={s.textButton} type="button" disabled={busy||saving||editing} onClick={()=>void load()}><RefreshCw size={15} className={refreshing?s.spin:undefined}/>{refreshing?"Refreshing…":"Refresh dashboard"}</button></footer>
    </div>
@@ -279,7 +280,7 @@ export default function StudyDesk(){
       </div>{actionError&&<p className={s.inlineError} role="alert">{actionError}</p>}{revisionError&&<p className={s.inlineError} role="alert">{revisionError}</p>}
      </section>
      <section className={`${s.dpPanel} ${s.dpUpdates}`} aria-labelledby="dp-updates-heading"><div className={s.dpPanelHead}><h2 id="dp-updates-heading"><Megaphone size={21} aria-hidden="true"/> Latest Updates</h2><button type="button" aria-expanded={allUpdates} onClick={()=>setAllUpdates(v=>!v)}>{allUpdates?"Show less":"View all"} <span aria-hidden="true">›</span></button></div>
-      <div className={s.dpUpdatesList}>{safeNotices.length?safeNotices.slice(0,allUpdates?safeNotices.length:3).map(n=><a className={s.dpUpdateRow} key={n.id} href={n.source_url} target="_blank" rel="noopener noreferrer"><span className={s.dpUpdateIcon}><ClipboardList size={21} aria-hidden="true"/></span><span className={s.dpUpdateCopy}><small>Official NTA update</small><strong>{n.title}</strong></span><ChevronRight size={16} aria-hidden="true"/></a>):<p className={s.dpUpdatesEmpty}>{notices===null?"Updates are temporarily unavailable.":"No active official updates."}</p>}
+      <div className={s.dpUpdatesList}><DashboardUpdates rowClass={s.dpUpdateRow} iconClass={s.dpUpdateIcon} copyClass={s.dpUpdateCopy} limit={allUpdates?6:2}/>{safeNotices.length?safeNotices.slice(0,allUpdates?safeNotices.length:3).map(n=><a className={s.dpUpdateRow} key={n.id} href={n.source_url} target="_blank" rel="noopener noreferrer"><span className={s.dpUpdateIcon}><ClipboardList size={21} aria-hidden="true"/></span><span className={s.dpUpdateCopy}><small>Official NTA update</small><strong>{n.title}</strong></span><ChevronRight size={16} aria-hidden="true"/></a>):<p className={s.dpUpdatesEmpty}>{notices===null?"Updates are temporarily unavailable.":"No active official updates."}</p>}
       {(allUpdates||safeNotices.length===0)&&<a href="https://ugcnet.nta.nic.in/" className={s.link} target="_blank" rel="noopener noreferrer">Official NTA website <ExternalLink size={14} aria-hidden="true"/></a>}</div>
      </section>
     </div>
