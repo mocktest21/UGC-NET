@@ -65,7 +65,7 @@ export default function AdminDashboardPage(){
  const metrics=[{title:"Total students",value:number(overview?.registered_students),Icon:Users},{title:"Active students",value:number(overview?.active_students),Icon:Activity},{title:"Paid students",value:number(overview?.paid_students),Icon:BadgeCheck},{title:"Total revenue",value:money(overview?.total_revenue_paise),Icon:Wallet},{title:"Question bank",value:number(overview?.question_bank),Icon:BookOpen},{title:"Tests attempted",value:number(overview?.tests_attempted),Icon:ClipboardList}];
  const tasks:{title:string;value:number|null|undefined;Icon:LucideIcon;href?:string}[]=[
  {title:"Questions in review",value:review,Icon:BookOpen,href:"/admin/questions"},
- {title:"Question reports",value:attention?.pending_question_reports,Icon:Flag},
+ {title:"Question reports",value:attention?.pending_question_reports,Icon:Flag,href:"/admin/question-reports"},
  {title:"Open support tickets",value:attention?.open_support_tickets,Icon:Ticket},
  {title:"New feedback",value:attention?.new_feedback,Icon:MessageSquare},
  {title:"Upcoming mentorship",value:attention?.upcoming_mentorship_platform_wide,Icon:CalendarDays},

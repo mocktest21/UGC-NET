@@ -45,6 +45,7 @@ export default function QuestionStudio({db}:{db:DB}){
  const [view,setView]=useState<"bank"|"single"|"excel"|"revisions"|"images">("bank"),[edit,setEdit]=useState<Row|null>(null),[draft,setDraft]=useState<Patch>(initial),[newKey,setNewKey]=useState(""),[sourceType,setSourceType]=useState("admin_created"),[mode,setMode]=useState<Mode>("add"),[fileName,setFileName]=useState(""),[plan,setPlan]=useState<Plan|null>(null),[selected,setSelected]=useState<string[]>([]),[assetUrls,setAssetUrls]=useState<{url:string;label:string}[]>([]);
  const [editorUnits,setEditorUnits]=useState<Tax[]>([]),[editorTopics,setEditorTopics]=useState<Tax[]>([]);
  const lock=useRef(false);
+ useEffect(()=>{const key=new URLSearchParams(window.location.search).get("question_key");if(key){setSearchText(key.slice(0,200));setF(old=>({...old,search:key.slice(0,200)}));setPage(0);}},[]);
  const context={exam_id:f.exam_id,paper_id:f.paper_id,subject_id:f.subject_id,unit_id:f.unit_id,topic_id:f.topic_id,source_type:sourceType};
  const reload=()=>{setSelected([]);setRefresh(v=>v+1)};
  const change=(key:keyof typeof emptyFilter,val:string)=>{setPlan(null);setSelected([]);setPage(0);setF(old=>{const next={...old,[key]:val};if(key==="exam_id"){next.paper_id="";next.subject_id="";next.unit_id="";next.topic_id="";}if(key==="paper_id"){next.subject_id="";next.unit_id="";next.topic_id="";}if(key==="subject_id"){next.unit_id="";next.topic_id="";}if(key==="unit_id")next.topic_id="";return next;});};
