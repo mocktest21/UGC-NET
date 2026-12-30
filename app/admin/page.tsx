@@ -17,7 +17,7 @@ type LiveRecord={id:string;title:string;starts_at:string|null};
 const number=(v:number|null|undefined)=>typeof v==="number"&&Number.isFinite(v)?v.toLocaleString("en-IN"):"—";
 const money=(v:number|null|undefined)=>typeof v==="number"&&Number.isFinite(v)?new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2,minimumFractionDigits:0}).format(v/100):"—";
 const dateLabel=(v:string|null)=>v&&Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"}).format(new Date(v))+" IST":"Date unavailable";
-const actions:{title:string;Icon:LucideIcon;href?:string}[]=[{title:"Upload questions",Icon:FileUp,href:"/admin/upload"},{title:"Create test",Icon:ClipboardList,href:"/admin/tests"},{title:"New announcement",Icon:Megaphone},{title:"Add mentor",Icon:UserPlus}];
+const actions:{title:string;Icon:LucideIcon;href?:string}[]=[{title:"Upload questions",Icon:FileUp,href:"/admin/upload"},{title:"Create test",Icon:ClipboardList,href:"/admin/tests"},{title:"New announcement",Icon:Megaphone,href:"/admin/notifications?new=1"},{title:"Add mentor",Icon:UserPlus}];
 
 export default function AdminDashboardPage(){
  const router=useRouter();
