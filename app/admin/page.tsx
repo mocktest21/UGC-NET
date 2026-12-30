@@ -68,7 +68,7 @@ export default function AdminDashboardPage(){
  {title:"Question reports",value:attention?.pending_question_reports,Icon:Flag,href:"/admin/question-reports"},
  {title:"Open support tickets",value:attention?.open_support_tickets,Icon:Ticket,href:"/admin/support"},
  {title:"New feedback",value:attention?.new_feedback,Icon:MessageSquare,href:"/admin/support?tab=feedback"},
- {title:"Upcoming mentorship",value:attention?.upcoming_mentorship_platform_wide,Icon:CalendarDays},
+ {title:"Upcoming mentorship",value:attention?.upcoming_mentorship_platform_wide,Icon:CalendarDays,href:"/admin/mentorship"},
  {title:"Low coverage units",value:attention?.low_coverage_units,Icon:BookOpen,href:"/admin/exams"}
  ];
  return <main className="aw-shell cmd-shell">
@@ -76,7 +76,7 @@ export default function AdminDashboardPage(){
   <header className="cmd-header"><div><small>Workspace / Overview</small><h1>Overview</h1></div><div className="cmd-header-actions"><button className="cmd-refresh" type="button" disabled={refreshing} onClick={refresh} aria-label="Refresh dashboard"><RefreshCw size={16} className={refreshing?"cmd-spinning":""}/><span>{refreshing?"Refreshing":"Refresh"}</span></button><div className="cmd-profile"><span>{adminName[0]?.toUpperCase()||"A"}</span><div><b>{adminName}</b><small>Administrator</small></div></div></div></header>
   <div className="cmd-content" aria-busy={refreshing}>
    {error&&<div className="cmd-error" role="status">{error}</div>}
-   <section aria-labelledby="cmd-snapshot"><div className="cmd-heading"><h2 id="cmd-snapshot">Platform snapshot</h2><span>All time{updated?" · Checked "+dateLabel(updated):""}</span></div><div className="cmd-metrics">
+   <section aria-labelledby="cmd-snapshot"><div className="cmd-heading"><h2 id="cmd-snapshot">Platform snapshot</h2><Link href="/admin/analytics">View analytics <ChevronRight size={14}/></Link><span>All time{updated?" · Checked "+dateLabel(updated):""}</span></div><div className="cmd-metrics">
     {metrics.map(({title,value,Icon})=><article key={title} className="cmd-metric"><div><span>{title}</span><Icon size={17} aria-hidden="true"/></div><strong title={value}>{value}</strong></article>)}
    </div><p className="cmd-note">Active: students with recorded practice or feature activity. Revenue: gross verified collections.</p></section>
    <section aria-labelledby="cmd-quick"><div className="cmd-heading"><h2 id="cmd-quick">Quick actions</h2></div><div className="cmd-actions">{actions.map(({title,Icon,href},index)=>href?<Link key={title} href={href} className={"cmd-action"+(index===0?" primary":"")}><Icon size={17}/><span>{title}</span><ArrowUpRight size={14} className="cmd-action-arrow"/></Link>:<button key={title} className="cmd-action" type="button" disabled title="Frontend integration pending"><Icon size={17}/><span>{title}</span><small>Pending</small></button>)}</div></section>
