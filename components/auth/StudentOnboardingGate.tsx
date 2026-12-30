@@ -8,11 +8,12 @@ import StudentWorkspaceHeader from "@/components/navigation/StudentWorkspaceHead
 import "@/components/exam/exam-picker.css";
 const publicPaths=["/","/about","/contact","/terms","/privacy","/login","/signup","/forgot-password","/reset-password","/onboarding"];
 const legacyPaths=["/dashboard","/practice","/practice/build-test","/analytics","/personal-notebook","/live-test"];
+const pendingUniversalPaths=["/analytics","/personal-notebook"];
 export default function StudentOnboardingGate({children}:{children:ReactNode}){
  const path=usePathname(),router=useRouter(),[state,setState]=useState<{path:string;kind:"checking"|"ready"|"blocked"|"error";name?:string}>({path:"",kind:"checking"}),[rev,setRev]=useState(0);
  const isPublic=publicPaths.includes(path)||path.startsWith("/admin")||path.startsWith("/auth");
  const legacy=legacyPaths.includes(path);
- useEffect(()=>{if(isPublic)return;let active=true;setState({path,kind:"checking"});async function check(){try{const db=createSupabaseBrowserClient();const {data,error}=await db.auth.getUser();if(!active)return;if(error||!data.user){router.replace("/login");return}if(data.user.app_metadata?.role==="admin"){setState({path,kind:"ready"});return}if(data.user.user_metadata?.onboarding_completed!==true){router.replace("/onboarding");return}if(legacy){const w=await readExamWorkspace(db);if(!active)return;const e=primaryExam(w);if(!e||e.code!=="UGC_NET"){setState({path,kind:"blocked",name:e?.name});return}}setState({path,kind:"ready"})}catch{if(active)setState({path,kind:"error"})}}void check();return()=>{active=false}},[path,isPublic,legacy,router,rev]);
+ useEffect(()=>{if(isPublic)return;let active=true;setState({path,kind:"checking"});async function check(){try{const db=createSupabaseBrowserClient();const {data,error}=await db.auth.getUser();if(!active)return;if(error||!data.user){router.replace("/login");return}if(data.user.app_metadata?.role==="admin"){setState({path,kind:"ready"});return}if(data.user.user_metadata?.onboarding_completed!==true){router.replace("/onboarding");return}if(legacy){const w=await readExamWorkspace(db);if(!active)return;const e=primaryExam(w);if(!e||(pendingUniversalPaths.includes(path)&&e.code!=="UGC_NET")){setState({path,kind:"blocked",name:e?.name});return}}setState({path,kind:"ready"})}catch{if(active)setState({path,kind:"error"})}}void check();return()=>{active=false}},[path,isPublic,legacy,router,rev]);
  if(isPublic||!legacy)return <>{children}</>;
  if(state.path!==path||state.kind==="checking")return <><StudentWorkspaceHeader/><main className="mb-exam-guard" aria-busy="true">Checking your exam workspace…</main></>;
  if(state.kind==="ready")return <>{children}</>;

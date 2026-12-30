@@ -10,3 +10,6 @@ export function primaryExam(w:ExamWorkspace){return w.exams.find(e=>e.id===w.pri
 export function selectableSubjects(e:WorkspaceExam){return e.papers.filter(p=>e.code!=="UGC_NET"||p.code==="PAPER_2").flatMap(p=>p.subjects.map(s=>({...s,paper:p.name})))}
 export function validSelection(w:ExamWorkspace,primary:string,rows:Enrollment[]){return !!primary&&rows.some(x=>x.exam_id===primary)&&rows.every(r=>{const e=w.exams.find(x=>x.id===r.exam_id);return !!e&&(e.code!=="UGC_NET"||!!r.subject_id)&&(!r.subject_id||selectableSubjects(e).some(s=>s.id===r.subject_id))})}
 export function initialEnrollment(w:ExamWorkspace):Enrollment[]{return w.exams.filter(e=>e.enrolled).map(e=>({exam_id:e.id,subject_id:e.selected_subject_id}))}
+
+export async function readPrimaryPracticeContext(db:SupabaseClient):Promise<WorkspaceExam>{const {data,error}=await db.rpc("student_primary_practice_context");if(error||!data?.id||!Array.isArray(data.papers)||!Array.isArray(data.stages))throw Error(error?.message||"Primary exam unavailable.");return data as WorkspaceExam}
+export function paperLabel(exam:WorkspaceExam,p:WorkspacePaper){const stage=exam.stages.find(s=>s.id===p.stage_id);return exam.stages.length>1&&stage?stage.name+" · "+p.name:p.name}

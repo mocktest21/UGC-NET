@@ -6,7 +6,7 @@ import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {readExamWorkspace,primaryExam} from "@/lib/student/exam-workspace";
+import {readPrimaryPracticeContext,paperLabel,type WorkspacePaper} from "@/lib/student/exam-workspace";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import "./build-test.css";
 
@@ -16,7 +16,8 @@ export default function StudentBuildTestPage(){
  const [supabase]=useState(()=>typeof window==="undefined"?null:createSupabaseBrowserClient());
  const db=supabase!;
  const [loading,setLoading]=useState(true);
- const [examId,setExamId]=useState("");
+ const [examId,setExamId]=useState(""),[examName,setExamName]=useState("");
+ const [paperOptions,setPaperOptions]=useState<WorkspacePaper[]>([]),[subjectOptions,setSubjectOptions]=useState<{id:string;name:string}[]>([]);
  const [papers,setPapers]=useState<Row[]>([]);
  const [paperId,setPaperId]=useState("");
  const [preferredSubjectId,setPreferredSubjectId]=useState("");
@@ -38,7 +39,7 @@ export default function StudentBuildTestPage(){
  const [error,setError]=useState("");
  const [source,setSource]=useState("all");
  const [busy,setBusy]=useState(false);
- const requestedUnit=useRef("");
+ const requestedUnit=useRef("");const requestedSubject=useRef("");
  const starting=useRef(false);
  const [subjectName,setSubjectName]=useState("");
  const [availabilityKey,setAvailabilityKey]=useState("");
@@ -54,40 +55,13 @@ export default function StudentBuildTestPage(){
     const {data:authData,error:authError}=await db.auth.getUser();
     if(authError)throw authError;
     if(!authData.user){router.replace("/login");return;}
-    const exam=primaryExam(await readExamWorkspace(db));
-    if(!exam){if(live)setError("Your primary exam is not available right now. Please try again later.");return;}
-    if(live)setExamId(exam.id);
-    const [{data:paperRows,error:paperError},{data:preference,error:preferenceError}]=await Promise.all([
-     db.from("papers").select("id,name,code").eq("exam_id",exam.id).eq("is_active",true).order("display_order"),
-     db.from("student_exam_preferences").select("selected_subject_id").eq("student_id",authData.user.id).eq("exam_id",exam.id).maybeSingle()
-    ]);
-    if(paperError)throw paperError;
-    if(preferenceError)throw preferenceError;
-    const params=new URLSearchParams(window.location.search);
-    const requestedPaper=params.get("paper");
-    requestedUnit.current=params.get("unit")||"";
+    const exam=await readPrimaryPracticeContext(db);
+    const params=new URLSearchParams(window.location.search);const requestedPaper=params.get("paper");requestedUnit.current=params.get("unit")||"";requestedSubject.current=params.get("subject")||"";
     if(params.get("source")==="pyq")setSource("pyq");
-    const preferred=preference?.selected_subject_id||"";
-    const allowed=(paperRows||[]) as Row[];
-    const preferredPaperId=allowed.find(p=>p.code===requestedPaper)?.id||window.sessionStorage.getItem("mm-practice-paper")||"";
-    let preferredSubject: {id:string;paper_id:string;name:string}|null=null;
-    if(preferred){
-     const {data:subject,error:subjectError}=await db.from("subjects").select("id,paper_id,name").eq("id",preferred).maybeSingle();
-     if(subjectError)throw subjectError;
-     preferredSubject=subject;
-     if(subject&&live){setPreferredSubjectId(subject.id);setPaper2Name(subject.name);}
-    }
-    if(live){
-     setPapers(allowed);
-     if(preferredSubject&&(!preferredPaperId||preferredPaperId===preferredSubject.paper_id)){
-      setPaperId(preferredSubject.paper_id);
-     }else if(preferredPaperId&&allowed.some(p=>p.id===preferredPaperId)){
-      setPaperId(preferredPaperId);
-     }else if(allowed[0]){
-      setPaperId(allowed[0].id);
-     }
-     window.sessionStorage.removeItem("mm-practice-paper");
-    }
+    const eligible=exam.papers.filter(p=>p.subjects.length>0),allowed=eligible.map(p=>({id:p.id,name:paperLabel(exam,p),code:p.code}));
+    const preferred=eligible.find(p=>p.subjects.some(s=>s.id===exam.selected_subject_id));const preferredSubject=preferred?.subjects.find(s=>s.id===exam.selected_subject_id);
+    const requested=allowed.find(p=>p.id===requestedPaper||p.code===requestedPaper)?.id||window.sessionStorage.getItem("mm-practice-paper")||"";
+    if(live){setExamId(exam.id);setExamName(exam.name);setPaperOptions(eligible);setPapers(allowed);setPreferredSubjectId(preferredSubject?.id||"");setPaper2Name(preferredSubject?.name||"");setPaperId(allowed.some(p=>p.id===requested)?requested:preferred?.id||allowed[0]?.id||"");if(!allowed.length)setError("No eligible papers or subjects are available.");window.sessionStorage.removeItem("mm-practice-paper");}
    }catch(loadError){
     if(live)setError(loadError instanceof Error?loadError.message:"Unable to load the practice builder. Please try again.");
    }finally{
@@ -98,17 +72,7 @@ export default function StudentBuildTestPage(){
   return()=>{live=false;};
 },[router,supabase]);
 
-useEffect(()=>{if(!supabase||!paperId){setSubjectId("");setUnits([]);setUnitIds([]);setSubjectReadyForPaper("");return;}let live=true;setSubjectReadyForPaper("");setSubjectId("");setSubjectName("");setUnits([]);setUnitIds([]);setUnitCounts({});setAvailable(0);void(async()=>{
-  const {data,error}=await db.from("subjects").select("id,paper_id,code,name").eq("paper_id",paperId).eq("is_active",true).order("display_order");
-  if(!live)return;
-  if(error){setError(error.message);setSubjectId("");setSubjectReadyForPaper(paperId);return;}
-  const rows=(data||[]) as Array<{id:string;paper_id:string;code?:string|null;name:string}>;
-  const preferred=rows.find(s=>s.id===preferredSubjectId);
-  const general=rows.find(s=>/general\s*paper|paper\s*1/i.test((s.code||"")+" "+s.name));
-  const chosen=papers.find(p=>p.id===paperId)?.code==="PAPER_2"?preferred:(general||(rows.length===1?rows[0]:null));
-  setSubjectId(chosen?.id||"");setSubjectName(chosen?.name||"");
-  setSubjectReadyForPaper(paperId);
- })();return()=>{live=false;};},[paperId,preferredSubjectId,supabase,papers]);
+useEffect(()=>{const paper=paperOptions.find(p=>p.id===paperId);const rows=paper?.subjects||[];setSubjectOptions(rows);setUnits([]);setUnitIds([]);setUnitCounts({});setAvailable(0);setAvailabilityKey("");const selected=rows.find(s=>s.id===requestedSubject.current)||rows.find(s=>s.id===preferredSubjectId)||rows[0];requestedSubject.current="";setSubjectId(selected?.id||"");setSubjectName(selected?.name||"");setSubjectReadyForPaper(paperId);},[paperId,preferredSubjectId,paperOptions]);
  useEffect(()=>{if(!supabase||!subjectId){setUnits([]);setUnitIds([]);setUnitsLoading(false);return;}let live=true;setUnitsLoading(true);setUnitsReadyFor("");setUnits([]);setUnitIds([]);void(async()=>{
   const {data,error}=await db.from("units").select("id,name,unit_number").eq("subject_id",subjectId).eq("is_active",true).order("display_order");
   if(!live)return;
@@ -142,7 +106,7 @@ useEffect(()=>{if(!supabase||!paperId){setSubjectId("");setUnits([]);setUnitIds(
  const selectCount=(n:number)=>{setCount(n);setAllAvailable(false);setManualTime(null);};
  const adjustTime=(delta:number)=>setManualTime(String(Math.max(1,Math.min(360,(validTime?minutes:suggestedMinutes)+delta))));
  const canStart=!!paperId&&!!subjectId&&subjectReadyForPaper===paperId&&!unitsLoading&&unitsReadyFor===subjectId&&availabilityReady&&available>0&&actualCount>0&&validTime;
- const paperLabel=selectedPaper?.code==="PAPER_1"?"Paper 1":selectedPaper?.code==="PAPER_2"?"Paper 2":selectedPaper?.name||"Select paper";
+ const currentPaperLabel=selectedPaper?.name||"Select paper";
  const unitsLabel=unitIds.length?`${selectedUnits.length} of ${units.length} units selected`:"All units included";
  const sourceLabel=source==="pyq"?"PYQs":source==="expected"?"Expected":"All questions";
  async function start(){
@@ -162,11 +126,12 @@ useEffect(()=>{if(!supabase||!paperId){setSubjectId("");setUnits([]);setUnitIds(
  }
  return <PracticeShell>{loading?<MockMasterLoading variant="builder" title="Preparing your test builder" message="Loading your papers and units."/>:<main className="sbv2">
   <Link href="/practice" className="sbv2-back"><ArrowLeft size={16}/>Practice Centre</Link>
-  <div className="sbv2-heading"><h1>Build Your Test</h1><span className="sbv2-exam">UGC NET{subjectName?" · "+subjectName:""}</span></div>
+  <div className="sbv2-heading"><h1>Build Your Test</h1><span className="sbv2-exam">{examName||"Primary exam"}{subjectName?" · "+subjectName:""}</span></div>
   <section className="sbv2-panel sbv2-paper" aria-labelledby="sbv2-paper-label">
    <h2 id="sbv2-paper-label">Select paper</h2>
-   <div className="sbv2-papers">{papers.map(p=><button type="button" key={p.id} disabled={busy} className="sbv2-paper-choice" aria-pressed={paperId===p.id} onClick={()=>{if(p.id===paperId)return;requestedUnit.current="";setPaperId(p.id);setSubjectReadyForPaper("");setUnitsReadyFor("");setUnits([]);setUnitCounts({});setUnitIds([]);setAvailable(0);setAvailabilityKey("");setUnitsOpen(false);setError("");}}><b>{p.code==="PAPER_1"?"Paper 1":p.code==="PAPER_2"?"Paper 2":p.name}</b><small>{p.code==="PAPER_1"?"General":p.code==="PAPER_2"?(paper2Name||"Select subject"):""}</small>{paperId===p.id&&<Check size={16} aria-hidden="true"/>}</button>)}</div>
+   <div className="sbv2-papers">{papers.map(p=><button type="button" key={p.id} disabled={busy} className="sbv2-paper-choice" aria-pressed={paperId===p.id} onClick={()=>{if(p.id===paperId)return;requestedUnit.current="";setPaperId(p.id);setSubjectReadyForPaper("");setUnitsReadyFor("");setUnits([]);setUnitCounts({});setUnitIds([]);setAvailable(0);setAvailabilityKey("");setUnitsOpen(false);setError("");}}><b>{p.name}</b><small>{paperOptions.find(x=>x.id===p.id)?.subjects.map(x=>x.name).join(" · ")||""}</small>{paperId===p.id&&<Check size={16} aria-hidden="true"/>}</button>)}</div>
   </section>
+  {subjectOptions.length>1&&<section className="sbv2-panel"><label>Select subject<select aria-label="Select subject" value={subjectId} disabled={busy} onChange={e=>{const x=subjectOptions.find(s=>s.id===e.target.value);setSubjectId(x?.id||"");setSubjectName(x?.name||"");setUnits([]);setUnitIds([]);setUnitsReadyFor("");setAvailable(0);setAvailabilityKey("");requestedUnit.current="";}} style={{display:"block",width:"100%",padding:10,marginTop:7,border:"1px solid #dce3ef",borderRadius:8}}>{subjectOptions.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label></section>}
   {subjectReadyForPaper===paperId&&!subjectId&&<p className="sbv2-warning">Select your subject in <Link href="/profile">your profile</Link>.</p>}
   <div className="sbv2-columns">
    <section className="sbv2-panel sbv2-units" aria-label="Unit selection">
@@ -187,6 +152,6 @@ useEffect(()=>{if(!supabase||!paperId){setSubjectId("");setUnits([]);setUnitIds(
   </div>
   <p className="sbv2-status" aria-live="polite">{!validTime?"Enter a duration between 1 and 360 minutes.":!subjectId&&subjectReadyForPaper===paperId?"Select a subject to continue.":!availabilityReady||unitsLoading?"Checking questions for your selection…":available===0?"No questions match this selection.":"Final question count may be lower if questions are reserved for live tests or unavailable."}</p>
   {error&&<p className="sbv2-error" role="alert">{error}</p>}
-  <div className="sbv2-summary"><div className="sbv2-summary-copy"><span className="sbv2-summary-label">YOUR TEST</span><div className="sbv2-summary-meta"><b>{paperLabel}</b><span>{unitIds.length?unitIds.length+" units":"All units"}</span><span>{sourceLabel}</span></div><div className="sbv2-summary-figures"><strong>{availabilityReady?actualCount:"—"} Qs</strong><span>·</span><strong>{validTime?minutes:"—"} min</strong></div></div><button type="button" className="sbv2-start" disabled={!canStart||busy} onClick={()=>void start()}>{busy?"Preparing…":"Start test"}<ArrowRight size={16} aria-hidden="true"/></button></div>
+  <div className="sbv2-summary"><div className="sbv2-summary-copy"><span className="sbv2-summary-label">YOUR TEST</span><div className="sbv2-summary-meta"><b>{currentPaperLabel}</b><span>{unitIds.length?unitIds.length+" units":"All units"}</span><span>{sourceLabel}</span></div><div className="sbv2-summary-figures"><strong>{availabilityReady?actualCount:"—"} Qs</strong><span>·</span><strong>{validTime?minutes:"—"} min</strong></div></div><button type="button" className="sbv2-start" disabled={!canStart||busy} onClick={()=>void start()}>{busy?"Preparing…":"Start test"}<ArrowRight size={16} aria-hidden="true"/></button></div>
  </main>}</PracticeShell>;
 }

@@ -8,7 +8,7 @@ import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Activity, ArrowRight, Bell, BookOpen, Bookmark, Check, ChevronDown, ChevronRight, ClipboardList, Compass, ExternalLink, GraduationCap, House, LifeBuoy, LogOut, Megaphone, Minus, NotebookPen, Radio, RefreshCw, SlidersHorizontal, Target, TrendingUp, UserRound, X, Zap } from "lucide-react";
-import {readExamWorkspace,primaryExam} from "@/lib/student/exam-workspace";
+import {readPrimaryPracticeContext,type WorkspaceExam} from "@/lib/student/exam-workspace";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import theme from "@/app/styles/design-system.module.css";
 import s from "./dashboard-home.module.css";
@@ -42,6 +42,7 @@ function Brand(){return <Link href="/dashboard" className={s.brand}><span classN
 export default function StudyDesk(){
  const router=useRouter();
  const [name,setName]=useState("Student");
+ const [exam,setExam]=useState<WorkspaceExam|null>(null),[stage,setStage]=useState("");
  const [profile,setProfile]=useState<Profile|null>(null);
  const [analytics,setAnalytics]=useState<Analytics|null>(null);
  const [coverage,setCoverage]=useState<Coverage|null>(null);
@@ -90,18 +91,14 @@ export default function StudyDesk(){
    if(authError||!user){router.replace("/login");return;}
    if(user.user_metadata?.onboarding_completed!==true){router.replace("/onboarding");return;}
    setName(String(user.user_metadata?.full_name||user.user_metadata?.name||user.email?.split("@")[0]||"Student").trim()||"Student");
+   const exam=await readPrimaryPracticeContext(db);setExam(exam);const stages=exam.stages.filter(s=>exam.papers.some(p=>p.stage_id===s.id&&p.subjects.length));setStage(old=>stages.some(s=>s.id===old)?old:stages.length===1?stages[0].id:"");
    setRevisionLoading(true);setRevisionError("");
-   void Promise.resolve(db.rpc("student_get_personal_notebook")).then(({data,error})=>{
-    const n=data as {incorrect?:{id:string;correctCount?:number}[];bookmarks?:{id:string}[]}|null;
-    if(error||!Array.isArray(n?.incorrect)||!Array.isArray(n?.bookmarks)){setRevision(null);return;}
-    setRevision({incorrect:n.incorrect.length,bookmarks:n.bookmarks.length,eligible:new Set([...n.incorrect.filter(q=>Number(q.correctCount??0)===0),...n.bookmarks].map(q=>q.id)).size});
-   }).catch(()=>setRevision(null)).finally(()=>setRevisionLoading(false));
-   const exam=primaryExam(await readExamWorkspace(db));const examError=exam?null:new Error("Primary exam unavailable");
+   void Promise.resolve(db.rpc("student_workspace_revision_counts",{p_exam_id:exam.id})).then(({data,error})=>{setRevision(!error&&typeof data?.eligible==="number"?data as Revision:null)}).catch(()=>setRevision(null)).finally(()=>setRevisionLoading(false));
    const [pref,stats,targets,news,bank,live]=await Promise.all([
     db.from("student_exam_preferences").select("selected_subject_id,qualification_goal,target_exam_cycle,subjects(name)").eq("student_id",user.id).eq("exam_id",exam?.id||"").maybeSingle(),
     db.rpc("student_get_analytics_v2",{p_from:null,p_to:null}),
-    db.from("student_daily_targets").select("daily_mock_target,daily_question_target").eq("student_id",user.id).maybeSingle(),
-    db.from("nta_ugcnet_notices").select("id,title,source_url").eq("is_active",true).order("source_order",{ascending:true}).limit(6),
+    db.rpc("student_workspace_goal",{p_exam_id:exam.id}),
+    exam.code==="UGC_NET"?db.from("nta_ugcnet_notices").select("id,title,source_url").eq("is_active",true).order("source_order",{ascending:true}).limit(6):Promise.resolve({data:[],error:null}),
     db.rpc("student_get_syllabus_tracker"),
     exam?.id?db.from("tests").select("id,title,starts_at,ends_at").eq("exam_id",exam.id).eq("mode","live").eq("status","published").gt("starts_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(10):Promise.resolve({data:[],error:null})
    ]);
@@ -116,13 +113,13 @@ export default function StudyDesk(){
    const p=pref.data as any;
    const meta=user.user_metadata||{};
    const validGoal=(value:unknown)=>{if(typeof value!=="string")return null;const normalized=value.trim().toLowerCase();return ["JRF","Assistant Professor","Both"].find(item=>item.toLowerCase()===normalized)||null;};
-   setProfile({subject:!pref.error&&p?(Array.isArray(p.subjects)?p.subjects[0]?.name??null:p.subjects?.name??null):null,goal:validGoal(p?.qualification_goal)||validGoal(meta.qualification_goal),cycle:p?.target_exam_cycle||(typeof meta.target_attempt==="string"?meta.target_attempt:null)});
+   setProfile({subject:!pref.error&&p?(Array.isArray(p.subjects)?p.subjects[0]?.name??null:p.subjects?.name??null):null,goal:exam.code==="UGC_NET"?(validGoal(p?.qualification_goal)||validGoal(meta.qualification_goal)):p?.qualification_goal||null,cycle:p?.target_exam_cycle||(exam.code==="UGC_NET"&&typeof meta.target_attempt==="string"?meta.target_attempt:null)});
    const a=stats.data as Analytics|null;
    setAnalytics(!stats.error&&a?.overall&&Array.isArray(a.consistency)?{...a,attempts:Array.isArray(a.attempts)?a.attempts:[]}:null);
    const g=targets.error?null:{questions:Number(targets.data?.daily_question_target??50),mocks:Number(targets.data?.daily_mock_target??1)};
    setGoals(g);if(g)setDraft(g.questions);
    setNotices(news.error?null:(news.data||[]) as Notice[]);
-   if(examError||pref.error||stats.error||targets.error||news.error)setError("Some information is unavailable. You can still practise or refresh your desk.");
+   if(pref.error||stats.error||targets.error||news.error)setError("Some information is unavailable. You can still practise or refresh your desk.");
    setExamSchedule(null);
    if(!pref.error&&exam?.id&&p?.target_exam_cycle){
     const schedule=await db.rpc("student_get_exam_schedule",{p_exam_id:exam.id});
@@ -137,7 +134,7 @@ export default function StudyDesk(){
   goalBusy.current=true;setSaving(true);setGoalError("");
   try{
    const db=createSupabaseBrowserClient();const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user)throw new Error("Sign-in required");
-   const {error}=await db.from("student_daily_targets").upsert({student_id:user.id,daily_question_target:draft,daily_mock_target:goals.mocks,updated_at:new Date().toISOString()},{onConflict:"student_id"});
+   if(!exam)throw Error("Primary exam unavailable.");const {error}=await db.rpc("student_workspace_goal",{p_exam_id:exam.id,p_questions:draft});
    if(error)throw error;setGoals({...goals,questions:draft});setEditing(false);
   }catch{setGoalError("Could not save your goal. Please try again.");}
   finally{goalBusy.current=false;setSaving(false);}
@@ -146,33 +143,33 @@ export default function StudyDesk(){
   if(actionBusy.current)return;actionBusy.current=true;setStarting(true);setActionError("");
   try{
    const db=createSupabaseBrowserClient();
-   const {data,error}=await db.rpc("student_start_analytics_focused_practice",{p_paper_code:paperCode,p_unit_id:unit.id,p_difficulty:null,p_question_count:50,p_duration_seconds:3000});
+   const {data,error}=await db.rpc("student_start_workspace_practice",{p_exam_id:exam?.id,p_stage_id:stage||null,p_kind:"focus",p_request_id:crypto.randomUUID(),p_unit_id:unit.id});
    if(error||!data?.test_id||!data?.attempt_id)throw new Error("Practice unavailable");
    router.push("/practice/session?"+new URLSearchParams({test:data.test_id,attempt:data.attempt_id,minutes:String(Math.ceil(Number(data.duration_seconds||3000)/60))}).toString());
   }catch{setActionError("A focused set could not be started. Try again or build your own test.");actionBusy.current=false;setStarting(false);}
  }
  async function startRevision(){
-  if(actionBusy.current||revisionLoading)return;actionBusy.current=true;setStarting(true);setRevisionError("");
+  if(actionBusy.current||revisionLoading||!stage)return;actionBusy.current=true;setStarting(true);setRevisionError("");
   try{
    const db=createSupabaseBrowserClient();
-   const {data,error}=await db.rpc("student_start_smart_quiz");
+   const {data,error}=await db.rpc("student_start_workspace_practice",{p_exam_id:exam?.id,p_stage_id:stage||null,p_kind:"smart",p_request_id:crypto.randomUUID()});
    if(error||!data?.test_id||!data?.attempt_id)throw new Error("No eligible questions");
    router.push("/practice/session?"+new URLSearchParams({test:data.test_id,attempt:data.attempt_id,minutes:String(Math.ceil(Number(data.duration_seconds||60)/60))}).toString());
   }catch{setRevisionError("A Smart Quiz could not be started. Review your notebook or try again.");actionBusy.current=false;setStarting(false);}
  }
  useEffect(()=>{if(distribution&&quickDialog.current&&!quickDialog.current.open)quickDialog.current.showModal();},[distribution]);
  async function startQuick(kind:"ten"|"twenty"){
-  if(actionBusy.current||quickLoading)return;actionBusy.current=true;setStarting(true);setQuickError("");
+  if(actionBusy.current||quickLoading||!stage)return;actionBusy.current=true;setStarting(true);setQuickError("");
   try{
-   const db=createSupabaseBrowserClient();const {data,error}=await db.rpc("student_start_quick_practice",{p_kind:kind});
+   const db=createSupabaseBrowserClient();const {data,error}=await db.rpc("student_start_workspace_practice",{p_exam_id:exam?.id,p_stage_id:stage||null,p_kind:kind,p_request_id:crypto.randomUUID()});
    if(error||!data?.test_id||!data?.attempt_id)throw new Error("Practice unavailable");
    quickDialog.current?.close();setDistribution(null);
    router.push("/practice/session?"+new URLSearchParams({test:data.test_id,attempt:data.attempt_id,minutes:String(Math.ceil(Number(data.duration_seconds||(kind==="ten"?600:1200))/60))}).toString());
   }catch{setQuickError("Quick practice could not start. Try again or build a test.");actionBusy.current=false;setStarting(false);}
  }
  async function previewQuick(){
-  if(actionBusy.current||quickLoading)return;actionBusy.current=true;setQuickLoading(true);setQuickError("");
-  try{const {data,error}=await createSupabaseBrowserClient().rpc("student_get_quick_practice_distribution",{p_question_count:20});if(error||!data||!Number.isFinite(Number(data.selected))||Number(data.selected)<=0)throw new Error("No questions available");setDistribution(data as QuickDistribution);}
+  if(actionBusy.current||quickLoading||!stage)return;actionBusy.current=true;setQuickLoading(true);setQuickError("");
+  try{const {data,error}=await createSupabaseBrowserClient().rpc("student_workspace_quick_preview",{p_exam_id:exam?.id,p_stage_id:stage||null,p_question_count:20});if(error||!data||!Number.isFinite(Number(data.selected))||Number(data.selected)<=0)throw new Error("No questions available");setDistribution(data as QuickDistribution);}
   catch{setQuickError("No quick practice set is available right now. Try again or build a test.");}
   finally{setQuickLoading(false);actionBusy.current=false;}
  }
@@ -202,14 +199,16 @@ export default function StudyDesk(){
  const remainingLabel=!goals||questionsToday===null?"Progress unavailable":goals.questions===0?"Daily goal off":remaining===0?"Goal completed":"Questions remaining";
  const accuracy=!hasHistory||!overall||Number(overall.answered_responses)<=0||overall.accuracy==null?"—":fmt(overall.accuracy)+"%";
  const goalMetrics=<div className={s.finalMetrics}><div className={s.finalMetric}><Activity size={21} aria-hidden="true"/><span><strong>{accuracy}</strong><small>Overall accuracy</small></span></div><div className={s.finalMetric}><ClipboardList size={21} aria-hidden="true"/><span><strong>{fmt(overall?.completed_tests)}</strong><small>Tests completed</small></span></div></div>;
- const quickCards=<div className={s.finalQuickCards}>{[10,20].map(n=><button key={n} type="button" className={s.finalQuickCard} data-primary={n===10} disabled={busy} aria-label={n+" questions, "+n+" minutes"} onClick={()=>{if(n===10)void startQuick("ten");else void previewQuick();}}><span className={s.finalQuickCount}>{n}</span><span className={s.finalQuickCopy}><strong>Questions</strong><small>{n} min</small></span><ArrowRight size={19} aria-hidden="true"/></button>)}</div>;
+ const stageChoices=exam?.stages.filter(g=>exam.papers.some(p=>p.stage_id===g.id&&p.subjects.length))||[];
+ const stagePicker=stageChoices.length>1?<label style={{display:"grid",gap:4,fontSize:12,marginBottom:8}}>Exam stage<select value={stage} disabled={busy} onChange={e=>{setStage(e.target.value);setDistribution(null);setQuickError("")}} style={{padding:7,borderRadius:7,color:"#172033",background:"#fff",border:"1px solid #dce3ef"}}><option value="">Choose stage</option>{stageChoices.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>:null;
+ const quickCards=<>{stagePicker}<div className={s.finalQuickCards}>{[10,20].map(n=><button key={n} type="button" className={s.finalQuickCard} data-primary={n===10} disabled={busy||!stage} aria-label={n+" questions"} onClick={()=>{if(n===10)void startQuick("ten");else void previewQuick();}}><span className={s.finalQuickCount}>{n}</span><span className={s.finalQuickCopy}><strong>Questions</strong><small>{exam?.code==="UGC_NET"?n+" min":"Timed practice"}</small></span><ArrowRight size={19} aria-hidden="true"/></button>)}</div></>;
  const quickStatus=<>{quickLoading&&<p className={s.note} role="status">Preparing practice options…</p>}{starting&&<p className={s.note} role="status">Preparing your test…</p>}{quickError&&!distribution&&<p className={s.inlineError} role="alert">{quickError}</p>}</>;
  return <div className={`${theme.theme} ${s.page} ${s.mobilePremiumPage}`}>
   <StudentWorkspaceHeader name={name}/>
   {!loading&&<div className={s.mobileHeroShell}><div className={s.mobileHero}>
     <div className={s.mobileGreeting}><span>Welcome back</span><h1>{first}!</h1></div>
-    <Link href="/profile" className={s.mobileExam} aria-label="View or edit your exam and goal">
-     <span className={s.mobileExamIcon}><GraduationCap size={18} aria-hidden="true"/></span><div className={s.mobileExamCopy}><small>My exam</small><strong>UGC NET</strong></div><ChevronRight size={15} aria-hidden="true"/>
+    <Link href="/profile?exam=1" className={s.mobileExam} aria-label="View or edit your exam and goal">
+     <span className={s.mobileExamIcon}><GraduationCap size={18} aria-hidden="true"/></span><div className={s.mobileExamCopy}><small>My exam</small><strong>{exam?.name||"Choose exam"}</strong></div><ChevronRight size={15} aria-hidden="true"/>
     </Link>
    </div></div>}
   {loading?<MockMasterLoading title="Preparing your dashboard…"/>:<main className={s.content}>
@@ -238,7 +237,7 @@ export default function StudyDesk(){
     </section>
     <section className={s.mobileSection} aria-labelledby="mobile-practice-heading"><h2 id="mobile-practice-heading">Practice</h2>
      <div className={s.mobileTiles}>
-      {!revisionLoading&&revision&&revision.eligible>0?<button type="button" className={`${s.mobileCard} ${s.mobileTile}`} data-tone="smart" disabled={busy} onClick={()=>void startRevision()}><span className={s.mobileTileIcon}><Target size={20} aria-hidden="true"/></span><span><strong>Smart Quiz</strong><small className={s.mobileSub}>{fmt(revision.eligible)} to revise</small></span></button>:<Link href="/personal-notebook" className={`${s.mobileCard} ${s.mobileTile}`} data-tone="smart"><span className={s.mobileTileIcon}><Target size={20} aria-hidden="true"/></span><span><strong>Smart Quiz</strong><small className={s.mobileSub}>{revisionLoading?"Checking questions…":revision?"No questions to revise":"Open notebook"}</small></span></Link>}
+      {!revisionLoading&&revision&&revision.eligible>0?<button type="button" className={`${s.mobileCard} ${s.mobileTile}`} data-tone="smart" disabled={busy||!stage} onClick={()=>void startRevision()}><span className={s.mobileTileIcon}><Target size={20} aria-hidden="true"/></span><span><strong>Smart Quiz</strong><small className={s.mobileSub}>{fmt(revision.eligible)} to revise</small></span></button>:<Link href="/personal-notebook" className={`${s.mobileCard} ${s.mobileTile}`} data-tone="smart"><span className={s.mobileTileIcon}><Target size={20} aria-hidden="true"/></span><span><strong>Smart Quiz</strong><small className={s.mobileSub}>{revisionLoading?"Checking questions…":revision?"No questions to revise":"Open notebook"}</small></span></Link>}
       {[{href:"/practice/build-test",label:"Build a test",desc:"Choose units and time",Icon:SlidersHorizontal,tone:"build"},{href:"/practice#full-length-mocks",label:"Full mocks",desc:"Full-length tests",Icon:ClipboardList,tone:"mock"},{href:"/live-test",label:"Live tests",desc:upcoming&&upcomingLabel?upcomingLabel+" IST" :"Test with others",Icon:Radio,tone:"live"}].map(({href,label,desc,Icon,tone})=><Link key={href} href={href} data-tone={tone} className={`${s.mobileCard} ${s.mobileTile}`}><span className={s.mobileTileIcon}><Icon size={20} aria-hidden="true"/></span><span><strong>{label}</strong><small className={s.mobileSub}>{desc}</small></span></Link>)}
      </div>{revisionError&&<p className={s.inlineError} role="alert">{revisionError}</p>}
     </section>
@@ -252,7 +251,7 @@ export default function StudyDesk(){
      <svg className={s.dpArt} viewBox="0 0 1440 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#bdc7ff" strokeWidth="1.2" opacity=".13">{Array.from({length:33},(_,i)=><ellipse key={i} cx="1440" cy="0" rx={35+i*32} ry={40+i*24} transform="rotate(-12 1440 0)"/>)}</g></svg>
      <div className={s.dpIntro}>
       <h1 id="dp-welcome">Hello, {first}!</h1><p>Ready for today's practice?</p>
-      <span className={s.dpExamLabel}>MY EXAM</span><Link href="/profile" className={s.dpExam} aria-label="View or edit your exam and goal"><span className={s.dpExamIcon}><GraduationCap size={22} aria-hidden="true"/></span><span className={s.dpExamCopy}><strong>UGC NET</strong><span>{[profile?.subject,profile?.cycle].filter(Boolean).join(" · ")||"Set your exam goal"}</span>{(profile?.goal||scheduleLabel)&&<span>{[profile?.goal==="Both"?"JRF & Assistant Professor":profile?.goal,scheduleLabel].filter(Boolean).join(" · ")}</span>}</span><ChevronRight size={17} aria-hidden="true"/></Link>
+      <span className={s.dpExamLabel}>MY EXAM</span><Link href="/profile?exam=1" className={s.dpExam} aria-label="View or edit your exam and goal"><span className={s.dpExamIcon}><GraduationCap size={22} aria-hidden="true"/></span><span className={s.dpExamCopy}><strong>{exam?.name||"Choose exam"}</strong><span>{[profile?.subject,profile?.cycle].filter(Boolean).join(" · ")||"Set your exam goal"}</span>{(profile?.goal||scheduleLabel)&&<span>{[profile?.goal==="Both"?"JRF & Assistant Professor":profile?.goal,scheduleLabel].filter(Boolean).join(" · ")}</span>}</span><ChevronRight size={17} aria-hidden="true"/></Link>
      </div>
      <div className={s.dpGoalFinal}>
       <div className={s.dpGoalHead}><h2>Today's goal</h2><button className={s.dpEdit} type="button" disabled={!goals||busy||saving} aria-expanded={editing} onClick={()=>{if(goals)setDraft(goals.questions);setGoalError("");setEditing(v=>!v)}}>{editing?"Close":"Edit goal"}</button></div>
@@ -276,13 +275,13 @@ export default function StudyDesk(){
      <section className={s.dpPanel} aria-labelledby="dp-recommend-heading"><div className={s.dpPanelHead}><h2 id="dp-recommend-heading">Recommended for you</h2></div>
       <div className={s.dpRecList}>
        <div className={s.dpRec} data-tone="focus"><span className={s.dpRecIcon}><Activity size={22} aria-hidden="true"/></span><span className={s.dpRecCopy}><strong>{weak&&focusPaper?weak.name:hasHistory?"Choose your next topic":"Take your first test"}</strong><small>{weak&&focusPaper?fmt(weak.accuracy)+"% accuracy · Focus area":"Build your preparation"}</small></span>{weak&&focusPaper?<button className={s.dpRecAction} type="button" disabled={busy} onClick={()=>void startFocus(weak,focusPaper)}>Practise</button>:<Link className={s.dpRecAction} href="/practice/build-test">Start</Link>}</div>
-       <div className={s.dpRec} data-tone="smart"><span className={s.dpRecIcon}><Target size={23} aria-hidden="true"/></span><span className={s.dpRecCopy}><strong>Smart Quiz</strong><small>{revisionLoading?"Checking questions…":revision&&revision.eligible>0?fmt(revision.eligible)+" questions to revise":revision?"No questions to revise":"Open your notebook"}</small></span>{!revisionLoading&&revision&&revision.eligible>0?<button type="button" className={s.dpRecAction} disabled={busy} onClick={()=>void startRevision()}>Start</button>:<Link className={s.dpRecAction} href="/personal-notebook">Review</Link>}</div>
+       <div className={s.dpRec} data-tone="smart"><span className={s.dpRecIcon}><Target size={23} aria-hidden="true"/></span><span className={s.dpRecCopy}><strong>Smart Quiz</strong><small>{revisionLoading?"Checking questions…":revision&&revision.eligible>0?fmt(revision.eligible)+" questions to revise":revision?"No questions to revise":"Open your notebook"}</small></span>{!revisionLoading&&revision&&revision.eligible>0?<button type="button" className={s.dpRecAction} disabled={busy||!stage} onClick={()=>void startRevision()}>Start</button>:<Link className={s.dpRecAction} href="/personal-notebook">Review</Link>}</div>
        {unexplored&&<div className={s.dpRec} data-tone="explore"><span className={s.dpRecIcon}><Compass size={22} aria-hidden="true"/></span><span className={s.dpRecCopy}><strong>{unexplored.name}</strong><small>Not practised yet</small></span><button className={s.dpRecAction} type="button" disabled={busy} onClick={()=>void startFocus(unexplored,unexplored.paperCode)}>Explore</button></div>}
       </div>{actionError&&<p className={s.inlineError} role="alert">{actionError}</p>}{revisionError&&<p className={s.inlineError} role="alert">{revisionError}</p>}
      </section>
      <section className={`${s.dpPanel} ${s.dpUpdates}`} aria-labelledby="dp-updates-heading"><div className={s.dpPanelHead}><h2 id="dp-updates-heading"><Megaphone size={21} aria-hidden="true"/> Latest Updates</h2><button type="button" aria-expanded={allUpdates} onClick={()=>setAllUpdates(v=>!v)}>{allUpdates?"Show less":"View all"} <span aria-hidden="true">›</span></button></div>
       <div className={s.dpUpdatesList}><DashboardUpdates rowClass={s.dpUpdateRow} iconClass={s.dpUpdateIcon} copyClass={s.dpUpdateCopy} limit={allUpdates?6:2}/>{safeNotices.length?safeNotices.slice(0,allUpdates?safeNotices.length:3).map(n=><a className={s.dpUpdateRow} key={n.id} href={n.source_url} target="_blank" rel="noopener noreferrer"><span className={s.dpUpdateIcon}><ClipboardList size={21} aria-hidden="true"/></span><span className={s.dpUpdateCopy}><small>Official NTA update</small><strong>{n.title}</strong></span><ChevronRight size={16} aria-hidden="true"/></a>):<p className={s.dpUpdatesEmpty}>{notices===null?"Updates are temporarily unavailable.":"No active official updates."}</p>}
-      {(allUpdates||safeNotices.length===0)&&<a href="https://ugcnet.nta.nic.in/" className={s.link} target="_blank" rel="noopener noreferrer">Official NTA website <ExternalLink size={14} aria-hidden="true"/></a>}</div>
+      {exam?.code==="UGC_NET"&&(allUpdates||safeNotices.length===0)&&<a href="https://ugcnet.nta.nic.in/" className={s.link} target="_blank" rel="noopener noreferrer">Official NTA website <ExternalLink size={14} aria-hidden="true"/></a>}</div>
      </section>
     </div>
     {safeNotices.length>0&&<a className={s.dpTicker} href={safeNotices[0].source_url} target="_blank" rel="noopener noreferrer"><strong>NTA Update ↗</strong><span>{safeNotices[0].title}</span></a>}
