@@ -23,7 +23,7 @@ function MentorCard({mentor,preview}:{mentor:Mentor;preview:boolean}){
  </article>
 }
 function Profile({mentor,preview,initialSession}:{mentor:Mentor;preview:boolean;initialSession?:string|null}){
- const [selected,setSelected]=useState(mentor.sessions.some(s=>s.id===initialSession)?initialSession||"":mentor.sessions[0]?.id||""),[more,setMore]=useState(false);
+ const [selected,setSelected]=useState(mentor.sessions.some(s=>s.id===initialSession)?initialSession||"":mentor.sessions.find(s=>s.is_general)?.id||mentor.sessions[0]?.id||""),[more,setMore]=useState(false);
  const session=mentor.sessions.find(s=>s.id===selected);
  const select=(s:MentorSession)=>setSelected(s.id);
  return <>
@@ -39,8 +39,8 @@ function Profile({mentor,preview,initialSession}:{mentor:Mentor;preview:boolean;
  {mentor.education?.length?<details className="mb-mentor-card mb-mentor-detail" open><summary>Education & Experience <ChevronDown size={16}/></summary><div className="mb-mentor-education">{mentor.education.map((e,i)=><div key={i}><span><GraduationCap size={19}/></span><div><strong>{e.title}</strong>{e.detail&&<small>{e.detail}</small>}</div></div>)}</div></details>:null}
  {mentor.reviews?.length?<details className="mb-mentor-card mb-mentor-detail" open><summary>Student Reviews <ChevronDown size={16}/></summary>{mentor.reviews.map(r=><article key={r.id} className="mb-mentor-review"><span><Star size={14}/>{r.rating.toFixed(1)} / 5</span><p>{r.text}</p>{r.author&&<small>{r.author}</small>}</article>)}</details>:null}
  </div>
- <aside className="mb-mentor-card mb-mentor-book"><h2>Book a Session</h2><p className="mb-mentor-muted mb-mentor-inline"><Video size={16}/>Private 1-to-1 online session</p>
- {mentor.sessions.length?<fieldset className="mb-mentor-options"><legend>Select session</legend>{mentor.sessions.map(s=><label key={s.id} className="mb-mentor-option" data-selected={selected===s.id}><input type="radio" name="mentor-session" value={s.id} checked={selected===s.id} onChange={()=>select(s)}/><span><strong>{s.title}</strong><small>{s.durationMinutes} min</small>{s.description&&<small>{s.description}</small>}</span><b>{fee(s.pricePaise)}</b></label>)}</fieldset>:<p className="mb-mentor-muted">Sessions coming soon.</p>}
+ <aside className="mb-mentor-card mb-mentor-book"><h2>Book a Session</h2><p className="mb-mentor-muted mb-mentor-inline"><Video size={16}/>Private 1-to-1 online session</p>{mentor.sessions.some(s=>s.is_general)&&<p className="mb-mentor-muted">Talk about anything you need guidance on. Optional presets are only suggestions.</p>}
+ {mentor.sessions.length?<fieldset className="mb-mentor-options"><legend>{mentor.sessions.some(s=>s.is_general)?"General booking · presets optional":"Session options"}</legend>{mentor.sessions.map(s=><label key={s.id} className="mb-mentor-option" data-selected={selected===s.id}><input type="radio" name="mentor-session" value={s.id} checked={selected===s.id} onChange={()=>select(s)}/><span><strong>{s.title}</strong><small>{s.durationMinutes} min</small>{s.is_general?<small>Discuss any topic. No preset required.</small>:s.description&&<small>{s.description}</small>}</span><b>{fee(s.pricePaise)}</b></label>)}</fieldset>:<p className="mb-mentor-muted">Sessions coming soon.</p>}
  {session&&<div className="mb-mentor-book-action"><div><small>Session fee</small><strong>{fee(session.pricePaise)}</strong></div>{!preview&&session.booking_enabled!==true?<button className="mb-mentor-primary" disabled>Booking coming soon</button>:<Link className="mb-mentor-primary" href={route(preview,mentor.id,session.id,true)}>Select Date & Time <ArrowRight size={16}/></Link>}</div>}
  </aside>
  </div>
