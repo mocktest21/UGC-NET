@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import LiveMentorshipSessions from "./LiveMentorshipSessions";
 import {useState} from "react";
 import {ArrowLeft,ArrowRight,CalendarDays,CalendarPlus,Clock3,Download,UserRound,Video} from "lucide-react";
 
@@ -49,7 +50,7 @@ function Details({booking:b,onBack}:{booking:StudentMentorshipBooking;onBack:()=
  </article>
  </section>
 }
-export default function MentorshipSessions({preview,emptyPreview=false,onExplore,checkoutHref}:{preview:boolean;emptyPreview?:boolean;onExplore:()=>void;checkoutHref:(mentor:string,session:string)=>string}){
+function PreviewSessions({preview,emptyPreview=false,onExplore,checkoutHref}:{preview:boolean;emptyPreview?:boolean;onExplore:()=>void;checkoutHref:(mentor:string,session:string)=>string}){
  const bookings=preview&&!emptyPreview?sampleBookings:publishedBookings;
  const [status,setStatus]=useState<Status>("Upcoming"),[selected,setSelected]=useState<string|null>(null);
  const booking=bookings.find(b=>b.id===selected);
@@ -70,3 +71,5 @@ export default function MentorshipSessions({preview,emptyPreview=false,onExplore
  </article>)}
  </section>
 }
+
+export default function MentorshipSessions(props:{preview:boolean;emptyPreview?:boolean;onExplore:()=>void;checkoutHref:(mentor:string,session:string)=>string}){return props.preview?<PreviewSessions {...props}/>:<LiveMentorshipSessions onExplore={props.onExplore} checkoutHref={props.checkoutHref}/>;}

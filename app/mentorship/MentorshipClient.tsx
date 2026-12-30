@@ -5,7 +5,9 @@ import {useEffect,useMemo,useState} from "react";
 import MentorshipCheckout from "./MentorshipCheckout";
 import MentorshipSessions from "./MentorshipSessions";
 import {ArrowLeft,ArrowRight,BadgeCheck,BriefcaseBusiness,ChevronDown,GraduationCap,Languages,Search,Star,UserRound,Video} from "lucide-react";
-import {publishedMentors,previewMentors,type Mentor,type MentorSession} from "./mentor-catalog";
+import {previewMentors,type Mentor,type MentorSession} from "./mentor-catalog";
+import {mentorRpc,mentorPhoto} from "./mentor-api";
+type CatalogRow={id:string;name:string;subjects:string[];headline?:string;bio?:string;qualifications:string[];expertise:string[];languages:string[];education:{title:string;detail?:string}[];experience_years?:number;photo_path:string|null;verified:boolean;rating:number|null;review_count:number;completed_sessions:number;sessions:MentorSession[]};
 
 const fee=(paise:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(paise/100);
 function Avatar({mentor}:{mentor:Mentor}){return <div className="mb-mentor-avatar">{mentor.photoUrl?<img src={mentor.photoUrl} alt={mentor.name}/>:<UserRound aria-hidden="true" strokeWidth={1.6}/>}</div>}
@@ -39,23 +41,28 @@ function Profile({mentor,preview,initialSession}:{mentor:Mentor;preview:boolean;
  </div>
  <aside className="mb-mentor-card mb-mentor-book"><h2>Book a Session</h2><p className="mb-mentor-muted mb-mentor-inline"><Video size={16}/>Private 1-to-1 online session</p>
  {mentor.sessions.length?<fieldset className="mb-mentor-options"><legend>Select session</legend>{mentor.sessions.map(s=><label key={s.id} className="mb-mentor-option" data-selected={selected===s.id}><input type="radio" name="mentor-session" value={s.id} checked={selected===s.id} onChange={()=>select(s)}/><span><strong>{s.title}</strong><small>{s.durationMinutes} min</small>{s.description&&<small>{s.description}</small>}</span><b>{fee(s.pricePaise)}</b></label>)}</fieldset>:<p className="mb-mentor-muted">Sessions coming soon.</p>}
- {session&&<div className="mb-mentor-book-action"><div><small>Session fee</small><strong>{fee(session.pricePaise)}</strong></div><Link className="mb-mentor-primary" href={route(preview,mentor.id,session.id,true)}>Select Date & Time <ArrowRight size={16}/></Link></div>}
+ {session&&<div className="mb-mentor-book-action"><div><small>Session fee</small><strong>{fee(session.pricePaise)}</strong></div>{!preview&&session.booking_enabled!==true?<button className="mb-mentor-primary" disabled>Booking coming soon</button>:<Link className="mb-mentor-primary" href={route(preview,mentor.id,session.id,true)}>Select Date & Time <ArrowRight size={16}/></Link>}</div>}
  </aside>
  </div>
- {session&&<div className="mb-mentor-mobile-action"><div><strong>{fee(session.pricePaise)}</strong><small>{session.durationMinutes} min session</small></div><Link className="mb-mentor-primary" href={route(preview,mentor.id,session.id,true)}>Select Slot <ArrowRight size={15}/></Link></div>}
+ {session&&<div className="mb-mentor-mobile-action"><div><strong>{fee(session.pricePaise)}</strong><small>{session.durationMinutes} min session</small></div>{!preview&&session.booking_enabled!==true?<button className="mb-mentor-primary" disabled>Booking coming soon</button>:<Link className="mb-mentor-primary" href={route(preview,mentor.id,session.id,true)}>Select Slot <ArrowRight size={15}/></Link>}</div>}
  </>
 }
 export default function MentorshipClient(){
  const params=useSearchParams(),preview=params.get("preview")==="1",id=params.get("mentor"),sessionId=params.get("session"),checkout=params.get("checkout")==="1",requestedTab=params.get("tab");
- const mentors=preview?previewMentors:publishedMentors;
+ const [realMentors,setRealMentors]=useState<Mentor[]>([]),[catalogLoading,setCatalogLoading]=useState(!preview),[catalogError,setCatalogError]=useState(""),[catalogRev,setCatalogRev]=useState(0);
+ useEffect(()=>{if(preview)return;let alive=true;setCatalogLoading(true);setCatalogError("");async function load(){try{const all:CatalogRow[]=[];for(let page=1;page<=20;page++){const rows=await mentorRpc("student_mentor_catalog",{p_page:page});if(!Array.isArray(rows))throw Error("Catalogue unavailable.");all.push(...rows);if(rows.length<50)break;}const mapped=await Promise.all(all.map(async m=>({...m,photoUrl:await mentorPhoto(m.photo_path),experienceYears:m.experience_years,reviewCount:m.review_count,completedSessions:m.completed_sessions,rating:m.rating==null?undefined:Number(m.rating)})));if(alive)setRealMentors(mapped);}catch{if(alive)setCatalogError("Could not load mentors. Please retry.");}finally{if(alive)setCatalogLoading(false);}}void load();return()=>{alive=false}},[preview,catalogRev]);
+ const mentors=preview?previewMentors:realMentors;
  const [tab,setTab]=useState<"explore"|"sessions">(requestedTab==="sessions"?"sessions":"explore"),[query,setQuery]=useState(""),[subject,setSubject]=useState("all");
  useEffect(()=>{setTab(requestedTab==="sessions"?"sessions":"explore")},[requestedTab]);
  const subjects=useMemo(()=>Array.from(new Set(mentors.flatMap(m=>m.subjects))).sort(),[mentors]);
  const visible=mentors.filter(m=>(subject==="all"||m.subjects.includes(subject))&&[m.name,m.headline,...m.subjects,...m.expertise,...(m.qualifications||[])].filter(Boolean).join(" ").toLowerCase().includes(query.trim().toLowerCase()));
  const mentor=mentors.find(m=>m.id===id),session=mentor?.sessions.find(s=>s.id===sessionId);
+ const [reviewRows,setReviewRows]=useState<Mentor["reviews"]>([]);useEffect(()=>{setReviewRows([]);if(preview||!id)return;let alive=true;void mentorRpc("student_mentor_reviews",{p_mentor_id:id,p_page:1}).then(rows=>{if(alive&&Array.isArray(rows))setReviewRows(rows.map(r=>({...r,text:r.text||""})));}).catch(()=>{});return()=>{alive=false}},[preview,id]);
+ if(!preview&&catalogLoading&&requestedTab!=="sessions")return <section className="mb-mentor-wrap"><div className="mb-mentor-card mb-mentor-empty"><h2>Loading mentors…</h2></div></section>;
+ if(!preview&&catalogError&&requestedTab!=="sessions")return <section className="mb-mentor-wrap"><div className="mb-mentor-card mb-mentor-empty"><h2>{catalogError}</h2><button className="mb-mentor-primary" onClick={()=>setCatalogRev(v=>v+1)}>Retry</button></div></section>;
  return <section className={"mb-mentor-wrap"+(mentor?(checkout?" mb-mentor-checkout":" mb-mentor-profile"):"")}>
  {preview&&<div className="mb-mentor-preview" role="note"><strong>Design preview</strong> · Sample profiles, prices and reviews. No real bookings. <Link href="/mentorship">Exit preview</Link></div>}
- {id?mentor?(checkout?(session?<MentorshipCheckout key={mentor.id+":"+session.id} mentor={mentor} session={session} preview={preview} backHref={route(preview,mentor.id,session.id)}/>:<div className="mb-mentor-card mb-mentor-empty"><h1>Session unavailable</h1><Link className="mb-mentor-primary" href={route(preview,mentor.id)}>Choose another session</Link></div>):<Profile key={mentor.id+":"+(sessionId||"")} mentor={mentor} preview={preview} initialSession={sessionId}/>):<div className="mb-mentor-card mb-mentor-empty"><UserRound size={30}/><h1>Mentor unavailable</h1><Link href={route(preview)} className="mb-mentor-primary">Back to Mentors</Link></div>:<>
+ {id?mentor?(checkout?(session?<MentorshipCheckout key={mentor.id+":"+session.id} mentor={mentor} session={session} preview={preview} backHref={route(preview,mentor.id,session.id)}/>:<div className="mb-mentor-card mb-mentor-empty"><h1>Session unavailable</h1><Link className="mb-mentor-primary" href={route(preview,mentor.id)}>Choose another session</Link></div>):<Profile key={mentor.id+":"+(sessionId||"")} mentor={preview?mentor:{...mentor,reviews:reviewRows}} preview={preview} initialSession={sessionId}/>):<div className="mb-mentor-card mb-mentor-empty"><UserRound size={30}/><h1>Mentor unavailable</h1><Link href={route(preview)} className="mb-mentor-primary">Back to Mentors</Link></div>:<>
  <h1 className="mb-mentor-title">Mentorship</h1>
  {tab==="explore"&&<section className="mb-mentor-hero"><div><small>YOUR PREPARATION PARTNER</small><h2>The right guidance changes everything.</h2><p>Connect with experienced mentors for personalised 1-to-1 guidance.</p></div><span aria-hidden="true"><GraduationCap size={58} strokeWidth={1.4}/></span></section>}
  <div className="mb-mentor-tabs" role="group" aria-label="Mentorship sections"><button type="button" aria-pressed={tab==="explore"} onClick={()=>setTab("explore")}>Explore Mentors</button><button type="button" aria-pressed={tab==="sessions"} onClick={()=>setTab("sessions")}>My Sessions</button></div>

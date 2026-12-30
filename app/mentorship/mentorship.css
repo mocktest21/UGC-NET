@@ -238,3 +238,5 @@
  .mb-session-row-actions button,.mb-session-row-actions a{min-height:42px}
  .mb-session-detail-card{padding:12px;gap:12px}
 }
+
+.mb-live-session-form{display:grid;gap:10px;margin-top:15px;border-top:1px solid #e5e7eb;padding-top:14px}.mb-live-session-form label{display:grid;gap:5px;font-size:13px}.mb-live-session-form :is(input,textarea,select){border:1px solid #dfe3ec;border-radius:8px;padding:10px;background:white;color:#172033;font:inherit;width:100%}.mb-live-session-form h3{margin:0;font-size:15px}

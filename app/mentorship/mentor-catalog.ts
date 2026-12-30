@@ -1,6 +1,6 @@
 // Student-facing display contract. Admin-managed data integration is intentionally deferred.
 // Never populate the published catalog with sample mentors.
-export type MentorSession={id:string;title:string;durationMinutes:number;pricePaise:number;description?:string};
+export type MentorSession={id:string;title:string;durationMinutes:number;pricePaise:number;description?:string;booking_enabled?:boolean};
 export type Mentor={id:string;name:string;subjects:string[];headline?:string;photoUrl?:string;qualifications?:string[];experienceYears?:number;languages?:string[];expertise:string[];bio?:string;education?:{title:string;detail?:string}[];verified?:boolean;rating?:number;reviewCount?:number;completedSessions?:number;reviews?:{id:string;rating:number;text:string;author?:string}[];sessions:MentorSession[]};
 export const publishedMentors:Mentor[]=[];
 export const previewMentors:Mentor[]=[
