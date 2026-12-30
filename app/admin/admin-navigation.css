@@ -105,3 +105,21 @@
   .admin-nav-brand-copy b { font-size:12px; }
   .admin-nav nav a { padding:0 6px; font-size:8px; }
 }
+
+/* F1: desktop-first command centre. Scoped to overview and shared admin navigation only. */
+.admin-nav.admin-command-nav{padding-block:18px 12px;gap:0}
+.admin-command-nav .admin-nav-brand{padding-bottom:16px}
+.admin-command-nav nav{gap:12px!important;flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.admin-command-nav .admin-nav-group{gap:3px}
+.admin-command-group{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:4px 10px;border:0;background:transparent;color:#c5bfdf;font:inherit;font-size:10px;font-weight:700;letter-spacing:.06em;text-align:left;cursor:pointer}
+.admin-command-group svg{flex:none}.admin-command-group svg.closed{transform:rotate(-90deg)}
+.admin-command-links:not([hidden]){display:flex;flex-direction:column;gap:3px}
+.admin-command-nav nav a,.admin-command-pending{box-sizing:border-box;display:flex;align-items:center;min-height:35px;gap:9px;padding:7px 10px;border-radius:7px;font-size:12px;line-height:1.35}
+.admin-command-nav nav a.active{background:#4f46e5!important;box-shadow:none!important}
+.admin-command-pending{color:#b7afd6;cursor:default}
+.admin-command-pending svg{flex:none;color:#b7afd6}
+.admin-command-pending>span{flex:1;min-width:0}
+.admin-command-pending small{font-size:9px;color:#c5bfdf;flex:none}
+.admin-command-nav .admin-nav-bottom{padding-top:12px}
+
+@media(max-width:900px){.admin-nav.admin-command-nav{padding:8px 16px}.admin-command-nav .admin-nav-brand{padding:0}.admin-command-nav.menu-open nav{flex:1 0 100%;overflow:visible;min-height:auto}.admin-command-nav .admin-command-pending{min-height:44px;padding:10px 12px}}
