@@ -1,0 +1,56 @@
+create function public.admin_business_analytics(p_from date default null,p_to date default null,p_exam_id uuid default null,p_paper_id uuid default null,p_subject_id uuid default null) returns jsonb language plpgsql security definer set search_path='' as $$
+declare today date:=(now() at time zone 'Asia/Kolkata')::date; lo date;hi date:=coalesce(p_to,today); t0 timestamptz;t1 timestamptz;step_name text;step_size interval;result jsonb;finance jsonb;registered bigint;
+begin
+ perform question_report_private.require_admin();
+ perform business_analytics_private.validate_scope(p_exam_id,p_paper_id,p_subject_id);
+ lo:=coalesce(p_from,least(hi,(select min((u.created_at at time zone 'Asia/Kolkata')::date) from auth.users u join public.profiles pr on pr.id=u.id where not u.is_anonymous and coalesce(u.raw_app_meta_data->>'role','student')='student')),hi);
+ if lo>hi or hi>today or lo<date '2000-01-01' then raise exception 'Invalid date range' using errcode='22023';end if;
+ t0:=lo::timestamp at time zone 'Asia/Kolkata';t1:=least((hi+1)::timestamp at time zone 'Asia/Kolkata',clock_timestamp());
+ step_name:=case when hi-lo<=90 then 'day' when hi-lo<=365 then 'week' else 'month' end;
+ step_size:=case step_name when 'day' then interval '1 day' when 'week' then interval '1 week' else interval '1 month' end;
+ finance:=business_analytics_private.revenue(t0,t1);
+ select count(*) into registered from auth.users u join public.profiles pr on pr.id=u.id where not u.is_anonymous and coalesce(u.raw_app_meta_data->>'role','student')='student' and u.created_at<t1;
+ finance:=finance||jsonb_build_object('registered_students',registered,'free_students',greatest(registered-(finance->>'paid_students')::bigint,0),'conversion_percent',round(100.0*(finance->>'paid_students')::numeric/nullif(registered,0),2));
+ with cohort as materialized (
+ select u.id,u.created_at from auth.users u join public.profiles pr on pr.id=u.id where not u.is_anonymous and coalesce(u.raw_app_meta_data->>'role','student')='student' and u.created_at<t1 and business_analytics_private.student_matches(u.id,p_exam_id,p_paper_id,p_subject_id)
+ ), attempt_rows as materialized (
+ select a.id,a.student_id,a.status,a.submitted_at,t.mode,t.test_category
+ from public.test_attempts a join public.tests t on t.id=a.test_id join cohort c on c.id=a.student_id
+ where coalesce(a.timer_started_at,a.started_at,a.created_at)>=t0 and coalesce(a.timer_started_at,a.started_at,a.created_at)<t1 and (a.timer_started_at is not null or a.status in ('submitted','auto_submitted','abandoned'))
+ and (p_exam_id is null or t.exam_id=p_exam_id)
+ and ((p_paper_id is null and p_subject_id is null) or ((p_paper_id is null or t.paper_id=p_paper_id) and (p_subject_id is null or t.subject_id=p_subject_id)) or exists(select 1 from public.test_questions tq join public.questions q on q.id=tq.question_id where tq.test_id=t.id and (p_paper_id is null or q.paper_id=p_paper_id) and (p_subject_id is null or q.subject_id=p_subject_id)))
+ ), feature_rows as materialized (
+ select distinct f.student_id,f.activity_date,f.feature from business_analytics_private.feature_days f join cohort c on c.id=f.student_id where f.activity_date between lo and hi and (p_exam_id is null or f.exam_id=p_exam_id) and (p_paper_id is null or f.paper_id=p_paper_id) and (p_subject_id is null or f.subject_id=p_subject_id)
+ ), active_students as (select student_id from attempt_rows union select student_id from feature_rows),
+ bank as materialized (select q.id,q.unit_id,q.difficulty,q.status,q.created_at from public.questions q where (p_exam_id is null or q.exam_id=p_exam_id) and (p_paper_id is null or q.paper_id=p_paper_id) and (p_subject_id is null or q.subject_id=p_subject_id)),
+ coverage as (select u.id,u.name unit_name,s.id subject_id,s.name subject_name,count(q.id) question_count from public.units u join public.subjects s on s.id=u.subject_id join public.papers p on p.id=s.paper_id join public.exams e on e.id=s.exam_id left join bank q on q.unit_id=u.id and q.status='approved' where u.is_active and s.is_active and p.is_active and e.is_active and (p_exam_id is null or s.exam_id=p_exam_id) and (p_paper_id is null or s.paper_id=p_paper_id) and (p_subject_id is null or s.id=p_subject_id) group by u.id,u.name,s.id,s.name),
+ exam_distribution as (select e.id,e.name,count(distinct x.student_id) students from public.exams e join public.student_exam_preferences x on x.exam_id=e.id join cohort c on c.id=x.student_id where (p_exam_id is null or e.id=p_exam_id) and (p_paper_id is null or exists(select 1 from public.papers p where p.id=p_paper_id and p.exam_id=e.id and (p.is_compulsory or exists(select 1 from public.subjects s where s.id=x.selected_subject_id and s.paper_id=p.id)))) and (p_subject_id is null or x.selected_subject_id=p_subject_id) group by e.id,e.name),
+ subject_distribution as (select s.id,s.name,s.exam_id,s.paper_id,count(distinct x.student_id) students from public.subjects s join public.student_exam_preferences x on x.selected_subject_id=s.id join cohort c on c.id=x.student_id where (p_exam_id is null or s.exam_id=p_exam_id) and (p_paper_id is null or s.paper_id=p_paper_id) and (p_subject_id is null or s.id=p_subject_id) group by s.id,s.name,s.exam_id,s.paper_id),
+ buckets as (select x::date as bucket_date from generate_series(date_trunc(step_name,lo::timestamp),date_trunc(step_name,hi::timestamp),step_size) x),
+ growth as (select b.bucket_date,count(c.id) filter(where c.created_at>=greatest(t0,b.bucket_date::timestamp at time zone 'Asia/Kolkata')) new_students,count(c.id) total_students from buckets b left join cohort c on c.created_at<least(t1,((b.bucket_date::timestamp+step_size) at time zone 'Asia/Kolkata')) group by b.bucket_date)
+ select jsonb_build_object(
+ 'filters',jsonb_build_object('from',lo,'to',hi,'timezone','Asia/Kolkata','exam_id',p_exam_id,'paper_id',p_paper_id,'subject_id',p_subject_id),
+ 'overview',jsonb_build_object('registered_students',(select count(*) from cohort),'new_students',(select count(*) from cohort where created_at>=t0),'active_students',(select count(*) from active_students),'inactive_students',(select count(*) from cohort)-(select count(*) from active_students),'tests_attempted',(select count(*) from attempt_rows),'tests_completed',(select count(*) from attempt_rows where status in ('submitted','auto_submitted') and submitted_at<t1),'completion_percent',(select round(100.0*count(*) filter(where status in ('submitted','auto_submitted') and submitted_at<t1)/nullif(count(*),0),2) from attempt_rows),'question_bank',(select count(*) from bank where status='approved'),'new_questions_currently_approved',(select count(*) from bank where status='approved' and created_at>=t0 and created_at<t1),'paid_students',finance->'paid_students','total_revenue_paise',finance->'gross_paise','net_collections_paise',finance->'net_collections_paise'),
+ 'growth',coalesce((select jsonb_agg(to_jsonb(g) order by g.bucket_date) from growth g),'[]'),'growth_interval',step_name,
+ 'engagement',jsonb_build_object('feature_usage',coalesce((select jsonb_agg(to_jsonb(f) order by f.student_days desc,f.feature) from (select r.feature,count(*) student_days,count(distinct r.student_id) students from feature_rows r group by r.feature) f),'[]'),'feature_usage_unit','unique student-feature-days','tracking_start',(select min(activity_date) from business_analytics_private.feature_days),'attempt_modes',coalesce((select jsonb_agg(to_jsonb(z) order by z.attempts desc) from (select case when test_category='pyq' then 'pyq' when mode='live' then 'live_test' when mode='practice' then 'practice_unclassified' else mode::text end as feature,count(*) attempts from attempt_rows group by 1) z),'[]'),'active_definition','started test or recorded feature visit in period'),
+ 'exam_distribution',coalesce((select jsonb_agg(to_jsonb(e) order by e.students desc,e.name) from exam_distribution e),'[]'),
+ 'subject_distribution',coalesce((select jsonb_agg(to_jsonb(s) order by s.students desc,s.name) from subject_distribution s),'[]'),
+ 'content',jsonb_build_object('approved_questions',(select count(*) from bank where status='approved'),'difficulty',coalesce((select jsonb_agg(to_jsonb(d) order by d.difficulty) from (select difficulty::text difficulty,count(*) questions from bank where status='approved' group by 1) d),'[]'),'active_units',(select count(*) from coverage),'covered_units',(select count(*) from coverage where question_count>0),'low_coverage_threshold',20,'low_coverage_units',(select count(*) from coverage where question_count<20),'unit_coverage',coalesce((select jsonb_agg(to_jsonb(c) order by c.question_count,c.subject_name,c.unit_name) from coverage c),'[]')),
+ 'needs_attention',jsonb_build_object('pending_question_reports',(select count(*) from question_report_private.cases c join bank q on q.id=c.question_id where c.status in ('pending','reviewing')),'open_support_tickets',(select count(*) from support_private.tickets t where t.status in ('open','in_progress') and (p_exam_id is null or t.exam_id=p_exam_id) and ((p_paper_id is null and p_subject_id is null) or business_analytics_private.student_matches(t.student_id,p_exam_id,p_paper_id,p_subject_id))),'new_feedback',(select count(*) from support_private.feedback f where f.status='new' and (p_exam_id is null or f.exam_id=p_exam_id) and ((p_paper_id is null and p_subject_id is null) or business_analytics_private.student_matches(f.student_id,p_exam_id,p_paper_id,p_subject_id))),'low_coverage_units',(select count(*) from coverage where question_count<20),'upcoming_mentorship_platform_wide',(select count(*) from mentorship_private.bookings where status='confirmed' and ends_at>now())),
+ 'revenue',finance,'definitions',jsonb_build_object('registration_scope','current enrollment; no historical preference snapshots','question_bank_scope','current approved inventory','revenue_scope','platform wide; verified mentorship events only, academic filters do not apply','paid_students','unique students with positive net verified payment on a booking as of range end','attention_scope','current backlog, not historical','subject_distribution','selected subjects only; counts may overlap between exams')
+ ) into result;
+ return result;
+end $$;
+revoke all on function public.admin_business_analytics(date,date,uuid,uuid,uuid) from public,anon,authenticated;
+grant execute on function public.admin_business_analytics(date,date,uuid,uuid,uuid) to authenticated;
+create function public.admin_business_analytics_export(p_from date default null,p_to date default null,p_exam_id uuid default null,p_paper_id uuid default null,p_subject_id uuid default null) returns jsonb language plpgsql security definer set search_path='' as $$
+declare result jsonb;
+begin
+ perform question_report_private.require_admin();
+ result:=public.admin_business_analytics(p_from,p_to,p_exam_id,p_paper_id,p_subject_id);
+ insert into public.admin_audit_logs(admin_id,action,entity_type,details) values(auth.uid(),'business_analytics_export','analytics',result->'filters');
+ return result;
+end $$;
+revoke all on function public.admin_business_analytics_export(date,date,uuid,uuid,uuid) from public,anon,authenticated;
+grant execute on function public.admin_business_analytics_export(date,date,uuid,uuid,uuid) to authenticated;
+
