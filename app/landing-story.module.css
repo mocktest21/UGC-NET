@@ -191,3 +191,24 @@
  .progressVisual{width:94%;gap:13px;padding:15px;border-radius:15px}.goalCopy small{font-size:10px}
 }
 @media(prefers-reduced-motion:no-preference){.story :global([data-entered="true"]) .goalFill{animation:goalDraw .85s ease-out both}@keyframes goalDraw{from{stroke-dasharray:0 100}to{stroke-dasharray:67 100}}}
+
+/* One device per viewport, with shared mentor and progress cards. */
+.visual[data-kind="responsive"]{align-items:center;justify-content:center}
+.visual[data-kind="responsive"] .laptop{display:block;width:min(92%,570px)}
+.visual[data-kind="responsive"] .phone{display:none}
+@media(max-width:767px){
+ .visual[data-kind="responsive"]{padding:10px 5px 14px}
+ .visual[data-kind="responsive"] .laptop{display:none}
+ .visual[data-kind="responsive"] .phone{display:block;width:min(72%,190px);margin:0;aspect-ratio:.53;border:4px solid #272b37;border-radius:19px}
+ .visual[data-kind="responsive"] .phone .screenNav{padding:9cqw 4cqw 3cqw}
+ .visual[data-kind="responsive"] .phone .screenBody{padding:5cqw;gap:3.5cqw}
+ .visual[data-kind="responsive"] .phone .screenBody h4{font-size:7cqw}
+ .visual[data-kind="responsive"] .phone .screenBody p,.visual[data-kind="responsive"] .phone .line{font-size:4.6cqw}
+ .visual[data-kind="responsive"] .phone .panel{padding:3.5cqw}
+ .visual[data-kind="responsive"] .phone .line{padding:2.4cqw 0}
+ .visual[data-kind="responsive"] .phone .action{font-size:4.6cqw}
+}
+@media(min-width:641px) and (max-width:767px){
+ .chapter{grid-template-columns:1fr;gap:8px;min-height:0}
+ .copy{justify-items:start}
+}
