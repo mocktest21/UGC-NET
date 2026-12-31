@@ -1,0 +1,94 @@
+# Migration history audit — F8.7 (2026-12-31)
+
+Repository files: 109; production entries: 95; matched version IDs: 67; repository-only: 42; production-only: 28. Every production migration since F8.1 (20261230214118) has a corresponding repository migration filename. Matching IDs are not proof of equivalent SQL or clean replay. All discrepancies predate F8.
+
+## Same-name candidates (not proof of equivalence)
+- 202611210001_add_student_readiness_preferences.sql → 20261121175453_add_student_readiness_preferences
+- 202611210002_add_pwd_flag_to_student_preferences.sql → 20261121175505_add_pwd_flag_to_student_preferences
+- 202611220001_quick_practice_buttons.sql → 20261122085124_quick_practice_buttons
+- 202611230001_subject_wise_exam_countdown.sql → 20261123043612_subject_wise_exam_countdown
+- 202611230002_full_length_fixed_question_tests.sql → 20261123124520_full_length_fixed_question_tests
+- 202611230003_full_length_preserve_question_format.sql → 20261123124837_full_length_preserve_question_format
+- 202612250002_link_question_image_assets_on_import.sql → 20261225080227_link_question_image_assets_on_import
+- 202612270001_attempt_diagnostics.sql → 20261227074612_attempt_diagnostics
+- 202612270002_live_competitive_rankings.sql → 20261227112726_live_competitive_rankings
+- 202612270003_live_catalog_and_single_attempt.sql → 20261227112946_live_catalog_and_single_attempt
+- 202612270004_finalize_expired_live_attempts.sql → 20261227113354_finalize_expired_live_attempts
+- 202612280001_preparation_analytics.sql → 20261228072248_preparation_analytics
+
+## Repository-only versions
+- 202611120001_mockmaster_core_schema.sql
+- 202611120002_seed_ugc_net_configuration.sql
+- 202611130001_admin_question_bank_rpcs.sql
+- 202611130002_admin_question_review_workflow.sql
+- 202611130003_admin_test_builder.sql
+- 202611130004_student_practice_unseen_live_transfer.sql
+- 202611140001_student_practice_multi_unit_selection.sql
+- 202611150001_completed_live_tests_as_practice.sql
+- 202611150002_post_test_results_and_reattempts.sql
+- 202611150003_randomized_independent_reattempts.sql
+- 202611160001_student_live_test_access.sql
+- 202611160002_live_test_leaderboard.sql
+- 202611160003_live_test_overview.sql
+- 202611160004_student_analytics_rpcs.sql
+- 202611160005_abandon_incomplete_practice_attempts.sql
+- 202611170001_bulk_question_import.sql
+- 202611170002_normalize_import_difficulty.sql
+- 202611170003_bulk_approve_questions.sql
+- 202611170004_bulk_send_to_review.sql
+- 202611170005_smart_quiz.sql
+- 202611180001_admin_delete_question.sql
+- 202611180002_withdraw_archived_questions_from_student_pools.sql
+- 202611180003_admin_bulk_remove_questions.sql
+- 202611180004_smart_quiz_incorrect_and_bookmarked.sql
+- 202611180005_personal_notebook_correct_and_attempt_history.sql
+- 202611180006_dashboard_unit_question_bank_totals.sql
+- 202611190001_student_syllabus_tracker.sql
+- 202611190002_student_analytics_v2.sql
+- 202611210001_add_student_readiness_preferences.sql
+- 202611210002_add_pwd_flag_to_student_preferences.sql
+- 202611220001_quick_practice_buttons.sql
+- 202611230001_subject_wise_exam_countdown.sql
+- 202611230002_full_length_fixed_question_tests.sql
+- 202611230003_full_length_preserve_question_format.sql
+- 202612250001_add_question_key_and_image_asset_map.sql
+- 202612250002_link_question_image_assets_on_import.sql
+- 202612270001_attempt_diagnostics.sql
+- 202612270002_live_competitive_rankings.sql
+- 202612270003_live_catalog_and_single_attempt.sql
+- 202612270004_finalize_expired_live_attempts.sql
+- 202612280001_preparation_analytics.sql
+- 202612280003_remove_empty_test_unit.sql
+
+## Production-only versions
+- 20261120104501_add_paper_code_to_difficulty_analytics
+- 20261121175453_add_student_readiness_preferences
+- 20261121175505_add_pwd_flag_to_student_preferences
+- 20261121180334_add_full_length_readiness_metrics
+- 20261121180353_use_paper_codes_for_readiness_validation
+- 20261121180412_count_only_scored_full_length_mocks
+- 20261121180424_tighten_ugc_net_full_mock_pattern_checks
+- 20261121182158_create_nta_ugcnet_notice_feed
+- 20261121182218_schedule_ugcnet_notice_sync
+- 20261121182335_add_notice_new_badge_expiry
+- 20261121183437_secure_question_delivery_timer_and_expiry
+- 20261121183459_secure_live_test_catalog_counts
+- 20261121185227_lock_down_question_versions_direct_api_access
+- 20261122085124_quick_practice_buttons
+- 20261122085253_fix_quick_practice_source_labels
+- 20261122145155_analytics_focused_practice
+- 20261123043612_subject_wise_exam_countdown
+- 20261123124520_full_length_fixed_question_tests
+- 20261123124837_full_length_preserve_question_format
+- 20261129210531_question_groups_and_grouped_practice
+- 20261225061621_add_question_key_to_questions
+- 20261225080227_link_question_image_assets_on_import
+- 20261227074612_attempt_diagnostics
+- 20261227112726_live_competitive_rankings
+- 20261227112946_live_catalog_and_single_attempt
+- 20261227113354_finalize_expired_live_attempts
+- 20261228072248_preparation_analytics
+- 20261228072325_preparation_drill
+
+## Safe disposition
+Do not replay these on production or edit the production migration ledger to make counts match. Existing production schema and data integrity checks passed. No development branch is available. Before claiming reconciliation, use an isolated staging database with an approved backup/restore procedure, compare actual schema and data dependencies, review historical statements for credentials, resolve name/SQL differences, prove a fresh bootstrap and upgraded migration path, then explicitly approve the production history repair if needed. No raw historical SQL copied into the repository because historical jobs may contain sensitive settings. This audit is not a migration repair. Keep deployment restricted to reviewed forward migrations until the staging verification is complete.
