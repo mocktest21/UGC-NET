@@ -66,3 +66,6 @@
 @media(min-width:641px) and (max-width:900px){.sampleLayout{grid-template-columns:1fr;gap:20px}.sampleCopy{text-align:center}.stripInner span{font-size:12px}}
 @media(max-width:350px){.copy{padding-inline:13px}.copy h1{font-size:34px}.stripInner{padding-inline:13px}.stripInner span{font-size:11px}.sampleLayout{padding:10px}}
 @media(prefers-reduced-motion:reduce){.hero *,.hero *::before{animation:none!important;transition:none!important}}
+
+/* Compact desktop first fold; retain the mobile layout. */
+@media(min-width:901px){.copy{padding-top:clamp(20px,4vh,38px)}.copy h1{font-size:clamp(42px,min(5vw,8vh),66px);margin:14px 0 19px}.lead{margin-bottom:16px;line-height:1.5}.journey{max-width: min(970px,105vh);margin-top:8px}}
