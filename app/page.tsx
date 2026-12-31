@@ -14,11 +14,16 @@ import {ExamCarousel} from "./ExamDiscovery";
 import hero from "./landing-hero.module.css";
 
 const inter=Inter({subsets:["latin"],display:"swap"});
+const seoTitle="Mock Buddy | UGC NET Mock Tests & Exam Preparation";
+const seoDescription="Prepare for UGC NET with mock tests, previous year questions, customised practice, detailed solutions and performance analysis. Explore more competitive exams on Mock Buddy.";
 export const metadata:Metadata={
- title:"Mock Buddy — A Buddy for Every Attempt.",
- description:"Try a free sample quiz. Create personalised mock tests, understand your performance and revise your mistakes. Starting with UGC NET Paper 1, Commerce and Management.",
+ title:seoTitle,
+ description:seoDescription,
+ alternates:{canonical:"/"},
+ openGraph:{title:seoTitle,description:seoDescription,siteName:"Mock Buddy",type:"website",url:"/",images:[{url:"/opengraph-image",alt:"Mock Buddy — A Buddy for Every Attempt."}]},
+ twitter:{card:"summary_large_image",title:seoTitle,description:seoDescription,images:["/opengraph-image"]},
 };
-function Brand(){return <Link href="/" className={s.brand} aria-label="Mock Buddy home"><BrandLogo size="nav"/></Link>;}
+function Brand(){return <Link href="/" className={s.brand} aria-label="Mock Buddy home"><BrandLogo size="footer"/></Link>;}
 export default function Home(){return <div id="mb-landing-v2" className={`${theme.theme} ${inter.className} ${s.home}`}>
  <LandingMotion/>
  <LandingHeader/>
@@ -28,7 +33,22 @@ export default function Home(){return <div id="mb-landing-v2" className={`${them
   <LandingStory/>
   <section className={hero.sampleSection} aria-label="Try Mock Buddy"><div className={s.wrap}><div className={hero.sampleLayout}><div className={hero.sampleCopy} data-reveal><span className={s.kicker}>Experience Mock Buddy</span><h2>Try your first quiz.</h2><p>Three sample questions. Instant feedback. No account needed.</p></div><div id="sample" className={hero.sampleTarget} data-reveal data-delay="1"><SampleQuiz/></div></div></div></section>
   <LandingFaq/>
-  <div className={s.wrap}><section className={s.cta} data-reveal><div><h2>Make today your first step.</h2><p>One question, one insight, one better practice session at a time.</p></div><Link className={`${s.button} ${s.primary}`} href="/signup">Start preparing for free <ArrowRight size={18}/></Link></section></div>
+  <div className={s.wrap}>
+   <section className={s.finalCta} aria-labelledby="mb-final-cta" data-reveal>
+    <div className={s.finalCtaCopy}><span className={s.finalCtaKicker}>Your next step starts here</span><h2 id="mb-final-cta">Your goal. Your journey.<em>We're with you.</em></h2><p>Practise mock tests and PYQs. Learn from every attempt.</p></div>
+    <Link className={s.finalCtaLink} href="/signup">Start preparing for free <ArrowRight aria-hidden="true"/></Link>
+   </section>
+  </div>
  </main>
- <footer className={s.footer}><div className={s.wrap}><div className={s.footerTop}><div><Brand/><p>A Buddy for Every Attempt.</p></div><div><h3>Explore</h3><div className={s.footerLinks}><a href="#features">How it works</a><a href="#exams">Exams</a><Link href="/about">About us</Link></div></div><div><h3>Support</h3><div className={s.footerLinks}><Link href="/contact">Contact</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Terms and conditions</Link></div></div></div><div className={s.footerBottom}><span>© {new Date().getFullYear()} Mock Buddy</span><span>Personalised competitive exam preparation.</span></div></div></footer>
+ <footer className={s.finalFooter}>
+  <div className={s.wrap}>
+   <div className={s.finalFooterGrid}>
+    <div className={s.finalFooterBrand}><Brand/><p className={s.footerTagline}>A Buddy for Every Attempt.</p><p>Mock tests, previous year questions and personalised practice for competitive exam preparation.</p></div>
+    <nav className={s.finalFooterNav} aria-label="Exam preparation"><h3>Explore exams</h3><Link href="/exams/ugc-net">UGC NET preparation</Link><Link href="/exams">All exams</Link><Link href="/about">About Mock Buddy</Link></nav>
+    <nav className={s.finalFooterNav} aria-label="Preparation resources"><h3>Preparation</h3><a href="#features">How it works</a><a href="#sample">Free sample quiz</a><a href="#faq">FAQs</a></nav>
+    <nav className={s.finalFooterNav} aria-label="Support and policies"><h3>Support</h3><Link href="/contact">Contact us</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Terms &amp; conditions</Link></nav>
+   </div>
+   <div className={s.finalFooterBottom}><span>© {new Date().getFullYear()} Mock Buddy.</span><span>Independent exam preparation platform. No affiliation with examination authorities.</span></div>
+  </div>
+ </footer>
  </div>;}
