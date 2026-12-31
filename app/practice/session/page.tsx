@@ -12,6 +12,7 @@ import TestSessionLoading from "./loading";
 
 const hasResponse=(value:any):boolean=>value!==undefined&&value!==null&&(typeof value==="string"?value.trim().length>0:Array.isArray(value)?value.length>0:typeof value==="object"?Object.keys(value).length>0:true);
 type TimingSegment={segment_id:string;test_question_id:string;started_ms:number;ended_ms:number};
+type RuleClock={timing_mode:string;server_time:string;timer_started_at:string|null;expires_at:string|null;active_key:string|null;window_ends_at:string|null;remaining_seconds:number|null;window_remaining_seconds:number|null};
 type Option={id?:string;value?:string;text?:string;label?:string;[key:string]:unknown};
 type Q={id:string;questionId:string;type:string;prompt:any;stimulus:any;groupId:string|null;groupOrder:number|null;options:Option[];marks:number;negative:number;responseId:string};
 export default function PracticeSessionPage(){
@@ -26,7 +27,7 @@ export default function PracticeSessionPage(){
  const [bookmarked,setBookmarked]=useState<string[]>([]);
  const [current,setCurrent]=useState(0);
  const [visited,setVisited]=useState<number[]>([0]);
- const [seconds,setSeconds]=useState(0);
+ const [seconds,setSeconds]=useState(0),[overallSeconds,setOverallSeconds]=useState(0),[clock,setClock]=useState<RuleClock|null>(null),[refresh,setRefresh]=useState(0),[totalQuestions,setTotalQuestions]=useState(0),[savedTotal,setSavedTotal]=useState(0),[boundary,setBoundary]=useState(false);const clockBase=useRef<{at:number;overall:number;window:number}|null>(null),sectionChange=useRef(false);const untimed=clock?.timing_mode==="untimed",sectional=!!clock&&["per_paper","per_section"].includes(clock.timing_mode);
  const [loading,setLoading]=useState(true),[error,setError]=useState("");
  const [testStarted,setTestStarted]=useState(false);
  const [launchCountdown,setLaunchCountdown]=useState<number|null>(null);
@@ -79,9 +80,9 @@ export default function PracticeSessionPage(){
  },[flushTiming]);
  const trackedQuestionId=questions[current]?.id;
  useEffect(()=>{
-  if(!trackedQuestionId||!testStarted||loading||submitted||submitting||!expiresAt||!attemptId)return;
+  if(!trackedQuestionId||!testStarted||loading||submitted||submitting||(!expiresAt&&!untimed)||!attemptId)return;
   let start:{wall:number;mono:number}|null=null;
-  const expiry=Date.parse(expiresAt);
+  const expiry=expiresAt?Date.parse(expiresAt):Number.MAX_SAFE_INTEGER;
   if(!Number.isFinite(expiry))return;
   const open=()=>{if(!start&&document.visibilityState==="visible"&&Date.now()<expiry&&!finishLock.current&&!exitLock.current&&!timingUnavailable.current)start={wall:Date.now(),mono:performance.now()};};
   const close=()=>{
@@ -103,7 +104,7 @@ export default function PracticeSessionPage(){
   window.addEventListener("pagehide",pagehide);
   window.addEventListener("online",checkpoint);
   return()=>{window.clearInterval(interval);document.removeEventListener("visibilitychange",visible);window.removeEventListener("pagehide",pagehide);window.removeEventListener("online",checkpoint);close();closeTimingRef.current=()=>{};void flushTiming();};
- },[trackedQuestionId,testStarted,loading,submitted,submitting,expiresAt,attemptId,flushTiming]);
+ },[trackedQuestionId,testStarted,loading,submitted,submitting,expiresAt,attemptId,flushTiming,untimed]);
  const fmt=(n:number)=>String(Math.floor(n/3600)).padStart(2,"0")+":"+String(Math.floor(n%3600/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
 
  useEffect(()=>{if(!db||!params)return;let live=true;void(async()=>{
@@ -112,6 +113,12 @@ export default function PracticeSessionPage(){
   if(!auth.user){router.replace("/login");return;}
   if(live){setStudentId(auth.user.id);}
   if(!testId||!attemptId){setError("Your practice attempt is missing. Return to the test builder.");setLoading(false);return;}
+  const {data:info,error:infoError}=await db.rpc("student_attempt_start_info",{p_attempt_id:attemptId});
+  if(infoError||!info||info.test_id!==testId){if(live){setError(infoError?.message||"Attempt does not match this test.");setLoading(false)}return;}
+  if(info.status!=="in_progress"){allowUnload.current=true;router.replace("/practice/result?"+new URLSearchParams({attempt:attemptId}));return;}
+  if(live){setTestTitle(info.title||"Practice test");setTotalQuestions(Number(info.question_count)||0);setSavedTotal(Number(info.total_marks)||0);setDuration(Number(info.duration_seconds)>0?Math.ceil(Number(info.duration_seconds)/60):null);setClock(info.exam_clock);}
+  if(!info.timer_started_at){if(live){setTestStarted(false);setLoading(false)}return;}
+  if(info.exam_clock?.remaining_seconds!==null&&Number(info.exam_clock?.remaining_seconds)<=0){const {error}=await db.rpc("student_submit_practice_test",{p_attempt_id:attemptId});if(error)throw error;allowUnload.current=true;router.replace("/practice/result?"+new URLSearchParams({attempt:attemptId}));return;}
   const {data:attemptData,error:attemptError}=await db.rpc("student_get_attempt_questions",{p_attempt_id:attemptId});
   if(attemptError||!attemptData){setError(attemptError?.message||"This practice attempt is no longer available.");setLoading(false);return;}
   const payload=attemptData as any;
@@ -129,9 +136,9 @@ export default function PracticeSessionPage(){
   if(bookmarkError&&live)setError("Bookmarks are temporarily unavailable.");
   const answerState:Record<string,any>={},reviewState:string[]=[];
   (payload.questions||[]).forEach((r:any)=>{if(r.response!==null)answerState[r.id]=r.response;if(r.is_marked_for_review)reviewState.push(r.id);});
-  const expiry=payload.expires_at?Math.max(0,Math.floor((new Date(payload.expires_at).getTime()-Date.now())/1000)):0;
-  if(live){setTestTitle(typeof payload.title==="string"&&payload.title.trim()?payload.title:typeof payload.test_title==="string"&&payload.test_title.trim()?payload.test_title:"Practice test");const secondsTotal=Number(payload.duration_seconds);setDuration(Number.isFinite(secondsTotal)&&secondsTotal>0?Math.ceil(secondsTotal/60):null);setQuestions(built);setAssetUrls(signedMap);setAnswers(answerState);setReview(reviewState);setVisited([0,...built.map((item:any,index:number)=>({item,index})).filter(({item,index}:any)=>hasResponse(answerState[item.id])||reviewState.includes(item.id)).map(({index}:any)=>index)]);setBookmarked((bookmarkRows||[]).map((b:any)=>b.question_id));setExpiresAt(payload.expires_at||null);setSeconds(expiry);setTestStarted(Boolean(payload.timer_started_at));setLoading(false);if(!built.length)setError("No questions were found in this practice attempt.");}
- })().catch(()=>{if(live){setError("Could not load your test. Please try again.");setLoading(false);}});return()=>{live=false;};},[db,router,params,testId,attemptId]);
+  const rc=payload.exam_clock as RuleClock;const expiry=Math.max(0,Number(rc.remaining_seconds)||0);const windowTime=Math.max(0,Number(rc.window_remaining_seconds??rc.remaining_seconds)||0);
+  if(live){setTestTitle(typeof payload.title==="string"&&payload.title.trim()?payload.title:typeof payload.test_title==="string"&&payload.test_title.trim()?payload.test_title:"Practice test");const secondsTotal=Number(payload.duration_seconds);setDuration(Number.isFinite(secondsTotal)&&secondsTotal>0?Math.ceil(secondsTotal/60):null);setQuestions(built);setAssetUrls(signedMap);setAnswers(answerState);setReview(reviewState);setVisited([0,...built.map((item:any,index:number)=>({item,index})).filter(({item,index}:any)=>hasResponse(answerState[item.id])||reviewState.includes(item.id)).map(({index}:any)=>index)]);setBookmarked((bookmarkRows||[]).map((b:any)=>b.question_id));setExpiresAt(rc.window_ends_at||payload.expires_at||null);setClock(rc);clockBase.current={at:performance.now(),overall:expiry,window:windowTime};setOverallSeconds(expiry);setSeconds(windowTime);setCurrent(0);setTestStarted(Boolean(payload.timer_started_at));setLoading(false);setBoundary(false);sectionChange.current=false;if(!built.length)setError("No questions were found in this practice attempt.");}
+ })().catch(()=>{if(live){setError("Could not load your test. Please try again.");setLoading(false);}});return()=>{live=false;};},[db,router,params,testId,attemptId,refresh]);
 
  const persist=useCallback(async(id:string,value:any,flag:boolean)=>{
   if(!db||!attemptId)return false;
@@ -164,12 +171,12 @@ export default function PracticeSessionPage(){
   saveTimers.current.set(id,setTimeout(()=>{void flushPending();},400));
  };
  const updateAnswer=(id:string,value:any)=>{
-  if(finishLock.current||exitLock.current||seconds<=0)return;
+  if(finishLock.current||exitLock.current||(!untimed&&seconds<=0)||boundary)return;
   const normalized=Array.isArray(value)&&!value.length?null:value;
   setAnswers(old=>({...old,[id]:normalized}));queueSave(id,normalized,review.includes(id));
  };
  const toggleReview=(id:string)=>{
-  if(finishLock.current||exitLock.current||seconds<=0)return;
+  if(finishLock.current||exitLock.current||(!untimed&&seconds<=0)||boundary)return;
   const next=!review.includes(id);setReview(old=>next?[...old,id]:old.filter(x=>x!==id));
   queueSave(id,answers[id]??null,next);
  };
@@ -196,13 +203,13 @@ export default function PracticeSessionPage(){
   if(!db||!attemptId||finishLock.current||exitLock.current)return;
   finishLock.current=true;closeTimingRef.current();setSubmitting(true);setConfirm(false);setShowPalette(false);setShowExitConfirm(false);setError("");
   try{
-   if(!await flushPending()){setError("Submission paused because some answers could not be saved. Retry saving and submitting.");return;}
+   if(!await flushPending()){if(untimed||overallSeconds>0){setError("Submission paused because some answers could not be saved. Retry saving and submitting.");return;}pendingSaves.current.clear();}
    await flushTimingBeforeSubmit();
    const {error}=await db.rpc("student_submit_practice_test",{p_attempt_id:attemptId});
    if(error)throw error;
    allowUnload.current=true;setSubmitted(true);router.replace("/practice/result?"+new URLSearchParams({attempt:attemptId}).toString());
   }catch{setError("Submission could not be confirmed. Please retry.");}finally{finishLock.current=false;setSubmitting(false);}
- },[db,attemptId,router,flushPending,flushTimingBeforeSubmit]);
+ },[db,attemptId,router,flushPending,flushTimingBeforeSubmit,untimed,overallSeconds]);
  useEffect(()=>{
   if(launchCountdown===null)return;
   if(launchCountdown<=0){
@@ -212,8 +219,7 @@ export default function PracticeSessionPage(){
       if(!db||!attemptId){setError("Could not start the test. Please reload.");return;}
       const {data,error}=await db.rpc("student_begin_attempt",{p_attempt_id:attemptId});
       if(error||!data){setError(error?.message||"Could not start the timer.");return;}
-      const started=data as {expires_at:string;remaining_seconds:number};
-      setExpiresAt(started.expires_at);setSeconds(Math.max(0,Number(started.remaining_seconds)||0));setTestStarted(true);
+      setLoading(true);setRefresh(v=>v+1);
     })().catch(()=>setError("Could not start your test. Retry.")).finally(()=>{beginLock.current=false;setLaunching(false);});
     return;
   }
@@ -221,15 +227,12 @@ export default function PracticeSessionPage(){
   return()=>window.clearTimeout(timer);
  },[launchCountdown]);
  useEffect(()=>{
-  if(loading||!testStarted||submitted||!expiresAt)return;
-  const sync=()=>setSeconds(Math.max(0,Math.floor((new Date(expiresAt).getTime()-Date.now())/1000)));
-  sync();
-  const tick=window.setInterval(sync,1000);
-  const visible=()=>{if(document.visibilityState==="visible")sync();};
-  document.addEventListener("visibilitychange",visible);
-  return()=>{window.clearInterval(tick);document.removeEventListener("visibilitychange",visible);};
- },[loading,testStarted,submitted,expiresAt]);
- useEffect(()=>{if(!loading&&testStarted&&!submitted&&questions.length>0&&seconds<=0&&!autoTried.current){autoTried.current=true;void finish();}},[loading,testStarted,submitted,questions.length,seconds,finish]);
+  if(loading||!testStarted||submitted||untimed||!clockBase.current)return;
+  const sync=()=>{const c=clockBase.current;if(!c)return;const elapsed=(performance.now()-c.at)/1000;setSeconds(Math.max(0,Math.ceil(c.window-elapsed)));setOverallSeconds(Math.max(0,Math.ceil(c.overall-elapsed)));};
+  sync();const tick=window.setInterval(sync,250);const visible=()=>{if(document.visibilityState==="visible")sync()};document.addEventListener("visibilitychange",visible);return()=>{window.clearInterval(tick);document.removeEventListener("visibilitychange",visible)};
+ },[loading,testStarted,submitted,untimed,clock]);
+ useEffect(()=>{if(!db||!attemptId||!testStarted||loading||submitted||untimed||boundary)return;let active=true;const sync=async()=>{try{const {data,error}=await db.rpc("student_get_exam_rule_clock",{p_attempt_id:attemptId});if(!active||error||!data)return;const rc=data as RuleClock;const all=Math.max(0,Number(rc.remaining_seconds)||0),win=Math.max(0,Number(rc.window_remaining_seconds??rc.remaining_seconds)||0);if(sectional&&rc.active_key!==clock?.active_key){setSeconds(0);return;}clockBase.current={at:performance.now(),overall:all,window:win};setSeconds(win);setOverallSeconds(all);}catch{}};const tick=window.setInterval(()=>void sync(),15000);window.addEventListener("online",sync);document.addEventListener("visibilitychange",sync);return()=>{active=false;clearInterval(tick);window.removeEventListener("online",sync);document.removeEventListener("visibilitychange",sync)}},[db,attemptId,testStarted,loading,submitted,untimed,boundary,sectional,clock?.active_key]);
+ useEffect(()=>{if(loading||!testStarted||submitted||untimed||seconds>0||boundary)return;if(sectional&&overallSeconds>0){if(sectionChange.current)return;sectionChange.current=true;setBoundary(true);setConfirm(false);setShowPalette(false);setImage(null);closeTimingRef.current();void(async()=>{const ok=await flushPending();if(!ok){pendingSaves.current.clear();setSaveError("Section time ended. Unsaved answers could not be recorded.");}setLoading(true);setRefresh(v=>v+1)})();}else if(!autoTried.current){autoTried.current=true;void finish()}},[loading,testStarted,submitted,untimed,seconds,overallSeconds,sectional,boundary,flushPending,finish]);
  useEffect(()=>()=>{for(const timer of saveTimers.current.values())clearTimeout(timer);},[]);
  useEffect(()=>{
   if(loading||!testStarted||submitted)return;
@@ -252,7 +255,7 @@ export default function PracticeSessionPage(){
   return()=>document.removeEventListener("keydown",onKey);
  },[confirm,showExitConfirm]);
  const goTo=async(index:number)=>{
-  if(navLock.current||finishLock.current||exitLock.current||seconds<=0)return;
+  if(navLock.current||finishLock.current||exitLock.current||(!untimed&&seconds<=0)||boundary)return;
   navLock.current=true;
   try{if(await flushPending()){setCurrent(Math.max(0,Math.min(questions.length-1,index)));setShowPalette(false);}}finally{navLock.current=false;}
  };
@@ -270,7 +273,7 @@ export default function PracticeSessionPage(){
  const optionText=(o:Option)=>String(o.text??o.label??o.value??"");
  const isChoice=["single_choice","assertion_reason"].includes(q?.type)||(q?.type==="passage"&&options.length>0);
  const isMulti=q?.type==="multiple_choice";
- const locked=submitting||seconds<=0;
+ const locked=submitting||boundary||(!untimed&&seconds<=0);
  const value=q?answers[q.id]:null;
  const choose=(o:Option,i:number)=>{
   if(!q||locked)return;
@@ -289,24 +292,24 @@ export default function PracticeSessionPage(){
  });
  const renderAssets=(assets:any[],interactive=true)=>Array.isArray(assets)&&assets.length>0?<div className="ps2-assets">{assets.map((asset:any,index:number)=>{const src=asset?.storage_path?assetUrls[asset.storage_path]:"";const alt=asset.alt_text||"Question image";return src?<div key={asset.storage_path||index}><img src={src} alt={alt}/>{interactive&&<button type="button" className="ps2-image-action" onClick={()=>{setImage({src,alt});setZoom(100)}}><ZoomIn size={16}/> View image</button>}</div>:<small key={index}>Image unavailable</small>;})}</div>:null;
  const openSubmit=()=>{if(!locked){setShowPalette(false);setConfirm(true);}};
- const next=()=>current===questions.length-1?openSubmit():void goTo(current+1);
+ const next=()=>current===questions.length-1?sectional&&overallSeconds>seconds+1?void flushPending():openSubmit():void goTo(current+1);
  const paletteCounts={answered:questions.filter(item=>hasResponse(answers[item.id])&&!review.includes(item.id)).length,unanswered:questions.filter((item,i)=>visited.includes(i)&&!hasResponse(answers[item.id])&&!review.includes(item.id)).length,review:reviewCount,unvisited:questions.filter((item,i)=>!visited.includes(i)&&!hasResponse(answers[item.id])&&!review.includes(item.id)).length};
  const statusFor=(item:Q,index:number)=>review.includes(item.id)?"review":hasResponse(answers[item.id])?"answered":visited.includes(index)?"unanswered":"unvisited";
  const totalMarks=questions.reduce((sum,item)=>sum+item.marks,0);
  if(loading)return <TestSessionLoading/>;
- if(!testStarted&&questions.length>0&&!submitted)return <main className="ps2-ready"><div className="ps2-ready-card"><div className="ps2-ready-brand"><BrandLogo tone="dark" size="wide"/></div><span className="ps2-ready-label">YOUR TEST IS READY</span>{launchCountdown!==null&&<div className="ps2-countdown" role="status">{launchCountdown}</div>}<h1>{launching?"Starting your test…":launchCountdown!==null?"Get ready":"Ready to begin?"}</h1><div className="ps2-ready-stats"><div><strong>{questions.length}</strong><small>Questions</small></div><div><strong>{duration??params?.get("minutes")??"—"}</strong><small>Minutes</small></div><div><strong>{totalMarks}</strong><small>Marks</small></div></div><p>Your timer begins after the countdown. Answers are saved as you progress.</p>{error&&<p role="alert">{error}</p>}{launchCountdown===null&&!launching&&<><button type="button" className="ps2-primary" disabled={submitting} onClick={()=>{setError("");setLaunchCountdown(5)}}>Start test <ArrowRight size={17}/></button><button className="ps2-outline" type="button" disabled={submitting} onClick={()=>void backToPrevious()}><ArrowLeft size={16}/> Go back</button></>}</div></main>;
+ if(!testStarted&&totalQuestions>0&&!submitted)return <main className="ps2-ready"><div className="ps2-ready-card"><div className="ps2-ready-brand"><BrandLogo tone="dark" size="wide"/></div><span className="ps2-ready-label">YOUR TEST IS READY</span>{launchCountdown!==null&&<div className="ps2-countdown" role="status">{launchCountdown}</div>}<h1>{launching?"Starting your test…":launchCountdown!==null?"Get ready":"Ready to begin?"}</h1><div className="ps2-ready-stats"><div><strong>{totalQuestions}</strong><small>Questions</small></div><div><strong>{untimed?"Untimed":duration??"—"}</strong><small>{untimed?"Practice":"Minutes"}</small></div><div><strong>{savedTotal}</strong><small>Marks</small></div></div><p>Your timer begins after the countdown. Answers are saved as you progress.</p>{error&&<p role="alert">{error}</p>}{launchCountdown===null&&!launching&&<><button type="button" className="ps2-primary" disabled={submitting} onClick={()=>{setError("");setLaunchCountdown(5)}}>Start test <ArrowRight size={17}/></button><button className="ps2-outline" type="button" disabled={submitting} onClick={()=>void backToPrevious()}><ArrowLeft size={16}/> Go back</button></>}</div></main>;
  if(error&&!questions.length)return <main className="ps2-ready"><div className="ps2-ready-card"><BrandLogo tone="dark" size="wide"/><h1>Unable to start test</h1><p role="alert">{error}</p><button className="ps2-primary" onClick={()=>router.replace("/practice")}>Practice Centre</button></div></main>;
  if(submitted)return <main className="ps2-ready"><div className="ps2-ready-card" role="status"><BrandLogo tone="dark" size="wide"/><h1>Test submitted</h1><p>Opening your result…</p><button className="ps2-primary" onClick={()=>router.replace("/practice/result?"+new URLSearchParams({attempt:attemptId}))}>View result</button></div></main>;
  if(!q)return null;
  return <main className="ps2-shell" data-font={font}>
-  <header className="ps2-header"><div className="ps2-brand"><BrandLogo size="nav" responsiveCompact/></div><div className="ps2-title"><strong>{testTitle}</strong>{testTitle.toLowerCase()!=="practice test"&&<small>Practice test</small>}</div><div className="ps2-head-actions"><div className="ps2-timer" data-tone={seconds<=60?"danger":seconds<=300?"warn":"normal"} aria-label={"Time remaining "+fmt(seconds)}><Clock size={19} aria-hidden="true"/><div><small>TIME LEFT</small><strong>{fmt(seconds)}</strong></div></div><button type="button" className="ps2-outline ps2-exit" disabled={locked} aria-label="Exit test" onClick={()=>setShowExitConfirm(true)}><LogOut size={17}/><span className="ps2-exit-text">Exit test</span></button></div></header>
+  <header className="ps2-header"><div className="ps2-brand"><BrandLogo size="nav" responsiveCompact/></div><div className="ps2-title"><strong>{testTitle}</strong>{testTitle.toLowerCase()!=="practice test"&&<small>Practice test</small>}</div><div className="ps2-head-actions"><div className="ps2-timer" data-tone={untimed?"normal":seconds<=60?"danger":seconds<=300?"warn":"normal"} aria-label={"Time remaining "+fmt(seconds)}><Clock size={19} aria-hidden="true"/><div><small>{untimed?"UNTIMED":sectional?"SECTION TIME":"TIME LEFT"}</small><strong>{untimed?"No timer":fmt(seconds)}</strong></div></div><button type="button" className="ps2-outline ps2-exit" disabled={locked} aria-label="Exit test" onClick={()=>setShowExitConfirm(true)}><LogOut size={17}/><span className="ps2-exit-text">Exit test</span></button></div></header>
   <div className="ps2-progress" role="progressbar" aria-label="Questions answered" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={answered}><span style={{width:(answered/questions.length*100)+"%"}}/></div>
   <div className="ps2-body"><section className="ps2-main" aria-label="Current question">
-   <div className="ps2-meta"><div className="ps2-meta-copy"><strong>Question {current+1} of {questions.length}</strong>{(isMulti||q.groupOrder||(!isChoice&&q.type!=="true_false"))&&<small>{isMulti?"Select all applicable options":isChoice?"Passage question "+q.groupOrder:q.type.replaceAll("_"," ")}</small>}</div><div className="ps2-meta-tools"><button type="button" className="ps2-icon" data-active={bookmarked.includes(q.questionId)} aria-label={bookmarked.includes(q.questionId)?"Remove bookmark":"Bookmark question"} aria-pressed={bookmarked.includes(q.questionId)} disabled={locked} onClick={()=>void toggleBookmark(q.questionId)}><Bookmark size={19}/></button><button type="button" className="ps2-icon" aria-label={"Change font size, current "+font} title="Change font size" onClick={()=>setFont(v=>v==="normal"?"large":v==="large"?"small":"normal")}>A{font==="large"?"+":font==="small"?"−":""}</button><QuestionReportButton key={q.id} attemptId={attemptId} questionId={q.id} position={current+1} disabled={locked||!online} className="ps2-icon" compact duringTest/></div></div>
+   <div className="ps2-meta"><div className="ps2-meta-copy"><strong>{sectional?"Section question":"Question"} {current+1} of {questions.length}</strong>{(isMulti||q.groupOrder||(!isChoice&&q.type!=="true_false"))&&<small>{isMulti?"Select all applicable options":isChoice?"Passage question "+q.groupOrder:q.type.replaceAll("_"," ")}</small>}</div><div className="ps2-meta-tools"><button type="button" className="ps2-icon" data-active={bookmarked.includes(q.questionId)} aria-label={bookmarked.includes(q.questionId)?"Remove bookmark":"Bookmark question"} aria-pressed={bookmarked.includes(q.questionId)} disabled={locked} onClick={()=>void toggleBookmark(q.questionId)}><Bookmark size={19}/></button><button type="button" className="ps2-icon" aria-label={"Change font size, current "+font} title="Change font size" onClick={()=>setFont(v=>v==="normal"?"large":v==="large"?"small":"normal")}>A{font==="large"?"+":font==="small"?"−":""}</button><QuestionReportButton key={q.id} attemptId={attemptId} questionId={q.id} position={current+1} disabled={locked||!online} className="ps2-icon" compact duringTest/></div></div>
    <div className="ps2-content" ref={contentRef}>
     {!online&&<div className="ps2-alert" role="status">You are offline. Your timer continues. Reconnect to save pending answers.</div>}
     {(saveError||error)&&<div className="ps2-alert" role="alert">{saveError||error}{saveError&&<div><button type="button" className="ps2-outline" disabled={saving||submitting} onClick={()=>void flushPending()}>Retry save</button></div>}</div>}
-    {seconds<=0&&<div className="ps2-alert" role="status">Time is up. {submitting?"Submitting your test…":"No further answers can be changed."}{!submitting&&<div><button type="button" className="ps2-primary" onClick={()=>void finish()}>Retry submission</button></div>}</div>}
+    {!untimed&&seconds<=0&&<div className="ps2-alert" role="status">{sectional&&overallSeconds>0?"Section ended. Loading the next section…":"Time is up."} {submitting?"Submitting your test…":"No further answers can be changed."}{!submitting&&(!sectional||overallSeconds<=0)&&<div><button type="button" className="ps2-primary" onClick={()=>void finish()}>Retry submission</button></div>}</div>}
     {q.stimulus&&<details className="ps2-stimulus" key={q.id+"-passage"} open><summary>Passage / case</summary>{String(q.stimulus?.text||q.stimulus?.content||"")}{renderAssets(q.stimulus?.assets)}</details>}
     {renderAssets(q.prompt?.assets)}<h1>{stem}</h1>
     {isChoice||isMulti?<div className="ps2-options" role="group" aria-label="Answer choices">{options.map((o,i)=>{const id=optionId(o,i),active=isMulti?Array.isArray(value)&&value.includes(id):value===id;const assets=Array.isArray(o.assets)?o.assets:[];return <div key={id}><button type="button" className="ps2-option" disabled={locked} aria-pressed={active} onClick={()=>choose(o,i)}><span className="ps2-letter">{String.fromCharCode(65+i)}</span><span className="ps2-option-copy">{optionText(o)}{renderAssets(assets,false)}</span>{active&&<Check className="ps2-option-check" size={18}/>}</button>{assets.map((asset:any,n:number)=>{const src=asset?.storage_path?assetUrls[asset.storage_path]:"";return src?<button type="button" key={n} className="ps2-image-action" onClick={()=>{setImage({src,alt:asset.alt_text||"Option image"});setZoom(100)}}><ZoomIn size={15}/> View option image</button>:null})}</div>})}</div>:q.type==="true_false"?<div className="ps2-options">{[true,false].map(v=><button key={String(v)} type="button" className="ps2-option" disabled={locked} aria-pressed={value===v} onClick={()=>updateAnswer(q.id,v)}><span className="ps2-letter">{v?"T":"F"}</span><span className="ps2-option-copy">{v?"True":"False"}</span>{value===v&&<Check className="ps2-option-check" size={18}/>}</button>)}</div>:q.type==="numerical"||q.type==="short_answer"?<label className="ps2-answer-field">{q.type==="numerical"?"Enter your numerical answer":"Enter your answer"}<input disabled={locked} value={String(value??"")} inputMode={q.type==="numerical"?"decimal":"text"} onChange={e=>updateAnswer(q.id,e.target.value)} placeholder="Type your answer here"/></label>:<label className="ps2-answer-field">{q.type==="matching"?'Enter matching pairs as JSON, e.g. {"A":"1","B":"2"}.':q.type==="ordering"?'Enter the sequence as a JSON array, e.g. ["A","C","B"].':"Enter your structured response."}<textarea rows={5} disabled={locked} value={typeof value==="string"?value:value?JSON.stringify(value,null,2):""} onChange={e=>updateAnswer(q.id,e.target.value)}/></label>}
@@ -315,9 +318,9 @@ export default function PracticeSessionPage(){
   </section>
   <button className="ps2-shade" type="button" data-open={showPalette} aria-label="Close question palette" onClick={()=>setShowPalette(false)}/>
   <aside className="ps2-palette" data-open={showPalette} aria-label="Question palette"><div className="ps2-palette-head"><h2>Question palette</h2><button type="button" className="ps2-outline ps2-palette-close" aria-label="Close palette" onClick={()=>setShowPalette(false)}><X size={20}/></button></div><div className="ps2-legend">{([{state:"answered",label:"Answered"},{state:"unanswered",label:"Not answered"},{state:"review",label:"For review"},{state:"unvisited",label:"Not visited"}] as const).map(item=><span key={item.state}><i className="ps2-dot" data-state={item.state}/>{item.label}<b>{paletteCounts[item.state]}</b></span>)}</div><div className="ps2-grid">{questions.map((item,i)=><button type="button" key={item.id} disabled={locked} data-state={statusFor(item,i)} aria-current={current===i} aria-label={"Question "+(i+1)+", "+statusFor(item,i)+(review.includes(item.id)&&hasResponse(answers[item.id])?", answered":"")} onClick={()=>void goTo(i)}>{i+1}{review.includes(item.id)&&hasResponse(answers[item.id])&&<span className="ps2-review-dot"/>}</button>)}</div><div className="ps2-palette-foot"><button type="button" className="ps2-submit" disabled={locked} onClick={openSubmit}>Submit test</button></div></aside></div>
-  <footer className="ps2-footer"><div className="ps2-footer-inner"><button type="button" className="ps2-outline ps2-prev" aria-label="Previous question" disabled={locked||current===0} onClick={()=>void goTo(current-1)}><ArrowLeft size={18}/><span className="ps2-prev-text">Previous</span></button><span className="ps2-footer-center">{answered} / {questions.length} answered</span><button type="button" className="ps2-outline ps2-open-palette" aria-label="Open question palette" aria-expanded={showPalette} onClick={()=>setShowPalette(v=>!v)}><Grid3X3 size={17}/>{current+1}/{questions.length}</button><button type="button" className="ps2-primary" disabled={locked||!!saveError} onClick={next}>{submitting?"Submitting…":current===questions.length-1?"Submit test":"Save & Next"}<ArrowRight size={17}/></button></div></footer>
+  <footer className="ps2-footer"><div className="ps2-footer-inner"><button type="button" className="ps2-outline ps2-prev" aria-label="Previous question" disabled={locked||current===0} onClick={()=>void goTo(current-1)}><ArrowLeft size={18}/><span className="ps2-prev-text">Previous</span></button><span className="ps2-footer-center">{answered} / {questions.length} answered</span><button type="button" className="ps2-outline ps2-open-palette" aria-label="Open question palette" aria-expanded={showPalette} onClick={()=>setShowPalette(v=>!v)}><Grid3X3 size={17}/>{current+1}/{questions.length}</button><button type="button" className="ps2-primary" disabled={locked||!!saveError} onClick={next}>{submitting?"Submitting…":current===questions.length-1?(sectional&&overallSeconds>seconds+1?"Save section":"Submit test"):"Save & Next"}<ArrowRight size={17}/></button></div></footer>
   {showExitConfirm&&<div className="ps2-overlay"><div className="ps2-dialog" role="dialog" aria-modal="true" aria-labelledby="ps2-exit-title"><h2 id="ps2-exit-title">Exit this test?</h2><p>Your current attempt will be abandoned. You cannot resume it.</p><div className="ps2-dialog-actions"><button type="button" className="ps2-outline" onClick={()=>setShowExitConfirm(false)}>Continue test</button><button type="button" className="ps2-submit" disabled={submitting} onClick={()=>{setShowExitConfirm(false);void exitAttempt()}}>Exit test</button></div></div></div>}
-  {confirm&&<div className="ps2-overlay"><div className="ps2-dialog" role="dialog" aria-modal="true" aria-labelledby="ps2-submit-title"><h2 id="ps2-submit-title">Ready to submit?</h2><p>Time remaining: {fmt(seconds)}</p><div className="ps2-stacked">{[{v:answered,c:"#15803d"},{v:skippedCount,c:"#dc2626"},{v:notVisitedCount,c:"#cbd5e1"}].map((item,i)=><span key={i} style={{width:item.v/questions.length*100+"%",background:item.c}}/>)}</div><div className="ps2-submit-stats">{[{v:answered,t:"Answered",s:"answered"},{v:skippedCount,t:"Skipped",s:"unanswered"},{v:notVisitedCount,t:"Not visited",s:"unvisited"},{v:reviewCount,t:"For review",s:"review"}].map(item=><div key={item.t} data-state={item.s}><strong>{item.v}</strong><span>{item.t}</span></div>)}</div><p>Marked for review may overlap with answered or unanswered questions. Submission is final.</p><div className="ps2-dialog-actions"><button type="button" className="ps2-outline" onClick={()=>setConfirm(false)}>Continue test</button><button type="button" className="ps2-primary" disabled={submitting||!!saveError} onClick={()=>void finish()}>Submit test</button></div></div></div>}
+  {confirm&&<div className="ps2-overlay"><div className="ps2-dialog" role="dialog" aria-modal="true" aria-labelledby="ps2-submit-title"><h2 id="ps2-submit-title">Ready to submit?</h2><p>{untimed?"Untimed practice":(sectional?"Section time remaining: ":"Time remaining: ")+fmt(seconds)}</p><div className="ps2-stacked">{[{v:answered,c:"#15803d"},{v:skippedCount,c:"#dc2626"},{v:notVisitedCount,c:"#cbd5e1"}].map((item,i)=><span key={i} style={{width:item.v/questions.length*100+"%",background:item.c}}/>)}</div><div className="ps2-submit-stats">{[{v:answered,t:"Answered",s:"answered"},{v:skippedCount,t:"Skipped",s:"unanswered"},{v:notVisitedCount,t:"Not visited",s:"unvisited"},{v:reviewCount,t:"For review",s:"review"}].map(item=><div key={item.t} data-state={item.s}><strong>{item.v}</strong><span>{item.t}</span></div>)}</div><p>{sectional?"Counts shown for the current section. Submitting ends the entire test, including unopened sections. ":""}Marked for review may overlap with answered or unanswered questions. Submission is final.</p><div className="ps2-dialog-actions"><button type="button" className="ps2-outline" onClick={()=>setConfirm(false)}>Continue test</button><button type="button" className="ps2-primary" disabled={submitting||!!saveError} onClick={()=>void finish()}>Submit test</button></div></div></div>}
   {image&&<div className="ps2-overlay"><div className="ps2-image-modal" role="dialog" aria-modal="true" aria-label="Question image viewer"><div className="ps2-dialog-actions"><button className="ps2-outline" type="button" onClick={()=>setZoom(v=>v>=300?100:v+50)}>Zoom {zoom}%</button><button type="button" className="ps2-outline" onClick={()=>setImage(null)}><X size={18}/> Close</button></div><img src={image.src} alt={image.alt} style={{width:zoom+"%"}}/></div></div>}
  </main>;
 }
