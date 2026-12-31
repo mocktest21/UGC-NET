@@ -42,3 +42,5 @@
 .marqueeGroup{display:flex;flex:none;gap:12px;padding-right:12px}
 .marqueeGroup .tile{scroll-snap-align:none}
 @media(prefers-reduced-motion:reduce){.marqueeGroup[aria-hidden=true]{display:none}}
+
+@media(min-width:901px){.section{padding-top:20px}.section .head{margin-bottom:12px}}
