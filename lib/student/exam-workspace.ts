@@ -1,7 +1,7 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
 export type WorkspaceSubject={id:string;name:string;code:string|null};
 export type WorkspacePaper={id:string;name:string;code:string;stage_id:string|null;is_compulsory:boolean;subjects:WorkspaceSubject[]};
-export type WorkspaceExam={id:string;name:string;code:string;enrolled:boolean;selected_subject_id:string|null;category:string|null;qualification_goal:string|null;target_exam_cycle:string|null;is_pwd:boolean|null;stages:{id:string;name:string;display_order:number}[];papers:WorkspacePaper[]};
+export type WorkspaceExam={id:string;name:string;code:string;enrolled:boolean;selected_subject_id:string|null;category:string|null;qualification_goal:string|null;target_exam_cycle:string|null;is_pwd:boolean|null;categories?:string[];qualification_goals?:string[];target_cycles?:string[];stages:{id:string;name:string;display_order:number}[];papers:WorkspacePaper[]};
 export type ExamWorkspace={primary_exam_id:string|null;exams:WorkspaceExam[];unavailable_enrollments:number};
 export type Enrollment={exam_id:string;subject_id:string|null};
 export async function readExamWorkspace(db:SupabaseClient):Promise<ExamWorkspace>{const {data,error}=await db.rpc("student_exam_workspace");if(error||!Array.isArray(data?.exams))throw Error(error?.message||"Exam preferences unavailable.");return data as ExamWorkspace}

@@ -7,7 +7,7 @@ import StudentWorkspaceHeader from "@/components/navigation/StudentWorkspaceHead
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import {Bookmark,AlertCircle,RefreshCw,BookOpen,Sparkles,ArrowRight,ArrowLeft,CheckCircle2,XCircle,Search,ChevronRight,ChevronLeft,SlidersHorizontal,NotebookPen} from "lucide-react";
 
-type Q={id:string;prompt:any;stimulus:any;options:any[];explanation?:any;correctAnswer?:any;subject:string;unit:string;response?:any;testTitle?:string;date?:string;wrongCount?:number;attemptCount?:number;correctCount?:number;incorrectCount?:number};
+type Q={id:string;paper?:string;stage_id?:string;eligible?:boolean;prompt:any;stimulus:any;options:any[];explanation?:any;correctAnswer?:any;subject:string;unit:string;response?:any;testTitle?:string;date?:string;wrongCount?:number;attemptCount?:number;correctCount?:number;incorrectCount?:number};
 type Row={id:string;q:Q;right?:Q;wrong?:Q;saved:boolean;latest:"correct"|"incorrect"|"unknown";paper:string;eligible:boolean};
 type Tab="all"|"correct"|"incorrect"|"bookmarks";
 type RevisionStatus="pending"|"revised"|"mastered";
@@ -32,29 +32,29 @@ function NoteEditor({value,onSave,available}:{value?:Revision;onSave:(note:strin
 }
 export default function PersonalNotebookPage(){
  const router=useRouter();
+ const [examId,setExamId]=useState(""),[stages,setStages]=useState<{id:string;name:string}[]>([]),[stage,setStage]=useState(""),[candidateStages,setCandidateStages]=useState<{stage_id:string;count:number}[]>([]);
  const [studentId,setStudentId]=useState(""),[bookmarks,setBookmarks]=useState<Q[]>([]),[incorrect,setIncorrect]=useState<Q[]>([]),[correct,setCorrect]=useState<Q[]>([]);
  const [meta,setMeta]=useState<Record<string,{paper:string;eligible:boolean}>>({}),[revisions,setRevisions]=useState<Record<string,Revision>>({}),[notesAvailable,setNotesAvailable]=useState(false),[assetUrls,setAssetUrls]=useState<Record<string,string>>({});
  const [tab,setTab]=useState<Tab>("all"),[query,setQuery]=useState(""),[paper,setPaper]=useState(""),[unit,setUnit]=useState(""),[sort,setSort]=useState("recent"),[revisionFilter,setRevisionFilter]=useState(""),[selected,setSelected]=useState(""),[mobileDetail,setMobileDetail]=useState(false),[filtersOpen,setFiltersOpen]=useState(false);
  const [loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[savingBookmark,setSavingBookmark]=useState(""),[starting,setStarting]=useState(false),[limit,setLimit]=useState(60);
  const detailRef=useRef<HTMLElement>(null),listRef=useRef<HTMLDivElement>(null),bookmarkLock=useRef(false),drillLock=useRef(false),listScrollY=useRef(0),wasMobileDetail=useRef(false);
  const load=useCallback(async()=>{
-  setLoading(true);setError("");setNotice("");
+  setLoading(true);setError("");setNotice("");setBookmarks([]);setIncorrect([]);setCorrect([]);setMeta({});setRevisions({});setAssetUrls({});setCandidateStages([]);setExamId("");setNotesAvailable(false);
   try{
    const db=createSupabaseBrowserClient(),{data:auth,error:authError}=await db.auth.getUser();
    if(authError)throw Error("Unable to verify your session. Please retry.");
    if(!auth.user){router.replace("/login");return;}
    const uid=auth.user.id;setStudentId(uid);
    const {data,error:rpcError}=await db.rpc("student_get_personal_notebook");if(rpcError)throw Error(rpcError.message);
-   const payload=(data||{}) as {bookmarks?:Q[];incorrect?:Q[];correct?:Q[]};
+   const payload=(data||{}) as {exam_id?:string;bookmarks?:Q[];incorrect?:Q[];correct?:Q[];revision_candidates?:{stage_id:string;count:number}[]};
+   const {data:workspace,error:workspaceError}=await db.rpc("student_exam_workspace");if(workspaceError||!payload.exam_id||workspace?.primary_exam_id!==payload.exam_id)throw Error("Primary exam changed. Refresh your notebook.");const exam=workspace.exams.find((e:{id:string})=>e.id===payload.exam_id);const stageRows=(exam?.stages||[]) as {id:string;name:string}[];setExamId(payload.exam_id);setStages(stageRows);setStage(old=>stageRows.some(g=>g.id===old)?old:stageRows.length===1?stageRows[0].id:"");setCandidateStages(payload.revision_candidates||[]);
    const saved=payload.bookmarks||[],wrong=payload.incorrect||[],right=payload.correct||[];
    setBookmarks(saved);setIncorrect(wrong);setCorrect(right);
    const qs=[...saved,...wrong,...right],ids=[...new Set(qs.map(q=>q.id))];
-   const [paperResult,noteResult]=await Promise.all([db.from("papers").select("id,name,code"),db.from("student_notebook_revision").select("question_id,note,revision_status").eq("student_id",uid)]);
-   const paperNames=new Map((paperResult.data||[]).map(p=>[p.id,p.name||p.code]));
-   const metadata:Record<string,{paper:string;eligible:boolean}>={};let partial=Boolean(paperResult.error);
-   for(let i=0;i<ids.length;i+=150){const batch=await db.from("questions").select("id,paper_id,status").in("id",ids.slice(i,i+150));if(batch.error){partial=true;continue;}for(const q of batch.data||[])metadata[q.id]={paper:paperNames.get(q.paper_id)||"Paper not tagged",eligible:q.status==="approved"};}
-   setMeta(metadata);if(partial)setNotice("Some paper information is unavailable.");
-   setNotesAvailable(!noteResult.error);setRevisions(Object.fromEntries((noteResult.data||[]).map(r=>[r.question_id,r as Revision])));
+   const metadata=Object.fromEntries(qs.map(q=>[q.id,{paper:q.paper||"Paper not tagged",eligible:q.eligible===true}]));setMeta(metadata);
+   const notes:Revision[]=[];let notesOk=true;
+   for(let i=0;i<ids.length;i+=150){const result=await db.from("student_notebook_revision").select("question_id,note,revision_status").eq("student_id",uid).in("question_id",ids.slice(i,i+150));if(result.error){notesOk=false;break}notes.push(...(result.data||[]) as Revision[]);}
+   setNotesAvailable(notesOk);setRevisions(Object.fromEntries(notes.map(r=>[r.question_id,r])));
    setLoading(false);
    const paths=[...new Set(qs.flatMap(q=>[...(q.prompt?.assets||[]),...(q.stimulus?.assets||[]),...(q.explanation?.assets||[]),...optionsOf(q).flatMap(o=>o?.assets||[])]).map(a=>a?.storage_path).filter(Boolean).map(String))];
    const signed=await Promise.all(paths.map(async path=>{const {data}=await db.storage.from("Question Image").createSignedUrl(path,3600);return data?.signedUrl?[path,data.signedUrl] as const:null}));
@@ -65,9 +65,9 @@ export default function PersonalNotebookPage(){
  useEffect(()=>{const p=new URLSearchParams(window.location.search);if(p.get("category")==="incorrect"){setTab("incorrect");setPaper(p.get("paper")||"");setUnit(p.get("unit")||"");}},[]);
  const rows=useMemo(()=>{
   const map=new Map<string,Row>();
-  for(const q of bookmarks)map.set(q.id,{id:q.id,q,saved:true,latest:"unknown",paper:meta[q.id]?.paper||"Paper not tagged",eligible:meta[q.id]?.eligible??true});
+  for(const q of bookmarks)map.set(q.id,{id:q.id,q,saved:true,latest:"unknown",paper:meta[q.id]?.paper||"Paper not tagged",eligible:meta[q.id]?.eligible??false});
   for(const [kind,group] of [["correct",correct],["incorrect",incorrect]] as const)for(const q of group){
-   const row=map.get(q.id)||{id:q.id,q,saved:false,latest:"unknown" as const,paper:meta[q.id]?.paper||"Paper not tagged",eligible:meta[q.id]?.eligible??true};
+   const row=map.get(q.id)||{id:q.id,q,saved:false,latest:"unknown" as const,paper:meta[q.id]?.paper||"Paper not tagged",eligible:meta[q.id]?.eligible??false};
    if(kind==="correct")row.right=q;else row.wrong=q;map.set(q.id,row);
   }
   for(const row of map.values()){
@@ -121,21 +121,21 @@ export default function PersonalNotebookPage(){
   if(window.matchMedia("(min-width:761px)").matches)requestAnimationFrame(()=>listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({block:"nearest"}));
  };
  const counts={all:rows.length,correct:correct.length,incorrect:incorrect.length,bookmarks:bookmarks.length};
- const candidates=rows.filter(r=>r.eligible&&(r.saved||!!r.wrong&&!r.right)).length;
+ const candidates=rows.filter(r=>r.eligible&&(r.saved||!!r.wrong&&!r.right)&&(!stage||r.q.stage_id===stage)).length;
  const toggleBookmark=async(r:Row)=>{
   if(!studentId||bookmarkLock.current)return;bookmarkLock.current=true;setSavingBookmark(r.id);setError("");
   try{const db=createSupabaseBrowserClient();const res=r.saved?await db.from("bookmarks").delete().eq("student_id",studentId).eq("question_id",r.id):await db.from("bookmarks").upsert({student_id:studentId,question_id:r.id},{onConflict:"student_id,question_id",ignoreDuplicates:true});if(res.error)throw Error(res.error.message);setBookmarks(old=>r.saved?old.filter(q=>q.id!==r.id):[r.q,...old.filter(q=>q.id!==r.id)]);if(r.saved&&tab==="bookmarks")setMobileDetail(false);}
   catch(e){setError(e instanceof Error?e.message:"Bookmark could not be updated.");}finally{bookmarkLock.current=false;setSavingBookmark("")}
  };
  const saveRevision=async(id:string,note:string,status:RevisionStatus)=>{if(!studentId||!notesAvailable)return false;try{const {error}=await createSupabaseBrowserClient().from("student_notebook_revision").upsert({student_id:studentId,question_id:id,note,revision_status:status,updated_at:new Date().toISOString()},{onConflict:"student_id,question_id"});if(error)return false;setRevisions(old=>({...old,[id]:{question_id:id,note,revision_status:status}}));return true;}catch{return false}};
- const start=async()=>{if(drillLock.current||!candidates)return;drillLock.current=true;setStarting(true);setError("");try{const {data,error}=await createSupabaseBrowserClient().rpc("student_start_smart_quiz");if(error)throw Error(error.message);const r=data as {test_id:string;attempt_id:string;duration_seconds:number};if(!r?.test_id||!r.attempt_id)throw Error("No eligible questions were returned.");router.push("/practice/session?"+new URLSearchParams({test:r.test_id,attempt:r.attempt_id,minutes:String(Math.ceil(r.duration_seconds/60))}));}catch(e){setError(e instanceof Error?e.message:"Target Drill could not start.");}finally{setStarting(false);drillLock.current=false}};
+ const start=async()=>{if(drillLock.current||!candidates||!examId||!stage)return;drillLock.current=true;setStarting(true);setError("");try{const {data,error}=await createSupabaseBrowserClient().rpc("student_start_assessment",{p_request:{request_id:crypto.randomUUID(),mode:"smart_quiz",exam_id:examId,stage_id:stage,source:"revision"}});if(error)throw Error(error.message);const r=data as {test_id:string;attempt_id:string;duration_seconds:number};if(!r?.test_id||!r.attempt_id)throw Error("No eligible questions were returned.");router.push("/practice/session?"+new URLSearchParams({test:r.test_id,attempt:r.attempt_id,minutes:String(Math.ceil(r.duration_seconds/60))}));}catch(e){setError(e instanceof Error?e.message:"Target Drill could not start.");}finally{setStarting(false);drillLock.current=false}};
  const assets=(v:any)=>Array.isArray(v?.assets)&&v.assets.length>0?<div className="mn-assets">{v.assets.map((a:any,i:number)=>assetUrls[String(a.storage_path)]?<a key={i} href={assetUrls[String(a.storage_path)]} target="_blank" rel="noreferrer"><img src={assetUrls[String(a.storage_path)]} alt={a.alt_text||"Question image"}/></a>:<small key={i}>Image unavailable</small>)}</div>:null;
  const detail=current?(tab==="incorrect"&&current.wrong?current.wrong:tab==="correct"&&current.right?current.right:current.q):null;
  if(loading)return <MockMasterLoading variant="notebook" title="Loading your personal notebook"/>;
  return <main className="mn-shell"><StudentWorkspaceHeader/><section className={"mn-content mn-redesign"+(mobileDetail&&current?" mn-show-detail":"")}>
   <div className="mn-overview">
    <div className="mn-title-row"><div><h1>Personal Notebook</h1><p>Revise your mistakes and saved questions.</p></div></div>
-   <div className="mn-target"><span className="mn-target-icon"><Sparkles size={22}/></span><div><strong>Target Drill</strong><small>{candidates} candidate questions · unresolved mistakes & saved</small></div><button disabled={starting||!candidates} onClick={()=>void start()}>{starting?"Preparing…":"Start practice"}<ArrowRight size={16}/></button></div>
+   <div className="mn-target"><span className="mn-target-icon"><Sparkles size={22}/></span><div><strong>Target Drill</strong><small>{candidates} candidate questions · unresolved mistakes & saved</small>{stages.length>1&&<select aria-label="Target drill stage" value={stage} disabled={starting} onChange={e=>setStage(e.target.value)}><option value="">Choose stage</option>{stages.map(g=><option key={g.id} value={g.id}>{g.name} ({candidateStages.find(s=>s.stage_id===g.id)?.count||0})</option>)}</select>}</div><button disabled={starting||!candidates||!stage} onClick={()=>void start()}>{starting?"Preparing…":"Start practice"}<ArrowRight size={16}/></button></div>
    <div className="mn-categories" role="group" aria-label="Question categories">{(["all","correct","incorrect","bookmarks"] as const).map((t,i)=>{const Icon=[BookOpen,CheckCircle2,XCircle,Bookmark][i];return <button key={t} data-tone={t} aria-pressed={tab===t} onClick={()=>setTab(t)}><Icon size={19}/><span><strong>{counts[t]}</strong><small>{labels[t]}</small></span></button>})}</div>
    <div className="mn-toolbar"><label className="mn-search"><Search size={18}/><input aria-label="Search notebook" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search questions, units, notes…"/></label><button className="mn-btn mn-filter-toggle" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}><SlidersHorizontal size={16}/> Filters</button><div className={"mn-filters"+(filtersOpen?" open":"")}><select aria-label="Paper" value={paper} onChange={e=>{setPaper(e.target.value);setUnit("")}}><option value="">All papers</option>{papers.map(p=><option key={p}>{p}</option>)}</select><select aria-label="Unit" value={unit} onChange={e=>setUnit(e.target.value)}><option value="">All units</option>{units.map(u=><option key={u}>{u}</option>)}</select><select aria-label="Revision status filter" value={revisionFilter} onChange={e=>setRevisionFilter(e.target.value)}><option value="">All revision statuses</option>{Object.entries(revisionLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select aria-label="Sort questions" value={sort} onChange={e=>setSort(e.target.value)}><option value="recent">Recently answered</option><option value="latest-mistake">Recent mistakes</option><option value="mistakes">Most mistakes</option></select>{(query||paper||unit||revisionFilter||sort!=="recent")&&<button className="mn-btn" onClick={()=>{setQuery("");setPaper("");setUnit("");setRevisionFilter("");setSort("recent")}}>Reset</button>}</div></div>
   </div>
@@ -146,7 +146,7 @@ export default function PersonalNotebookPage(){
     <div className="mn-evidence"><span data-tone={current.latest}>{current.latest==="correct"?"Last graded: Correct":current.latest==="incorrect"?"Last graded: Incorrect":current.right||current.wrong?"Mixed history":"Not graded here"}</span>{current.right||current.wrong?<><span>{current.q.attemptCount??"—"} attempts</span><span>{current.q.correctCount??0} correct</span><span className="mn-mistakes">{current.q.incorrectCount??current.wrong?.wrongCount??0} incorrect</span></>:null}{tab==="incorrect"&&current.latest==="correct"&&<span>Earlier mistake · later answered correctly</span>}</div>
     {textOf(detail.stimulus)&&<p className="mn-passage">{textOf(detail.stimulus)}</p>}{assets(detail.stimulus)}<h3 className="mn-stem">{promptText(detail.prompt)}</h3>{assets(detail.prompt)}
     <div className="mn-review-options">{optionsOf(detail).map((o,i)=>{const id=optionId(o,i),key=matches(correctKey(detail.correctAnswer),o,i),old=matches(detail.response,o,i),state=key?"correct":old&&hasValue(correctKey(detail.correctAnswer))?"incorrect":"neutral";return <div key={id+"-"+i} className="mn-review-option" data-tone={state}><div className="mn-option-button"><span>{String.fromCharCode(65+i)}</span><b>{optionText(o)}</b>{key?<CheckCircle2 size={18} aria-label="Correct option"/>:old&&state==="incorrect"?<XCircle size={18} aria-label="Previous incorrect answer"/>:null}</div>{assets(o)}</div>})}</div>
-    <div className="mn-answer-pair">{hasValue(detail.response)&&<div><small>{tab==="incorrect"?"Previous incorrect answer":tab==="correct"?"Previous correct answer":"Last graded answer"}{dateOf(detail.date)?" · "+dateOf(detail.date):""}</small><strong>{answerText(detail.response,optionsOf(detail))}</strong></div>}<div className="mn-answer-key"><small>Correct answer (current question version)</small><strong>{hasValue(correctKey(detail.correctAnswer))?answerText(correctKey(detail.correctAnswer),optionsOf(detail)):"Answer unavailable"}</strong></div></div>{(textOf(detail.explanation)||detail.explanation?.assets?.length>0)&&<div className="mn-explain"><h3>Explanation</h3><p>{textOf(detail.explanation)}</p>{assets(detail.explanation)}</div>}
+    <div className="mn-answer-pair">{hasValue(detail.response)&&<div><small>{tab==="incorrect"?"Previous incorrect answer":tab==="correct"?"Previous correct answer":"Last graded answer"}{dateOf(detail.date)?" · "+dateOf(detail.date):""}</small><strong>{answerText(detail.response,optionsOf(detail))}</strong></div>}<div className="mn-answer-key"><small>Correct answer (saved question version)</small><strong>{hasValue(correctKey(detail.correctAnswer))?answerText(correctKey(detail.correctAnswer),optionsOf(detail)):"Answer unavailable"}</strong></div></div>{(textOf(detail.explanation)||detail.explanation?.assets?.length>0)&&<div className="mn-explain"><h3>Explanation</h3><p>{textOf(detail.explanation)}</p>{assets(detail.explanation)}</div>}
     <NoteEditor key={current.id} value={revisions[current.id]} available={notesAvailable} onSave={(note,status)=>saveRevision(current.id,note,status)}/>
     <div className="mn-review-nav"><button className="mn-btn" disabled={index<=0} onClick={()=>go(index-1)}><ChevronLeft size={16}/> Previous</button><small>{index+1} / {filtered.length}</small><button className="mn-btn mn-primary" disabled={index>=filtered.length-1} onClick={()=>go(index+1)}>Next <ChevronRight size={16}/></button></div>
    </section>:<section className="mn-review mn-no-review"><BookOpen size={32}/><h2>Select a question to revise</h2></section>}

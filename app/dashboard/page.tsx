@@ -152,7 +152,7 @@ export default function StudyDesk(){
   if(actionBusy.current||revisionLoading||!stage)return;actionBusy.current=true;setStarting(true);setRevisionError("");
   try{
    const db=createSupabaseBrowserClient();
-   const {data,error}=await db.rpc("student_start_workspace_practice",{p_exam_id:exam?.id,p_stage_id:stage||null,p_kind:"smart",p_request_id:crypto.randomUUID()});
+   const {data,error}=await db.rpc("student_start_assessment",{p_request:{request_id:crypto.randomUUID(),mode:"smart_quiz",exam_id:exam?.id,stage_id:stage,source:"revision"}});
    if(error||!data?.test_id||!data?.attempt_id)throw new Error("No eligible questions");
    router.push("/practice/session?"+new URLSearchParams({test:data.test_id,attempt:data.attempt_id,minutes:String(Math.ceil(Number(data.duration_seconds||60)/60))}).toString());
   }catch{setRevisionError("A Smart Quiz could not be started. Review your notebook or try again.");actionBusy.current=false;setStarting(false);}

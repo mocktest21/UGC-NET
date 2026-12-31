@@ -8,7 +8,7 @@ import StudentWorkspaceHeader from "@/components/navigation/StudentWorkspaceHead
 import "@/components/exam/exam-picker.css";
 const publicPaths=["/","/about","/contact","/terms","/privacy","/login","/signup","/forgot-password","/reset-password","/onboarding"];
 const legacyPaths=["/dashboard","/practice","/practice/build-test","/analytics","/personal-notebook","/live-test"];
-const pendingUniversalPaths=["/personal-notebook"];
+const pendingUniversalPaths:string[]=[];
 export default function StudentOnboardingGate({children}:{children:ReactNode}){
  const path=usePathname(),router=useRouter(),[state,setState]=useState<{path:string;kind:"checking"|"ready"|"blocked"|"error";name?:string}>({path:"",kind:"checking"}),[rev,setRev]=useState(0);
  const isPublic=publicPaths.includes(path)||path.startsWith("/admin")||path.startsWith("/auth");
