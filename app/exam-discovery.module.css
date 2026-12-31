@@ -35,3 +35,10 @@
 @media(max-width:640px){.section{padding-top:27px;padding-bottom:18px}.head{margin-bottom:15px}.head h2{font-size:29px;max-width:320px;margin-inline:auto}.head>p:last-child{font-size:12px}.track{gap:12px}.tile{width:104px;min-height:119px;padding:9px 5px;gap:6px}.logo{width:57px;height:46px}.tile strong{font-size:11px}.tile small{font-size:10px}.bottom .cta{width:100%;max-width:380px}.catalog{width:calc(100% - 30px);margin-top:25px}.catalogGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.catalogGrid .tile{min-height:128px}.detailHero{padding:15px;gap:12px}}
 @media(min-width:641px) and (max-width:900px){.catalogGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.section *,.catalog *{transition:none!important;scroll-behavior:auto!important}}
+
+/* Continuous exam marquee: native scrolling stays available when paused. */
+.marqueeWindow{scroll-snap-type:none;scroll-behavior:auto}
+.marqueeTrack{display:flex;width:max-content;padding:7px 0 12px}
+.marqueeGroup{display:flex;flex:none;gap:12px;padding-right:12px}
+.marqueeGroup .tile{scroll-snap-align:none}
+@media(prefers-reduced-motion:reduce){.marqueeGroup[aria-hidden=true]{display:none}}
