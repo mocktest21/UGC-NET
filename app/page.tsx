@@ -2,10 +2,11 @@ import BrandLogo from "@/components/brand/BrandLogo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Inter } from "next/font/google";
-import { ArrowRight, ArrowDown, BarChart3, BookOpen, Bookmark, CheckCircle2, Clock3, GraduationCap, Menu, Plus, SlidersHorizontal, Target, RotateCcw, CircleX, MonitorSmartphone } from "lucide-react";
+import { ArrowRight, ArrowDown, BarChart3, BookOpen, Bookmark, CheckCircle2, Clock3, GraduationCap, Plus, SlidersHorizontal, Target, RotateCcw, CircleX, MonitorSmartphone } from "lucide-react";
 import theme from "./styles/design-system.module.css";
 import s from "./landing-v2.module.css";
 import { SampleQuiz, LandingMotion } from "./LandingSample";
+import LandingHeader from "./LandingHeader";
 
 const inter=Inter({subsets:["latin"],display:"swap"});
 export const metadata:Metadata={
@@ -24,7 +25,7 @@ function Brand(){return <Link href="/" className={s.brand} aria-label="Mock Budd
 function DeviceArt(){return <div className={s.deviceArt} aria-hidden="true"><div className={s.laptop}><div className={s.laptopScreen}><div className={s.screenNav}><BrandLogo size="mini"/></div><div className={s.screenBody}><div className={s.screenTitle}>Your preparation</div><div className={s.screenCard}><b>What will you practise today?</b>Choose a focused test.</div><div className={s.screenRows}><div className={s.screenCard}><b>Practice</b>Build a test</div><div className={s.screenCard}><b>Review</b>Your notebook</div></div><div className={s.screenButton}>Start practice</div></div></div><div className={s.laptopBase}/></div><div className={s.phone}><div className={s.screenNav}><BrandLogo size="mini"/></div><div className={s.screenBody}><div className={s.screenTitle}>Your notebook</div><div className={s.screenCard}><b>Incorrect</b>Review mistakes</div><div className={s.screenCard}><b>Saved</b>Revisit questions</div><div className={s.screenButton}>Open notebook</div></div></div></div>;}
 export default function Home(){return <div id="mb-landing-v2" className={`${theme.theme} ${inter.className} ${s.home}`}>
  <LandingMotion/>
- <header className={s.header}><div className={`${s.wrap} ${s.nav}`}><Brand/><nav className={s.links} aria-label="Main navigation"><a href="#features">How it works</a><a href="#exams">Exams</a><a href="#faq">FAQs</a></nav><div className={s.navActions}><Link href="/login" className={s.login}>Log in</Link><Link href="/signup" className={`${s.button} ${s.primary}`}>Start free <ArrowRight size={16} aria-hidden="true"/></Link></div><details className={s.mobileNav}><summary aria-label="Open navigation"><Menu size={21}/></summary><nav className={s.mobilePanel} aria-label="Mobile navigation"><a href="#features">How it works</a><a href="#exams">Exams</a><a href="#faq">FAQs</a><Link href="/login">Log in</Link><Link href="/signup" className={`${s.button} ${s.primary}`}>Start free</Link></nav></details></div></header>
+ <LandingHeader/>
  <main>
   <section className={s.hero}><div className={s.wrap}><div className={s.heroShell}>
    <div className={s.heroCopy}><span className={s.kicker}><Target size={17} aria-hidden="true"/> Built for competitive exam aspirants</span><h1>Big dreams.<br/>Better practice.<em>Your next breakthrough.</em></h1><p className={s.heroLead}>Prepare with purpose. Build tests that fit your goals, see where you need to improve and turn every mistake into a chance to learn.</p><div className={s.heroActions}><Link href="/signup" className={`${s.button} ${s.primary}`}>Start preparing for free <ArrowRight size={18}/></Link><a href="#sample" className={`${s.button} ${s.secondary}`}>Try a sample quiz <ArrowDown size={17}/></a></div><p className={s.heroNote}><CheckCircle2 size={17} aria-hidden="true"/> No payment required for currently available features.</p><div className={s.heroProof}><span><SlidersHorizontal size={17}/> Your pace</span><span><BarChart3 size={17}/> Your progress</span><span><Bookmark size={17}/> Your revision</span></div></div>

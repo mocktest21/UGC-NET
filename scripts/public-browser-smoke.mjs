@@ -15,6 +15,12 @@ try{
   let errors=[];page.on("pageerror",e=>errors.push(e.message));
   async function go(path){errors=[];const res=await page.goto(base+path,{waitUntil:"domcontentloaded"});assert.ok(res&&res.status()<400,"route HTTP status "+res?.status());await page.locator("body").waitFor({state:"visible"});}
   async function layout(){await page.evaluate(()=>document.fonts.ready);const x=await page.evaluate(()=>({w:document.documentElement.scrollWidth,v:window.innerWidth}));assert.ok(x.w<=x.v+3,"horizontal overflow "+x.w+" > "+x.v);assert.deepEqual(errors,[],"uncaught page errors");}
+  await run(device.name+" premium landing header",async()=>{
+   await go("/");const header=page.locator("#mb-landing-v2 > header");await header.getByRole("link",{name:"Log in",exact:true}).waitFor();assert.equal(await header.getByRole("link",{name:"Log in",exact:true}).getAttribute("href"),"/login");
+   if(device.width>960){const trigger=header.getByRole("button",{name:"Explore exams",exact:true});await trigger.click();assert.equal(await trigger.getAttribute("aria-expanded"),"true");await header.locator("#mb-header-exam-panel").getByText("Choose your exam",{exact:true}).waitFor();await page.keyboard.press("Escape");assert.equal(await trigger.getAttribute("aria-expanded"),"false");await header.getByRole("link",{name:"Features",exact:true}).click();await page.waitForFunction(()=>location.hash==="#features");}
+   else{const toggle=header.getByRole("button",{name:"Open menu",exact:true});await toggle.click();const close=header.getByRole("button",{name:"Close menu",exact:true});assert.equal(await close.getAttribute("aria-expanded"),"true");const trigger=header.getByRole("navigation",{name:"Mobile navigation"}).getByRole("button",{name:"Explore exams",exact:true});await trigger.click();assert.equal(await trigger.getAttribute("aria-expanded"),"true");await page.keyboard.press("Escape");assert.equal(await trigger.getAttribute("aria-expanded"),"false");await page.keyboard.press("Escape");assert.equal(await header.getByRole("button",{name:"Open menu",exact:true}).getAttribute("aria-expanded"),"false");}
+   await layout();
+  });
   await run(device.name+" homepage + sample quiz",async()=>{
    await go("/");const quiz=page.locator("main #sample");await quiz.getByRole("heading",{name:"Which approach best supports active learning?"}).waitFor();
    const check=quiz.getByRole("button",{name:"Check answer",exact:true});assert.ok(await check.isDisabled());
