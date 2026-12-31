@@ -40,7 +40,7 @@ export default function AdminTestBuilderPage() {
   const [title,setTitle]=useState("");
   const [description,setDescription]=useState("");
   const [mode,setMode]=useState<"practice"|"live">("practice");
-  const [duration,setDuration]=useState("180");
+  const [duration,setDuration]=useState("180");const [ruleConfig,setRuleConfig]=useState<{rule_id:string;version_number:number;duration_minutes:number;marks:number;negative_marks:number;max_attempts:number|null;show_solutions:boolean;result_visibility:string}|null>(null);
   const [startAt,setStartAt]=useState("");
   const [endAt,setEndAt]=useState("");
   const [maxAttempts,setMaxAttempts]=useState("1");
@@ -91,6 +91,8 @@ export default function AdminTestBuilderPage() {
   },[admin,paperId,supabase]);
 
   useEffect(()=>{setSelected([]);setExcelPlan(null);setExcelPending(false);},[examId,paperId,subjectId]);
+  useEffect(()=>{let active=true;setRuleConfig(null);if(!supabase||!admin||!examId||!paperId)return;void(async()=>{const {data,error}=await db.rpc("admin_test_mode_config",{p_exam_id:examId,p_paper_id:paperId,p_mode:mode});if(!active)return;if(error||!data?.rule_id){setError(error?.message||"Configure master rules first.");return;}setRuleConfig(data);setDuration(String(data.duration_minutes));setMaxAttempts(data.max_attempts==null?"":String(data.max_attempts));setResultVisibility(data.result_visibility);setShowSolutions(data.show_solutions);setShuffleQuestions(false);setShuffleOptions(false);})().catch(()=>{if(active)setError("Unable to load master rules.");});return()=>{active=false}},[supabase,admin,examId,paperId,mode]);
+
 
   const loadQuestions=useCallback(async()=>{
     if(!admin||!examId||!paperId)return;
@@ -134,7 +136,7 @@ export default function AdminTestBuilderPage() {
   const excelValid=!!excelPlan&&excelPlan.results.every(r=>r.kind!=="invalid")&&excelPlan.items.length===excelPlan.results.length;
   const excelCount=excelValid?excelPlan!.results.length:0;
   const excelMarks=excelValid?excelPlan!.results.reduce((sum,r)=>sum+Number(r.marks||0),0):0;
-  const totalMarks=selected.reduce((sum,q)=>sum+q.selected_marks,0)+excelMarks;
+  const totalMarks=ruleConfig?Number(ruleConfig.marks)*(selected.length+excelCount):selected.reduce((sum,q)=>sum+q.selected_marks,0)+excelMarks;
   const excelConflict=!!excelPlan?.results.some(r=>r.question_id&&selectedIds.has(r.question_id));
 
   function addQuestion(q:Question){if(selectedIds.has(q.id)||selected.length+excelCount>=300||excelPlan?.results.some(r=>r.question_id===q.id))return;setSelected(old=>[...old,{...q,section_title:"General",selected_marks:q.marks,selected_negative:q.negative_marks}]);}
@@ -151,11 +153,12 @@ export default function AdminTestBuilderPage() {
     if(excelValid&&publish){setError("Save the Excel test as a draft first, review it, then publish from Saved tests.");return;}
     if(excelValid&&(excelPlan!.context.exam_id!==examId||excelPlan!.context.paper_id!==paperId||excelPlan!.context.subject_id!==subjectId)){setError("Academic context changed. Validate workbook again.");return;}
     if(mode==="live"&&publish&&(!startAt||!endAt)){setError("Set the live test start and end time before publishing.");return;}
-    const durationSeconds=Number(duration)*60;
+    if(!ruleConfig){setError("Configure or load master exam rules first.");return;}
+    const durationSeconds=Number(ruleConfig.duration_minutes)*60;
     if(!Number.isFinite(durationSeconds)||durationSeconds<60){setError("Enter a valid test duration in minutes.");return;}
     setSaving(true);
     const payload={
-      title:title.trim(),description:description.trim(),mode,duration_seconds:durationSeconds,
+      title:title.trim(),description:description.trim(),mode,duration_seconds:durationSeconds,mode_default_rule_id:ruleConfig.rule_id,
       exam_id:examId,paper_id:paperId,subject_id:subjectId||null,
       starts_at:mode==="live"&&startAt?new Date(startAt).toISOString():null,
       ends_at:mode==="live"&&endAt?new Date(endAt).toISOString():null,
@@ -163,7 +166,7 @@ export default function AdminTestBuilderPage() {
       shuffle_questions:shuffleQuestions,shuffle_options:shuffleOptions,show_solutions:showSolutions,
       instructions:["Read each question carefully.","Submit your test before the timer ends."]
     };
-    const questionPayload=selected.map(q=>({question_id:q.id,expected_version:q.version_id,section_title:q.section_title||"General",marks:q.selected_marks,negative_marks:q.selected_negative,is_compulsory:true}));
+    const questionPayload=selected.map(q=>({question_id:q.id,expected_version:q.version_id,section_title:q.section_title||"General",marks:ruleConfig.marks,negative_marks:ruleConfig.negative_marks,is_compulsory:true}));
     const {data,error}=excelValid?await db.rpc("admin_test_excel_workbook",{p_test:{...payload,...excelPlan!.context,subject_id:subjectId||null},p_rows:excelPlan!.items,p_selected:questionPayload,p_apply:true}):await db.rpc("admin_create_test",{p_test:payload,p_questions:questionPayload,p_publish:publish});
     setSaving(false);
     if(error){setError(error.message);return;}
@@ -198,10 +201,10 @@ export default function AdminTestBuilderPage() {
           <label>Description<textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder="Brief description for students"/></label>
           <div className="tb-grid2"><label>Examination<select value={examId} onChange={e=>setExamId(e.target.value)}><option value="">Select exam</option>{exams.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><label>Paper<select value={paperId} onChange={e=>setPaperId(e.target.value)}><option value="">Select paper</option>{papers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label></div>
           <label>Subject (optional)<select value={subjectId} onChange={e=>setSubjectId(e.target.value)}><option value="">All subjects / paper-wide</option>{subjects.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-          <div className="tb-grid2"><label>Test mode<select value={mode} onChange={e=>setMode(e.target.value as "practice"|"live")}><option value="practice">Practice test</option><option value="live">Live test</option></select></label><label>Duration (minutes)<input type="number" min="1" max="360" value={duration} onChange={e=>setDuration(e.target.value)}/></label></div>
-          {mode==="live"&&<div className="tb-grid2"><label>Starts at<input type="datetime-local" value={startAt} onChange={e=>setStartAt(e.target.value)}/></label><label>Ends at<input type="datetime-local" value={endAt} onChange={e=>setEndAt(e.target.value)}/></label></div>}
-          <div className="tb-grid2"><label>Maximum attempts<input type="number" min="1" value={maxAttempts} onChange={e=>setMaxAttempts(e.target.value)}/></label><label>Result visibility<select value={resultVisibility} onChange={e=>setResultVisibility(e.target.value)}><option value="after_submission">After submission</option><option value="immediate">Immediate</option><option value="after_window">After test window</option><option value="manual">Manual release</option></select></label></div>
-          <div className="tb-checks"><label><input type="checkbox" checked={shuffleQuestions} onChange={e=>setShuffleQuestions(e.target.checked)}/> Shuffle questions</label><label><input type="checkbox" checked={shuffleOptions} onChange={e=>setShuffleOptions(e.target.checked)}/> Shuffle options</label><label><input type="checkbox" checked={showSolutions} onChange={e=>setShowSolutions(e.target.checked)}/> Show solutions</label></div>
+          <div className="tb-grid2"><label>Test mode<select value={mode} onChange={e=>setMode(e.target.value as "practice"|"live")}><option value="practice">Practice test</option><option value="live">Live test</option></select></label><label>Duration (minutes)<input type="number" min="1" max="360" value={duration} readOnly/></label></div>
+          {ruleConfig?<p className="tb-muted">Inherited rule v{ruleConfig.version_number} · +{ruleConfig.marks} / −{ruleConfig.negative_marks} per question · settings read-only.</p>:<p className="tb-muted">Select an exam and paper with saved master rules.</p>}{mode==="live"&&<div className="tb-grid2"><label>Starts at<input type="datetime-local" value={startAt} onChange={e=>setStartAt(e.target.value)}/></label><label>Ends at<input type="datetime-local" value={endAt} onChange={e=>setEndAt(e.target.value)}/></label></div>}
+          <div className="tb-grid2"><label>Maximum attempts<input type="number" min="1" value={maxAttempts} readOnly placeholder="Unlimited"/></label><label>Result visibility<select value={resultVisibility} disabled><option value="after_submission">After submission</option><option value="immediate">Immediate</option><option value="after_window">After test window</option><option value="manual">Manual release</option></select></label></div>
+          <div className="tb-checks"><label><input type="checkbox" checked={shuffleQuestions} disabled/> Shuffle questions</label><label><input type="checkbox" checked={shuffleOptions} disabled/> Shuffle options</label><label><input type="checkbox" checked={showSolutions} disabled/> Show solutions</label></div>
         </section>
         <section className="tb-panel tb-question-panel">
           <div className="tb-panel-title"><div><h2>Question selection</h2><p>Select approved bank questions or import new questions from Excel.</p></div><span>STEP 2</span></div>
@@ -212,7 +215,7 @@ export default function AdminTestBuilderPage() {
           <input className="tb-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search question text or type…"/>
           {!paperId?<div className="tb-empty">Select an examination and paper to load approved questions.</div>:loadingQuestions?<MockMasterLoading variant="table" title="Loading approved questions…"/>:filtered.length===0?<div className="tb-empty">No approved questions found for this paper.</div>:
             <div className="tb-question-list">{filtered.map(q=><article key={q.id} className="tb-question-item"><div><small>{q.question_type.replaceAll("_"," ")} · {q.difficulty||"Unrated"}</small><p>{q.prompt?.stem?.text||"Question text unavailable"}</p><span>{q.marks} marks · −{q.negative_marks} negative</span></div><button disabled={saving||excelBusy||selectedIds.has(q.id)||selected.length+excelCount>=300||!!excelPlan?.results.some(r=>r.question_id===q.id)} onClick={()=>addQuestion(q)}>{selectedIds.has(q.id)?"Added":"＋ Add"}</button></article>)}</div>}</>}
-          <div className="tb-selected"><h3>Selected bank questions</h3>{excelCount>0&&<p className="tb-excel-selected">{excelCount} validated Excel questions will follow the manually selected questions.</p>}{selected.length===0?<p className="tb-muted">Your selected questions will appear here.</p>:selected.map((q,i)=><article key={q.id}><div><b>Q{i+1}</b><span>{(q.prompt?.stem?.text||"").slice(0,100)}</span></div><label>Section<input value={q.section_title} onChange={e=>updateSelected(q.id,{section_title:e.target.value})}/></label><label>Marks<input type="number" min="0" step=".25" value={q.selected_marks} onChange={e=>updateSelected(q.id,{selected_marks:Number(e.target.value)})}/></label><label>Negative<input type="number" min="0" step=".25" value={q.selected_negative} onChange={e=>updateSelected(q.id,{selected_negative:Number(e.target.value)})}/></label><button disabled={saving||excelBusy} onClick={()=>setSelected(old=>old.filter(x=>x.id!==q.id))}>Remove</button></article>)}</div>
+          <div className="tb-selected"><h3>Selected bank questions</h3>{excelCount>0&&<p className="tb-excel-selected">{excelCount} validated Excel questions will follow the manually selected questions.</p>}{selected.length===0?<p className="tb-muted">Your selected questions will appear here.</p>:selected.map((q,i)=><article key={q.id}><div><b>Q{i+1}</b><span>{(q.prompt?.stem?.text||"").slice(0,100)}</span></div><label>Section<input value={q.section_title} onChange={e=>updateSelected(q.id,{section_title:e.target.value})}/></label><label>Marks<input type="number" min="0" step=".25" value={ruleConfig?.marks??q.selected_marks} readOnly/></label><label>Negative<input type="number" min="0" step=".25" value={ruleConfig?.negative_marks??q.selected_negative} readOnly/></label><button disabled={saving||excelBusy} onClick={()=>setSelected(old=>old.filter(x=>x.id!==q.id))}>Remove</button></article>)}</div>
           <div className="tb-total"><span>Total marks</span><b>{totalMarks.toFixed(2)}</b></div>
           <div className="tb-actions"><button disabled={saving||excelBusy||(excelPending&&!excelValid)||excelConflict} onClick={()=>void saveTest(false)}>{saving?"Saving…":"Save as draft"}</button><button className="tb-primary" disabled={saving||excelBusy||excelPending||!!excelPlan} onClick={()=>void saveTest(true)}>{saving?"Publishing…":"Publish test"}</button></div>
         </section>
