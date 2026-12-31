@@ -4,13 +4,13 @@ import { ArrowRight, Check, SlidersHorizontal, Monitor, BookOpen, BarChart3, Rot
 import s from "./landing-story.module.css";
 
 const chapters=[
- {step:"Practise",title:"Start with a purpose.",feature:"Smart Quiz & Build Your Test",description:"Choose what to practise, how much to practise and where to focus.",benefits:["Select units and questions","Set your own practice duration","Practise with a focused goal"],Icon:SlidersHorizontal},
- {step:"Attempt",title:"Feel exam-ready.",feature:"Exam Window, Mock Tests & PYQs",description:"Experience a focused, timed, exam-style environment before exam day.",benefits:["Original previous year papers and published mocks","Question palette and navigation","Mark questions for review"],Icon:Monitor},
- {step:"Learn",title:"Make mistakes useful.",feature:"Results & Detailed Solutions",description:"Understand the concept behind each incorrect answer, not just your score.",benefits:["Question-wise solutions","Correct answers with explanations where provided","Revisit and bookmark important questions"],Icon:BookOpen},
- {step:"Analyse",title:"Know where you stand.",feature:"Performance & Time Analysis",description:"Discover your strengths, weak units and how efficiently you use your time.",benefits:["Unit-wise accuracy and difficulty analysis","Speed versus accuracy insights","Question-wise timing"],Icon:BarChart3},
- {step:"Improve",title:"Come back stronger.",feature:"Smart Quiz & Focused Revision",description:"Turn insights from your last test into a more focused next attempt.",benefits:["Practise previous mistakes","Focus on weak units","Revisit bookmarked questions"],Icon:RotateCcw},
- {step:"Guidance",title:"Don't prepare alone.",feature:"Personal Mentorship",description:"Get direction when you need it, with guidance from available mentors.",benefits:["Explore available mentors","Choose a session","Discuss doubts and preparation strategy"],Icon:Users},
- {step:"Progress",title:"Every attempt counts.",feature:"Your Preparation Progress",description:"Keep practising with purpose and build confidence as you work towards your goal.",benefits:["Track your practice progress","Review your performance over time","Stay consistent with your preparation"],Icon:Flag}
+ {step:"Practise",title:"Start with a purpose.",feature:"Smart Quiz & Build Your Test",description:"Choose your units, questions and time.",Icon:SlidersHorizontal},
+ {step:"Attempt",title:"Feel exam-ready.",feature:"Exam Window, Mock Tests & PYQs",description:"Practise original papers in a timed exam environment.",Icon:Monitor},
+ {step:"Learn",title:"Make mistakes useful.",feature:"Results & Detailed Solutions",description:"Understand why an answer went wrong.",Icon:BookOpen},
+ {step:"Analyse",title:"Know where you stand.",feature:"Performance & Time Analysis",description:"Spot weak units and improve time management.",Icon:BarChart3},
+ {step:"Improve",title:"Come back stronger.",feature:"Smart Quiz & Focused Revision",description:"Revisit mistakes. Focus your next attempt.",Icon:RotateCcw},
+ {step:"Guidance",title:"Don't prepare alone.",feature:"Personal Mentorship",description:"Discuss doubts and strategy with available mentors.",Icon:Users},
+ {step:"Progress",title:"Every attempt counts.",feature:"Your Preparation Progress",description:"Track your practice and stay consistent.",Icon:Flag}
 ];
 function Line({label,value}:{label:string;value:string}){return <div className={s.line}><span>{label}</span><strong>{value}</strong></div>}
 function Action({children}:{children:string}){return <div className={s.action}>{children}</div>}
@@ -27,15 +27,26 @@ function Screen({chapter,mobile=false}:{chapter:number;mobile?:boolean}){
  else content=mobile?<><h4>Your Progress</h4><div className={s.panel}><b>Today's goal</b><Line label="Practised" value="20"/><Line label="Remaining" value="10"/><div className={s.bar}><span style={{width:"67%"}}/></div></div><Action>Keep practising</Action></>:<><h4>Your Progress</h4><Stats items={[["Practised","20"],["Accuracy","70%"],["Today's goal","30"]]}/><div className={s.panel}><b>Your preparation</b><Line label="Practised questions" value="✓"/><Line label="Reviewed mistakes" value="✓"/><Line label="Next focused practice" value="›"/></div></>;
  return <><div className={s.screenNav}><div className={s.brand}><BrandLogo size="mini"/></div><small>Illustrative preview</small></div><div className={s.screenBody}>{content}</div></>
 }
+function ChapterVisual({chapter}:{chapter:number}){
+ const kind=chapter===1?"exam":chapter===4?"phone":chapter===2?"solution":chapter===5?"mentor":chapter===6?"progress":"laptop";
+ const laptop=<div className={s.laptop}><div className={s.laptopFrame}><Screen chapter={chapter}/></div><div className={s.base}/></div>;
+ const phone=<div className={s.phone}><div className={s.notch}/><Screen chapter={chapter} mobile/></div>;
+ return <div className={s.visual} data-kind={kind} data-mb-tilt aria-hidden="true">
+ {kind==="laptop"?laptop:kind==="exam"?<>{laptop}{phone}</>:kind==="phone"?phone:kind==="solution"?
+ <div className={s.floating}><Screen chapter={chapter} mobile/></div>:kind==="mentor"?
+ <div className={s.mentorVisual}><div className={s.mentorCard}><span className={s.mentorIcon}><Users/></span><strong>Find a mentor</strong><small>Subject guidance &amp; preparation strategy</small><span className={s.mentorAction}>Explore mentors →</span></div><div className={s.mentorCard}><span className={s.mentorIcon}><BookOpen/></span><strong>Your session</strong><small>Discuss doubts &amp; plan your next steps</small><span className={s.mentorAction}>Choose a session →</span></div></div>:
+ <div className={s.progressVisual}><div className={s.goalRing}><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" stroke="#eae8fc"/><circle cx="50" cy="50" r="42" pathLength="100" className={s.goalFill}/></svg><div className={s.goalValue}>20<small>of 30 questions</small></div></div><div className={s.goalCopy}><strong>Today's goal</strong><small>One step closer to your target.</small><span><Check/> Keep the momentum</span></div></div>}
+ </div>
+}
 export default function LandingStory(){
  return <section className={s.story} id="features" aria-labelledby="mb-story-heading"><div className={s.wrap}>
  <div className={s.intro} data-reveal><span className={s.kicker}>Your preparation journey with Mock Buddy</span><h2 id="mb-story-heading">Every attempt. <em>A better version of you.</em></h2><p>From your first practice to your next breakthrough.</p></div>
- <div className={s.timeline}>{chapters.map(({step,title,feature,description,benefits,Icon},i)=><article className={s.chapter} key={step}>
+ <div className={s.timeline}>{chapters.map(({step,title,feature,description,Icon},i)=><article className={s.chapter} key={step}>
  <span className={s.number} aria-hidden="true">{String(i+1).padStart(2,"0")}</span>
- <div className={s.copy} data-reveal><span className={s.chapterTag}><Icon aria-hidden="true"/>{step}</span><h3>{title}</h3><span className={s.featureName}>{feature}</span><p>{description}</p><ul className={s.benefits}>{benefits.map(benefit=><li key={benefit}><Check aria-hidden="true"/>{benefit}</li>)}</ul></div>
- <div data-reveal data-delay="1"><div className={s.visual} data-mb-tilt aria-hidden="true"><div className={s.laptop}><div className={s.laptopFrame}><Screen chapter={i}/></div><div className={s.base}/></div><div className={s.phone}><div className={s.notch}/><Screen chapter={i} mobile/></div></div></div>
+ <div className={s.copy} data-reveal><span className={s.chapterTag}><Icon aria-hidden="true"/>{step}</span><h3>{title}</h3><span className={s.featureName}>{feature}</span><p>{description}</p></div>
+ <div data-reveal data-delay="1"><ChapterVisual chapter={i}/></div>
  </article>)}</div>
- <p className={s.caption}>Illustrative product previews and sample data. Actual screens, content and mentor availability may vary.</p>
+ <p className={s.caption}>Illustrative previews · Actual screens and availability may vary.</p>
  <div className={s.cta} data-reveal><div><h3>Ready to begin your journey?</h3><p>Practise, analyse, improve and prepare with Mock Buddy.</p></div><Link href="/signup">Start your journey for free <ArrowRight size={18} aria-hidden="true"/></Link></div>
  </div></section>
 }
