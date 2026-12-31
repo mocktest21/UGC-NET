@@ -198,3 +198,14 @@
 }
 @media(hover:none) and (prefers-reduced-motion:no-preference){.home :is(.button,.quizPrimary,[data-mb-exam-card]):not(:disabled):active{transform:scale(.98)}}
 @media(prefers-reduced-motion:reduce){.home [data-entered="true"]{animation:none!important}}
+
+/* Mobile scroll reveals: short, subtle, no blank-content delay or scroll locking. */
+@keyframes mbEnterMobile{from{opacity:.78;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:767px),(hover:none) and (pointer:coarse){
+ .home [data-entered="true"]{animation:mbEnterMobile .38s cubic-bezier(.2,.75,.25,1) both}
+ .home [data-entered="true"][data-delay="1"]{animation-delay:.035s}
+ .home [data-entered="true"][data-delay="2"]{animation-delay:.07s}
+ .home [data-entered="true"][data-delay="3"]{animation-delay:.105s}
+ .home [data-entered="true"]:focus-within{animation:none}
+}
+@media(prefers-reduced-motion:reduce){.home [data-entered="true"]{animation:none!important}}
