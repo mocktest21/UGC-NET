@@ -28,12 +28,11 @@ function Screen({chapter,mobile=false}:{chapter:number;mobile?:boolean}){
  return <><div className={s.screenNav}><div className={s.brand}><BrandLogo size="mini"/></div><small>Illustrative preview</small></div><div className={s.screenBody}>{content}</div></>
 }
 function ChapterVisual({chapter}:{chapter:number}){
- const kind=chapter===1?"exam":chapter===4?"phone":chapter===2?"solution":chapter===5?"mentor":chapter===6?"progress":"laptop";
+ const kind=chapter===5?"mentor":chapter===6?"progress":"responsive";
  const laptop=<div className={s.laptop}><div className={s.laptopFrame}><Screen chapter={chapter}/></div><div className={s.base}/></div>;
  const phone=<div className={s.phone}><div className={s.notch}/><Screen chapter={chapter} mobile/></div>;
  return <div className={s.visual} data-kind={kind} data-mb-tilt aria-hidden="true">
- {kind==="laptop"?laptop:kind==="exam"?<>{laptop}{phone}</>:kind==="phone"?phone:kind==="solution"?
- <div className={s.floating}><Screen chapter={chapter} mobile/></div>:kind==="mentor"?
+ {kind==="responsive"?<>{laptop}{phone}</>:kind==="mentor"?
  <div className={s.mentorVisual}><div className={s.mentorCard}><span className={s.mentorIcon}><Users/></span><strong>Find a mentor</strong><small>Subject guidance &amp; preparation strategy</small><span className={s.mentorAction}>Explore mentors →</span></div><div className={s.mentorCard}><span className={s.mentorIcon}><BookOpen/></span><strong>Your session</strong><small>Discuss doubts &amp; plan your next steps</small><span className={s.mentorAction}>Choose a session →</span></div></div>:
  <div className={s.progressVisual}><div className={s.goalRing}><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" stroke="#eae8fc"/><circle cx="50" cy="50" r="42" pathLength="100" className={s.goalFill}/></svg><div className={s.goalValue}>20<small>of 30 questions</small></div></div><div className={s.goalCopy}><strong>Today's goal</strong><small>One step closer to your target.</small><span><Check/> Keep the momentum</span></div></div>}
  </div>
