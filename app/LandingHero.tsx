@@ -1,5 +1,5 @@
 import Link from "next/link";
-import {ArrowRight,PlayCircle,Zap,ClipboardList,BarChart3,Bookmark} from "lucide-react";
+import {ArrowRight,Zap,ClipboardList,BarChart3,Bookmark} from "lucide-react";
 import s from "./landing-hero.module.css";
 
 const points=[{x:44,y:176,label:"Begin"},{x:218,y:150,label:"Practise"},{x:400,y:112,label:"Analyse"},{x:580,y:73,label:"Improve"}];
@@ -12,7 +12,6 @@ export default function LandingHero(){
    <p className={s.lead}>Personalised mock tests, PYQs and performance insights.<br className={s.desktopBreak}/> Everything you need to prepare smarter.</p>
    <div className={s.actions}>
     <Link href="/signup" className={s.primary}>Start preparing for free <span><ArrowRight size={19} aria-hidden="true"/></span></Link>
-    <a href="#sample" className={s.secondary}><PlayCircle size={18} aria-hidden="true"/> Try a free quiz</a>
    </div>
   </div>
   <div className={s.journey}>

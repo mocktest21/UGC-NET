@@ -8,16 +8,14 @@
 .highlight path{stroke-dasharray:1;animation:draw .9s .5s both}
 .lead{font-size:clamp(14px,1.5vw,18px);line-height:1.65;color:#475569;margin:0 0 22px;animation:rise .6s .3s both}
 .actions{display:flex;justify-content:center;align-items:center;gap:12px;animation:rise .6s .4s both}
-.primary,.secondary{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border-radius:30px;font-size:14px;font-weight:650;line-height:1.4;transition:transform .22s,background-position .5s,box-shadow .3s}
+.primary{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border-radius:30px;font-size:14px;font-weight:650;line-height:1.4;transition:transform .22s,background-position .5s,box-shadow .3s}
 .primary{position:relative;overflow:hidden;padding:7px 8px 7px 21px;background:linear-gradient(110deg,#4f46e5,#4338ca 50%,#2563eb);background-size:200% 100%;color:#fff;border:1px solid #ffffff50;box-shadow:0 6px 18px #4338ca26}
 .primary span{display:grid;place-items:center;width:33px;height:33px;background:#ffffff24;border-radius:50%;transition:transform .3s,background .3s}
 .primary:before{content:"";position:absolute;width:25%;height:180%;top:-40%;left:-50%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,#ffffff30,transparent);transition:left .6s;pointer-events:none}
 .primary:hover{background-position:100%;transform:translateY(-2px);box-shadow:0 8px 20px #4338ca40}
 .primary:hover:before{left:120%}
 .primary:hover span{transform:translateX(2px);background:#ffffff40}
-.primary:active,.secondary:active{transform:scale(.96)}
-.secondary{padding:11px 18px;border:1px solid #c7d2fe;background:#ffffffbd;color:#4338ca}
-.secondary:hover{background:white;transform:translateY(-2px)}
+.primary:active{transform:scale(.96)}
 .journey{max-width:1070px;margin:12px auto 0;padding:0 24px}
 .journey svg{width:100%;display:block}
 .journey text{font-size:13px;font-weight:650;fill:#312e81}
@@ -52,7 +50,6 @@
  .desktopBreak{display:none}
  .actions{flex-direction:column;gap:5px}
  .primary{width:100%;justify-content:space-between;font-size:14px}
- .secondary{border:0;background:transparent;padding:7px 15px;min-height:40px;font-size:13px}
  .journey{padding:0 15px;margin-top:8px;max-width:450px}
  .journey .desktopCurve{display:none}
  .journey .mobileCurve{display:block}
