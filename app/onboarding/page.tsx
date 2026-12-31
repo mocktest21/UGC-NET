@@ -35,6 +35,8 @@ export default function OnboardingPage() {
   const [isPwd, setIsPwd] = useState(false);
   const [qualificationGoal, setQualificationGoal] = useState("Both");
   const [step,setStep]=useState(0);
+  const [mobile,setMobile]=useState("");
+  const [needsMobile,setNeedsMobile]=useState(false);
   const [ready,setReady]=useState(false);
   const [completed,setCompleted]=useState(false);
   const submitting=useRef(false);
@@ -56,6 +58,9 @@ export default function OnboardingPage() {
         if (!user) { router.replace("/login"); return; }
         if (user.user_metadata?.onboarding_completed === true) { router.replace("/dashboard"); return; }
 
+        const phone=String(user.user_metadata?.phone_number||user.user_metadata?.phone||"").trim().replace(/^\+91/,"");
+        const validPhone=/^[6-9][0-9]{9}$/.test(phone);
+        setNeedsMobile(!validPhone);setMobile(validPhone?phone:"");
         const w=await readExamWorkspace(client);
         if(!active)return;
         const existing=initialEnrollment(w),first=w.exams[0];
@@ -81,6 +86,7 @@ export default function OnboardingPage() {
     event.preventDefault();
     if(submitting.current||completed||!ready) return;
     if(step<3){
+      if(step===0&&needsMobile&&!/^[6-9][0-9]{9}$/.test(mobile)){setError("Enter a valid 10-digit mobile number.");return;}
       if(step===0&&(!workspace||!validSelection(workspace,primary,enrollments))){setError("Select your exams, one primary exam and any required subject.");return;}
       if(step===1&&net&&(!qualificationGoals.includes(qualificationGoal)||!targetAttempts.includes(targetAttempt))){setError("Choose your goal and target cycle.");return;}
       if(step===2&&net&&!categories.includes(category)){setError("Choose your category to continue.");return;}
@@ -89,6 +95,7 @@ export default function OnboardingPage() {
     setError("");
     if (!supabase) { setError("Supabase is not available. Please refresh and try again."); return; }
     if(!workspace||!validSelection(workspace,primary,enrollments)){setError("Choose your primary exam and required subject.");return;}
+    if(needsMobile&&!/^[6-9][0-9]{9}$/.test(mobile)){setError("Enter a valid 10-digit mobile number.");goTo(0);return;}
     if(net&&!category){setError("Please select your category.");return;}
     submitting.current=true;
     setSaving(true);
@@ -96,7 +103,7 @@ export default function OnboardingPage() {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) { setError(userError?.message || "Please log in again."); setSaving(false); return; }
     await saveExamWorkspace(supabase,primary,enrollments,net?{category,is_pwd:isPwd,qualification_goal:qualificationGoal,target_exam_cycle:targetAttempt}:undefined);
-    const { error: metadataError } = await supabase.auth.updateUser({data:{onboarding_completed:true,exam_preference:primaryRow?.name||"",...(net?{paper2_subject_id:subjectId,target_attempt:targetAttempt,category,is_pwd:isPwd,qualification_goal:qualificationGoal}:{})}});
+    const { error: metadataError } = await supabase.auth.updateUser({data:{...(needsMobile?{phone_number:"+91"+mobile}:{}),onboarding_completed:true,exam_preference:primaryRow?.name||"",...(net?{paper2_subject_id:subjectId,target_attempt:targetAttempt,category,is_pwd:isPwd,qualification_goal:qualificationGoal}:{})}});
     if (metadataError) { setError(metadataError.message); setSaving(false); return; }
     moved.current=true;
     setCompleted(true);
@@ -123,6 +130,7 @@ export default function OnboardingPage() {
           <div key={step} className={s.scene}>
             <div className={s.icon}><Icon size={25} aria-hidden="true"/></div>
             <h1 ref={titleRef} tabIndex={-1} className={s.title} id="onboarding-title">{stepTitles[step]}</h1><p className={s.intro}>{stepIntros[step]}</p>
+            {step===0&&needsMobile&&<div className={s.field}><label className={s.label} htmlFor="onboarding-mobile">Mobile number (+91)</label><input id="onboarding-mobile" className={s.select} type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" maxLength={10} required value={mobile} onChange={e=>setMobile(e.target.value)} placeholder="10-digit mobile number"/></div>}
             {step===0&&workspace&&<ExamPicker workspace={workspace} rows={enrollments} primary={primary} disabled={saving} onChange={(rows,id)=>{setEnrollments(rows);setPrimary(id)}}/>}
             {step===1&&!net&&<p className={s.help}>Your preparation will follow the selected primary exam. No UGC NET qualification goal is required.</p>}{step===1&&net&&<><fieldset className={s.field}><legend className={s.label}>Qualification target</legend><div className={s.choices}>{qualificationGoals.map(goal=><label key={goal} className={s.choice}><input type="radio" name="goal" checked={qualificationGoal===goal} onChange={()=>setQualificationGoal(goal)} required/><span>{goal}</span></label>)}</div></fieldset><div className={s.field}><label htmlFor="attempt" className={s.label}>Target exam cycle</label><select id="attempt" className={s.select} value={targetAttempt} onChange={e=>setTargetAttempt(e.target.value)} required>{targetAttempts.map(attempt=><option key={attempt}>{attempt}</option>)}</select></div></>}
             {step===2&&!net&&<p className={s.help}>No additional eligibility details are required for this exam at this stage.</p>}{step===2&&net&&<><div className={s.field}><label htmlFor="category" className={s.label}>Your category</label><select id="category" className={s.select} value={category} onChange={e=>setCategory(e.target.value)} required><option value="">Select your category</option>{categories.map(value=><option key={value}>{value}</option>)}</select></div><fieldset className={s.field}><legend className={s.label}>Do you belong to the PwBD category?</legend><div className={s.choices}>{[false,true].map(value=><label className={s.choice} key={String(value)}><input type="radio" name="pwd" checked={isPwd===value} onChange={()=>setIsPwd(value)}/><span>{value?"Yes":"No"}</span></label>)}</div></fieldset><p className={s.help}>These details are used for relevant benchmark selection, not as a guarantee of qualification. See our <Link href="/privacy">Privacy Policy</Link>.</p></>}

@@ -216,3 +216,59 @@
 }
 @media(max-width:360px){.loginMobileHero{padding-inline:18px}.loginFormSide{padding-inline:18px}.loginMobileHero h2{font-size:25px}}
 @media(prefers-reduced-motion:reduce){.showcaseSlide,.chartCurve,.chartArea,.showcaseContent>*{animation:none!important}}
+
+/* Shared premium heading effect — single entrance, never looping. */
+.authHighlight{position:relative;display:inline-block;color:#fcd34d;animation:authWordReveal .7s ease-out both}
+.authHighlight>svg{position:absolute;left:0;bottom:-5px;width:100%;height:10px;overflow:visible;pointer-events:none}
+.authHighlight>svg path{stroke-dasharray:1;animation:authUnderline .8s .35s ease-out both}
+.authSparkle{position:absolute;right:-12px;top:-6px;font-size:14px;line-height:1;letter-spacing:0;color:inherit;animation:authSparkle .6s .65s ease-out both;pointer-events:none}
+.loginHeadline .authHighlight{color:#4338ca}
+.loginHeadline .authHighlight>svg,.loginHeadline .authSparkle{color:#a16207}
+.loginMobileHero h2 .authHighlight{color:#fcd34d}
+.loginMobileHero h2 .authSecondLine{color:#e0e7ff;animation:authWordReveal .7s .2s ease-out both}
+@keyframes authWordReveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes authUnderline{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes authSparkle{from{opacity:0;transform:scale(.3) rotate(-30deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+.signupShell{min-height:680px}
+.signupFormSide .heading{font-size:clamp(28px,2.65vw,36px)}
+.signupFormSide .intro{margin-bottom:18px}
+.signupFormSide .form{gap:13px}
+.signupFormSide .field{gap:5px}
+.signupFormSide .inputGroup{background:#f8fafc;border-color:#d5dce8;border-radius:10px}
+.signupFormSide .inputGroup input{min-height:47px}
+.signupFormSide .switch{margin-top:12px}
+.signupFormSide .submit{box-shadow:0 5px 14px #312e8121;border-radius:11px}
+.signupFormSide .legal{font-size:12px}
+.signupJourney{border:1px solid #dfe2f4;border-radius:16px;background:white;max-width:460px;margin:auto;padding:20px;box-shadow:0 12px 28px #312e8112}
+.signupJourneyHead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:#172033;margin-bottom:10px}
+.signupJourneyHead button{display:grid;place-items:center;width:34px;height:34px;background:#eef2ff;color:#4338ca;border:0;border-radius:8px;cursor:pointer}
+.signupJourneyList{position:relative;display:grid;gap:4px}
+.signupJourneyList:before{content:"";position:absolute;top:22px;bottom:22px;left:19px;border-left:2px dashed #c7d2fe;pointer-events:none}
+.signupJourneyStep{position:relative;display:flex;align-items:center;gap:11px;padding:8px 0;width:100%;min-height:55px;background:none;border:0;color:#172033;text-align:left;cursor:pointer;font:inherit}
+.signupJourneyStep>span:first-child{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border:3px solid white;border-radius:50%;background:#eef2ff;color:#4338ca;font-size:14px;font-weight:700;transition:background .35s,color .35s}
+.signupJourneyStep[aria-pressed=true]>span:first-child,.signupJourneyStep[data-done=true]>span:first-child{background:#4f46e5;color:white}
+.signupJourneyStep[aria-pressed=true]>span:first-child{box-shadow:0 0 0 3px #e0e7ff}
+.signupJourneyStep strong{display:block;font-size:14px;line-height:1.35}
+.signupJourneyStep small{display:block;font-size:12px;color:#475569;margin-top:3px;line-height:1.4}
+.signupJourneyDone{margin-left:auto;color:#15803d;flex-shrink:0}
+.signupMiniJourney,.signupHome{display:none}
+@media(max-width:900px){
+ .signupShell{min-height:100svh}
+ .signupHero{position:relative;overflow:hidden;padding:19px 24px 29px;background:radial-gradient(ellipse at 95% 45%,#6366f1 0%,transparent 54%),linear-gradient(125deg,#201b50,#3730a3 60%,#4f46e5)}
+ .signupHero h2{font-size:clamp(27px,8vw,33px);line-height:1.13;margin:19px 0 18px;font-weight:750;letter-spacing:-.04em}
+ .signupHome{display:grid;place-items:center;width:40px;height:36px;flex-shrink:0;border-radius:10px;border:1px solid #ffffff38;background:#ffffff18;color:white}
+ .signupMiniJourney{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid #ffffff24;background:#ffffff14;padding:9px;border-radius:11px;color:white;font-weight:600;font-size:11px}
+ .signupMiniJourney>span{display:flex;align-items:center;gap:5px;flex:1;white-space:nowrap}
+ .signupMiniJourney>span:not(:last-child):after{content:"";flex:1;min-width:4px;border-top:1px dashed #c7d2fe80;margin-inline:2px}
+ .signupMiniJourney>span:last-child{flex:0}
+ .signupMiniJourney i{display:grid;place-items:center;width:23px;height:23px;flex:0 0 23px;border-radius:50%;background:#ffffff20;font-style:normal}
+ .signupMiniJourney>span:first-child i{color:#4338ca;background:white}
+ .signupFormSide{padding-top:22px}
+ .signupFormSide .heading{font-size:27px}
+ .signupFormSide .intro{margin-bottom:16px;font-size:13px}
+ .signupFormSide .form{gap:12px}
+ .signupFormSide .inputGroup input{min-height:46px}
+ .signupFormSide .legal{margin-top:4px}
+}
+@media(max-width:360px){.signupHero{padding-inline:18px}.signupMiniJourney{padding:7px;gap:4px}.signupMiniJourney i{width:20px;height:20px;flex-basis:20px}}
+@media(prefers-reduced-motion:reduce){.authHighlight,.authHighlight>svg path,.authSparkle,.loginMobileHero h2 .authSecondLine{animation:none!important}.signupJourneyStep>span:first-child{transition:none!important}}

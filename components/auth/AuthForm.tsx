@@ -77,6 +77,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         const fullName = String(formData.get("fullName") ?? "").trim();
         if(fullName.length<2){setError("Please enter your full name.");return;}
         const mobile = String(formData.get("mobile") ?? "").trim();
+        if(!/^[6-9][0-9]{9}$/.test(mobile)){setError("Enter a valid 10-digit Indian mobile number.");return;}
         const { data, error: authError } = await supabase.auth.signUp({
           email,
           password,
@@ -84,7 +85,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
             emailRedirectTo: `${window.location.origin}/dashboard`,
             data: {
               full_name: fullName,
-              phone_number: mobile ? `+91${mobile}` : null,
+              phone_number: `+91${mobile}`,
             },
           },
         });
@@ -126,8 +127,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
   </AuthShell>;
   return (
     <AuthShell mode={mode}
-      title={isSignup ? "Start your success journey" : "Welcome back!"}
-      intro={isSignup ? "Take your first step towards your exam goals. Create your free account." : "Ready to continue your preparation?"}>
+      title={isSignup ? "Create your account" : "Welcome back!"}
+      intro={isSignup ? "Start preparing for free." : "Ready to continue your preparation?"}>
       {googleEnabled&&<div className={s.google}><button className={s.secondary} type="button" disabled={googleLoading||isSubmitting} onClick={googleSignIn}>{googleLoading?"Connecting…":"Continue with Google"}</button><div className={s.divider}>or continue with email</div></div>}
       <form className={s.form} onSubmit={handleSubmit} aria-busy={isSubmitting||googleLoading}>
         {isSignup && <div className={s.field}>
@@ -138,10 +139,10 @@ export default function AuthForm({ mode }: AuthFormProps) {
           <label className={s.label} htmlFor="auth-email">Email address</label>
           <div className={s.inputGroup}><Mail size={19} aria-hidden="true"/><input id="auth-email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required/></div>
         </div>
-        {isSignup && <details className={s.optionalDetails}><summary>Add mobile number (optional)</summary><div className={s.field}>
-          <label className={s.label} htmlFor="auth-mobile">Mobile number <span className={s.optional}>(Optional)</span></label>
-          <div className={s.inputGroup}><span className={s.country}>+91</span><input id="auth-mobile" name="mobile" type="tel" inputMode="numeric" placeholder="10-digit mobile number" autoComplete="tel-national" pattern="[6-9][0-9]{9}" maxLength={10}/></div>
-        </div></details>}
+        {isSignup && <div className={s.field}>
+          <label className={s.label} htmlFor="auth-mobile">Mobile number</label>
+          <div className={s.inputGroup}><span className={s.country}>+91</span><input id="auth-mobile" name="mobile" type="tel" inputMode="numeric" placeholder="10-digit mobile number" autoComplete="tel-national" pattern="[6-9][0-9]{9}" maxLength={10} required/></div>
+        </div>}
         <div className={s.field}>
           <label className={s.label} htmlFor="auth-password">Password</label>
           <div className={s.inputGroup}>
