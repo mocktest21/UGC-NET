@@ -41,15 +41,31 @@ export function SampleQuiz(){
  </div>;
 }
 
-// Animate only on entry; no hidden content before hydration.
+// Landing-only motion: reveal once, keep content visible before hydration, and respect motion preferences.
 export function LandingMotion(){
  useEffect(()=>{
-  if(!("IntersectionObserver" in window)||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   const root=document.getElementById("mb-landing-v2");if(!root)return;
-  const nodes=root.querySelectorAll("[data-reveal]");
-  const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.setAttribute("data-entered","true");obs.unobserve(e.target);}});},{threshold:0.08});
-  nodes.forEach(el=>{if(el.getBoundingClientRect().top>=window.innerHeight)obs.observe(el);});
-  return()=>{obs.disconnect();nodes.forEach(el=>el.removeAttribute("data-entered"));};
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+  if(reduced.matches)return;
+  const nodes=Array.from(root.querySelectorAll<HTMLElement>("[data-reveal], #exams > div:first-child, #exams > div:last-child, #faq details"));
+  const obs="IntersectionObserver" in window?new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.setAttribute("data-entered","true");obs?.unobserve(e.target);}});},{threshold:0.08}):null;
+  nodes.forEach(el=>{if(el.getBoundingClientRect().top>=window.innerHeight)obs?.observe(el)});
+  const fine=window.matchMedia("(hover: hover) and (pointer: fine)");
+  const tiltTargets=Array.from(root.querySelectorAll<HTMLElement>("[data-mb-tilt]"));
+  const cleanup=tiltTargets.map(el=>{
+   let raf=0;
+   function reset(){cancelAnimationFrame(raf);el.style.removeProperty("--mb-rx");el.style.removeProperty("--mb-ry")}
+   function move(e:PointerEvent){
+    if(e.pointerType!=="mouse"||!fine.matches||reduced.matches){reset();return}
+    const rect=el.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    const x=Math.max(-1,Math.min(1,(e.clientX-rect.left)/rect.width*2-1)),y=Math.max(-1,Math.min(1,(e.clientY-rect.top)/rect.height*2-1));
+    cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{el.style.setProperty("--mb-rx",(-y*3).toFixed(2)+"deg");el.style.setProperty("--mb-ry",(x*3).toFixed(2)+"deg")})
+   }
+   el.addEventListener("pointermove",move,{passive:true});el.addEventListener("pointerleave",reset);el.addEventListener("pointercancel",reset);reduced.addEventListener("change",reset);fine.addEventListener("change",reset);
+   return()=>{reset();el.removeEventListener("pointermove",move);el.removeEventListener("pointerleave",reset);el.removeEventListener("pointercancel",reset);reduced.removeEventListener("change",reset);fine.removeEventListener("change",reset)}
+  });
+  return()=>{obs?.disconnect();nodes.forEach(el=>el.removeAttribute("data-entered"));cleanup.forEach(fn=>fn())};
  },[]);
  return null;
 }
