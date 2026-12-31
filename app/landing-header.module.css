@@ -113,3 +113,6 @@
  .mobileExpansion[data-open=true] .mobileInner{padding:5px 14px 12px;border-top:1px solid #eeedf7;background:#fff}
 }
 @media(max-width:370px){.top,.header[data-scrolled=true] .top{padding-inline:9px;gap:5px}.actions{gap:5px}.cta{padding-inline:9px;font-size:11px}}
+
+/* H3 landing-only elegant navigation feedback. */
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.nav>a,.examLink,.examTrigger{transition:color .2s,transform .2s}.nav>a:hover,.examLink:hover{transform:translateY(-1px)}.login{transition:color .2s,transform .2s}.login:hover{transform:translateY(-1px)}}
