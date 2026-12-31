@@ -18,19 +18,21 @@ try{
   await run(device.name+" homepage + sample quiz",async()=>{
    await go("/");await page.getByRole("heading",{name:"Which approach best supports active learning?"}).waitFor();
    const check=page.getByRole("button",{name:"Check answer",exact:true});assert.ok(await check.isDisabled());
-   await page.getByText("Discussing and applying concepts",{exact:true}).click();await check.click();
+   await page.locator("fieldset label").filter({hasText:"Discussing and applying concepts"}).click();await check.click();
    await page.getByText("That's correct.",{exact:true}).waitFor();
    await page.getByRole("button",{name:"Save",exact:true}).click();assert.equal(await page.getByRole("button",{name:"Saved",exact:true}).getAttribute("aria-pressed"),"true");
    await page.getByRole("button",{name:"Next question"}).click();
-   await page.getByText("Convenience sampling",{exact:true}).click();await check.click();await page.getByText("A useful learning moment.",{exact:true}).waitFor();
-   await page.getByRole("button",{name:"Next question"}).click();await page.getByText("To confirm how a message was understood",{exact:true}).click();await check.click();await page.getByRole("button",{name:"See result"}).click();
+   await page.locator("fieldset label").filter({hasText:"Convenience sampling"}).click();await check.click();await page.getByText("A useful learning moment.",{exact:true}).waitFor();
+   await page.getByRole("button",{name:"Next question"}).click();await page.locator("fieldset label").filter({hasText:"To confirm how a message was understood"}).click();await check.click();await page.getByRole("button",{name:"See result"}).click();
    await page.getByText("You answered 2 of 3 correctly.",{exact:true}).waitFor();await page.getByRole("button",{name:"Try again"}).click();await page.getByRole("heading",{name:"Which approach best supports active learning?"}).waitFor();await layout();
   });
   await run(device.name+" login form",async()=>{await go("/login");await page.locator("#auth-email").waitFor();assert.equal(await page.locator("#auth-password").getAttribute("type"),"password");await page.getByRole("button",{name:"Show password"}).click();assert.equal(await page.locator("#auth-password").getAttribute("type"),"text");await page.getByRole("button",{name:"Hide password"}).click();await layout();});
   await run(device.name+" signup form",async()=>{await go("/signup");await page.locator("#auth-name").waitFor();assert.equal(await page.locator("#auth-password").getAttribute("minlength"),"8");assert.equal(await page.locator("form").evaluate(f=>f.checkValidity()),false);await layout();});
   for(const path of ["/about","/contact","/privacy","/terms","/forgot-password","/reset-password"])await run(device.name+" "+path,async()=>{await go(path);await layout();});
   for(const path of ["/dashboard","/practice","/practice/build-test","/analytics","/personal-notebook","/live-test","/profile","/mentorship","/practice/session","/practice/result","/profile/support","/profile/notifications","/profile/question-reports"])await run(device.name+" unauthenticated "+path,async()=>{await go(path);await page.waitForURL(u=>u.pathname==="/login",{timeout:15000});await page.locator("#auth-email").waitFor();});
-  await run(device.name+" admin middleware guard",async()=>{await go("/admin");await page.waitForURL(u=>u.pathname==="/admin/login");await page.getByRole("heading",{name:"Admin login",exact:true}).waitFor();await layout();});
+  await run(device.name+" admin middleware guard",async()=>{await go("/admin");await page.waitForURL(u=>u.pathname==="/admin/login");await page.getByRole("button",{name:"Sign in to admin"}).waitFor();await layout();});
+  for(const path of ["/admin/analytics","/admin/exams","/admin/exams/cycles","/admin/exams/structure","/admin/full-length","/admin/mentorship","/admin/notifications","/admin/question-reports","/admin/questions","/admin/students","/admin/support","/admin/syllabus","/admin/tests","/admin/upload"])await run(device.name+" admin guard "+path,async()=>{await go(path);await page.waitForURL(u=>u.pathname==="/admin/login");assert.equal(new URL(page.url()).searchParams.get("next"),path);await page.getByRole("button",{name:"Sign in to admin"}).waitFor();});
+  await run(device.name+" admin login controls",async()=>{await go("/admin/login");const password=page.getByPlaceholder("Enter admin password");await password.waitFor();assert.equal(await password.getAttribute("type"),"password");await page.getByRole("button",{name:"Show",exact:true}).click();assert.equal(await password.getAttribute("type"),"text");await page.getByRole("button",{name:"Hide",exact:true}).click();assert.equal(await password.getAttribute("type"),"password");assert.equal(await page.locator("form").evaluate(f=>f.checkValidity()),false);await layout();});
   await context.close();
  }
 }finally{await browser.close();}
