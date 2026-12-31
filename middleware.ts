@@ -45,7 +45,8 @@ export async function middleware(request: NextRequest) {
     return redirect;
   }
 
-  if (user.app_metadata?.role !== "admin") {
+  const admin = user.app_metadata?.role === "admin" ? await supabase.rpc("is_mockmaster_admin") : null;
+  if (!admin || admin.error || admin.data !== true) {
     const redirect = NextResponse.redirect(new URL("/dashboard", request.url));
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return redirect;

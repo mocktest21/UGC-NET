@@ -19,14 +19,22 @@ export default function AdminLoginPage() {
   useEffect(() => {
     let active = true;
     void (async () => {
-      const supabase = createSupabaseBrowserClient();
-      const { data } = await supabase.auth.getUser();
-      if (!active) return;
-      if (data.user?.app_metadata?.role === "admin") {
-        router.replace("/admin");
-        return;
+      try {
+        const supabase = createSupabaseBrowserClient();
+        const { data, error } = await supabase.auth.getUser();
+        if (!active) return;
+        if (!error && data.user?.app_metadata?.role === "admin") {
+          const result = await supabase.rpc("is_mockmaster_admin");
+          if (!active) return;
+          if (!result.error && result.data === true) {
+            router.replace("/admin");
+            return;
+          }
+        }
+      } catch {
+        // Fail closed; the sign-in form remains available for a fresh login.
       }
-      setChecking(false);
+      if (active) setChecking(false);
     })();
     return () => { active = false; };
   }, [router]);
@@ -42,7 +50,8 @@ export default function AdminLoginPage() {
         password,
       });
       if (signInError) throw signInError;
-      if (data.user?.app_metadata?.role !== "admin") {
+      const allowed = data.user?.app_metadata?.role === "admin" ? await supabase.rpc("is_mockmaster_admin") : null;
+      if (!allowed || allowed.error || allowed.data !== true) {
         await supabase.auth.signOut();
         throw new Error("This account does not have administrator access. Use an authorised admin account.");
       }
