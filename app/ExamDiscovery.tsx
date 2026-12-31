@@ -13,7 +13,7 @@ function useCatalog(){
  return {exams,papers,subjects,live,status,retry:()=>setRetry(n=>n+1)};
 }
 function Logo({exam}:{exam:ExamItem}){const [failed,setFailed]=useState(false);return <span className={s.logo}>{exam.logo&&!failed?<img src={exam.logo} alt={exam.authority+" logo"} width={72} height={58} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:<GraduationCap size={26} aria-hidden="true"/>}</span>}
-function Tile({exam,duplicate=false}:{exam:ExamItem;duplicate?:boolean}){return <Link tabIndex={duplicate?-1:undefined} href={"/exams/"+exam.slug} className={s.tile} data-available={exam.available}><Logo exam={exam}/><strong>{exam.name}</strong><small>{availabilityLabel(exam)}</small></Link>}
+function Tile({exam,duplicate=false}:{exam:ExamItem;duplicate?:boolean}){return <Link tabIndex={duplicate?-1:undefined} href={"/exams/"+exam.slug} className={s.tile} data-mb-exam-card data-available={exam.available}><Logo exam={exam}/><strong>{exam.name}</strong><small>{availabilityLabel(exam)}</small></Link>}
 function Disclaimer(){return <p className={s.disclaimer}>Independent exam preparation platform. Logos identify examination bodies only; no affiliation or endorsement is implied.</p>}
 export function ExamCarousel(){
  const {exams}=useCatalog(),win=useRef<HTMLDivElement>(null),group=useRef<HTMLDivElement>(null),root=useRef<HTMLElement>(null),[paused,setPaused]=useState(false),[reduced,setReduced]=useState(false),[visible,setVisible]=useState(false);
@@ -42,7 +42,7 @@ export function ExamCarousel(){
  <div className={s.head}><p className={s.kicker}>Find your exam</p><h2 id="exam-discovery-heading">Different exams. One buddy.</h2><p>Start your preparation journey.</p></div>
  <div className={s.window+" "+s.marqueeWindow} ref={win} onPointerEnter={e=>{if(e.pointerType==="mouse")hover.current=true}} onPointerLeave={()=>{hover.current=false}} onPointerDown={e=>{if(e.pointerType!=="mouse")setPaused(true)}} onFocusCapture={()=>{focus.current=true}} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))focus.current=false}} tabIndex={0} aria-label="Swipe to explore exams"><div className={s.marqueeTrack}><div className={s.marqueeGroup} ref={group}>{exams.map(e=><Tile exam={e} key={e.slug}/>)}</div>{!reduced&&[1,2].map(copy=><div className={s.marqueeGroup} key={copy} aria-hidden="true">{exams.map(e=><Tile exam={e} key={e.slug} duplicate/>)}</div>)}</div></div>
  {!reduced&&<div className={s.controls}><button aria-label={paused?"Resume scrolling":"Pause scrolling"} type="button" onClick={()=>setPaused(p=>!p)}>{paused?<Play size={15}/>:<Pause size={15}/>}</button></div>}
- <div className={s.bottom}><Link className={s.cta} href="/exams">Explore all exams <span><ArrowRight size={18}/></span></Link></div>
+ <div className={s.bottom}><Link className={s.cta} data-mb-arrow href="/exams">Explore all exams <span><ArrowRight size={18}/></span></Link></div>
  </section>
 }
 export function ExamCatalogue(){
