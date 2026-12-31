@@ -1,5 +1,5 @@
 import BrandLogo from "@/components/brand/BrandLogo";
-import type { Metadata } from "next";
+import { publicMetadata, siteUrl } from "./seo-content";
 import Link from "next/link";
 import { Inter } from "next/font/google";
 import { ArrowRight } from "lucide-react";
@@ -14,17 +14,11 @@ import {ExamCarousel} from "./ExamDiscovery";
 import hero from "./landing-hero.module.css";
 
 const inter=Inter({subsets:["latin"],display:"swap"});
-const seoTitle="Mock Buddy | UGC NET Mock Tests & Exam Preparation";
-const seoDescription="Prepare for UGC NET with mock tests, previous year questions, customised practice, detailed solutions and performance analysis. Explore more competitive exams on Mock Buddy.";
-export const metadata:Metadata={
- title:seoTitle,
- description:seoDescription,
- alternates:{canonical:"/"},
- openGraph:{title:seoTitle,description:seoDescription,siteName:"Mock Buddy",type:"website",url:"/",images:[{url:"/opengraph-image",alt:"Mock Buddy — A Buddy for Every Attempt."}]},
- twitter:{card:"summary_large_image",title:seoTitle,description:seoDescription,images:["/opengraph-image"]},
-};
+export const metadata=publicMetadata("Mock Buddy | Mock Tests, PYQs & Competitive Exam Preparation","Explore competitive exam preparation for UGC NET, SSC, Banking, JEE Main, NEET UG and CSIR NET. Practise available mock tests and previous year questions with performance insights.","/");
+const brandSchema={"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":siteUrl+"/#organization",name:"Mock Buddy",url:siteUrl+"/",logo:siteUrl+"/brand/logo-horizontal-light.svg"},{"@type":"WebSite","@id":siteUrl+"/#website",name:"Mock Buddy",url:siteUrl+"/",publisher:{"@id":siteUrl+"/#organization"}}]};
 function Brand(){return <Link href="/" className={s.brand} aria-label="Mock Buddy home"><BrandLogo size="footer"/></Link>;}
 export default function Home(){return <div id="mb-landing-v2" className={`${theme.theme} ${inter.className} ${s.home}`}>
+ <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(brandSchema).replace(/</g,"\\u003c")}}/>
  <LandingMotion/>
  <LandingHeader/>
  <main>
@@ -44,7 +38,7 @@ export default function Home(){return <div id="mb-landing-v2" className={`${them
   <div className={s.wrap}>
    <div className={s.finalFooterGrid}>
     <div className={s.finalFooterBrand}><Brand/><p className={s.footerTagline}>A Buddy for Every Attempt.</p><p>Mock tests, previous year questions and personalised practice for competitive exam preparation.</p></div>
-    <nav className={s.finalFooterNav} aria-label="Exam preparation"><h3>Explore exams</h3><Link href="/exams/ugc-net">UGC NET preparation</Link><Link href="/exams">All exams</Link><Link href="/about">About Mock Buddy</Link></nav>
+    <nav className={s.finalFooterNav} aria-label="Exam preparation"><h3>Explore exams</h3><Link href="/exams">All exams</Link><Link href="/exams/ugc-net">UGC NET preparation</Link><Link href="/exams/ugc-net/paper-1">UGC NET Paper 1</Link><Link href="/exams/ugc-net/paper-2">UGC NET Paper 2 subjects</Link><Link href="/about">About Mock Buddy</Link></nav>
     <nav className={s.finalFooterNav} aria-label="Preparation resources"><h3>Preparation</h3><a href="#features">How it works</a><a href="#sample">Free sample quiz</a><a href="#faq">FAQs</a></nav>
     <nav className={s.finalFooterNav} aria-label="Support and policies"><h3>Support</h3><Link href="/contact">Contact us</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Terms &amp; conditions</Link></nav>
    </div>
