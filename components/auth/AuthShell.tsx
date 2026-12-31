@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, CheckCircle2, CircleAlert, Loader2, Target, KeyRound } from "lucide-react";
 import theme from "@/app/styles/design-system.module.css";
 import s from "./auth-redesign.module.css";
+import LoginShowcase from "./LoginShowcase";
 
 const inter=Inter({subsets:["latin"],display:"swap"});
 type Props={ mode:"login"|"signup"|"recovery"; title:string; intro:string; children:ReactNode };
@@ -14,14 +15,40 @@ function Brand({dark=false}:{dark?:boolean}) {
 }
 
 export function AuthShell({mode,title,intro,children}:Props) {
+  if(mode==="login") return <main className={`${theme.theme} ${s.page} ${s.loginPage} ${inter.className}`}>
+    <div className={s.loginShell}>
+      <aside className={s.loginShowcase} aria-label="Explore Mock Buddy">
+        <div className={s.loginBrandRow}><Brand/><Link href="/" className={s.loginHome}><ArrowLeft size={16} aria-hidden="true"/> Home</Link></div>
+        <div className={s.loginShowcaseBody}>
+          <span className={s.loginEyebrow}>PREPARE WITH PURPOSE</span>
+          <h2 className={s.loginHeadline}>Every attempt.<br/><span>Closer to success.</span></h2>
+          <LoginShowcase/>
+        </div>
+        <p className={s.loginAsideFoot}>A Buddy for Every Attempt.</p>
+      </aside>
+      <div className={s.loginMobileHero}>
+        <div className={s.loginBrandRow}><Link href="/" className={s.brand} aria-label="Mock Buddy home"><BrandLogo tone="white" size="wide"/></Link><Link href="/" className={s.loginHome}><ArrowLeft size={16} aria-hidden="true"/> Home</Link></div>
+        <p className={s.loginMobileTag}>A Buddy for Every Attempt.</p>
+        <h2>Every attempt<br/><span>takes you closer.</span></h2>
+        <p>Your next step starts here.</p>
+      </div>
+      <div className={s.loginFormSide} data-testid="login-form-side">
+        <div className={s.formWrap}>
+          <h1 className={s.heading}>{title}</h1>
+          <p className={s.intro}>{intro}</p>
+          {children}
+        </div>
+      </div>
+    </div>
+  </main>;
   return <main className={`${theme.theme} ${s.page} ${inter.className}`}>
     <div className={`${s.shell} ${mode==="recovery"?s.recoveryShell:""}`}>
       {mode!=="recovery"&&<aside className={s.aside}>
         <Brand dark/>
         <div className={s.asideCopy}>
           <span className={s.asideKicker}><Target size={17} aria-hidden="true"/> YOUR NEXT STEP MATTERS</span>
-          <h2 className={s.asideTitle}>{mode==="signup"?"Big goals begin":"Keep moving"}<br/><span>{mode==="signup"?"with small steps.":"towards your goal."}</span></h2>
-          <p>{mode==="signup"?"Your ambition deserves a plan. Build one practice session at a time.":"Every focused session is an opportunity to learn, improve and prepare with greater confidence."}</p>
+          <h2 className={s.asideTitle}>{"Big goals begin"}<br/><span>{"with small steps."}</span></h2>
+          <p>{"Your ambition deserves a plan. Build one practice session at a time."}</p>
           <div className={s.goalArt} role="img" aria-label="Illustration of a student’s journey from daily practice to their exam goal">
             <svg viewBox="0 0 340 220" focusable="false" aria-hidden="true">
               <circle cx="280" cy="43" r="42" fill="#6478ED" opacity=".15"/><circle cx="280" cy="43" r="28" fill="#6478ED" opacity=".2"/>
@@ -42,8 +69,8 @@ export function AuthShell({mode,title,intro,children}:Props) {
         <div className={s.formWrap}>
           <Link className={s.back} href={mode==="recovery"?"/login":"/"}><ArrowLeft size={17} aria-hidden="true"/>{mode==="recovery"?"Back to login":"Back to homepage"}</Link>
           {mode==="recovery"&&<div className={s.recoveryIcon}><KeyRound size={25} aria-hidden="true"/></div>}
-          {mode!=="recovery"&&<div className={s.mobileMotivation}><Target size={17} aria-hidden="true"/><span>{mode==="signup"?"Your ambition deserves a first step.":"Keep showing up for your future."}</span></div>}
-          <span className={s.kicker}>{mode==="login"?"CONTINUE YOUR JOURNEY":mode==="signup"?"TAKE YOUR FIRST STEP":"ACCOUNT SUPPORT"}</span>
+          {mode!=="recovery"&&<div className={s.mobileMotivation}><Target size={17} aria-hidden="true"/><span>{"Your ambition deserves a first step."}</span></div>}
+          <span className={s.kicker}>{mode==="signup"?"TAKE YOUR FIRST STEP":"ACCOUNT SUPPORT"}</span>
           <h1 className={s.heading}>{title}</h1>
           <p className={s.intro}>{intro}</p>
           {children}

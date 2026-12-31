@@ -127,7 +127,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
   return (
     <AuthShell mode={mode}
       title={isSignup ? "Start your success journey" : "Welcome back!"}
-      intro={isSignup ? "Take your first step towards your exam goals. Create your free account." : "Your next focused practice session starts here. Log in to continue."}>
+      intro={isSignup ? "Take your first step towards your exam goals. Create your free account." : "Ready to continue your preparation?"}>
       {googleEnabled&&<div className={s.google}><button className={s.secondary} type="button" disabled={googleLoading||isSubmitting} onClick={googleSignIn}>{googleLoading?"Connecting…":"Continue with Google"}</button><div className={s.divider}>or continue with email</div></div>}
       <form className={s.form} onSubmit={handleSubmit} aria-busy={isSubmitting||googleLoading}>
         {isSignup && <div className={s.field}>
