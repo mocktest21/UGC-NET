@@ -26,24 +26,24 @@ const previewInfo:Record<string,{tag:string;structure:string;tint:string;ink:str
  "neet-ug":{tag:"Medical entrance",structure:"Single written exam",tint:"#fce8ef",ink:"#a13d67"},
  "csir-ugc-net":{tag:"Science & research",structure:"Parts A, B & C",tint:"#e4f3f5",ink:"#21717d"}
 };
-type QuickPreview={exam:ExamItem;anchor:HTMLElement;activated:boolean};
+type QuickPreview={exam:ExamItem;anchor:HTMLElement;activated:boolean;closing?:boolean};
 function ExamQuickView({preview,onClose,onEnter,onLeave}:{preview:QuickPreview;onClose:()=>void;onEnter:()=>void;onLeave:()=>void}){
  const panel=useRef<HTMLDivElement>(null);
  const [position,setPosition]=useState<{left:number;top:number}|null>(null);
  const exam=preview.exam,info=previewInfo[exam.slug]||{tag:exam.category,structure:"See exam details",tint:"#eeeaff",ink:"#5142a8"};
  useLayoutEffect(()=>{
   const el=panel.current;if(!el)return;
-  const place=()=>{const a=preview.anchor.getBoundingClientRect(),b=el.getBoundingClientRect(),w=window.innerWidth,h=window.innerHeight;
-   const left=Math.max(12,Math.min(w-b.width-12,a.left+a.width/2-b.width/2));
-   const below=a.bottom+8,above=a.top-b.height-8;
-   const top=Math.max(12,Math.min(h-b.height-12,below+b.height<=h-12?below:above>=12?above:below));
+  const place=()=>{const a=preview.anchor.getBoundingClientRect(),w=window.innerWidth,h=window.innerHeight;
+   const narrow=w<=640;const left=narrow?Math.max(12,(w-el.offsetWidth)/2):Math.max(12,Math.min(w-el.offsetWidth-12,a.left+a.width/2-el.offsetWidth/2));
+   const height=el.offsetHeight,below=a.bottom+8,above=a.top-height-8;
+   const top=narrow?Math.max(12,(h-height)/2):Math.max(12,Math.min(h-height-12,below+height<=h-12?below:above>=12?above:below));
    setPosition({left,top})
   };
   place();const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(place):null;ro?.observe(el);
   window.addEventListener("resize",place);return()=>{ro?.disconnect();window.removeEventListener("resize",place)}
  },[preview.anchor]);
- useEffect(()=>{if(preview.activated)panel.current?.querySelector<HTMLElement>("button")?.focus({preventScroll:true})},[preview]);
- return createPortal(<div ref={panel} id="mb-exam-quick-view" role="dialog" aria-label={exam.name+" quick view"} className={s.quickView}
+ useEffect(()=>{if(preview.activated&&!preview.closing&&position)panel.current?.querySelector<HTMLElement>("button")?.focus({preventScroll:true})},[preview,!!position]);
+ return createPortal(<div ref={panel} id="mb-exam-quick-view" role="dialog" aria-label={exam.name+" quick view"} className={s.quickView} data-closing={!!preview.closing} inert={!!preview.closing}
  style={{"--quick-tint":info.tint,"--quick-ink":info.ink,left:position?.left??12,top:position?.top??12,visibility:position?"visible":"hidden"} as CSSProperties}
  onPointerEnter={onEnter} onPointerLeave={e=>{if(e.pointerType==="mouse"&&!preview.activated)onLeave()}} onFocusCapture={onEnter}
  onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget)&&!preview.activated)onLeave()}}>
@@ -53,18 +53,18 @@ function ExamQuickView({preview,onClose,onEnter,onLeave}:{preview:QuickPreview;o
 }
 export function ExamCarousel(){
  const {exams}=useCatalog(),win=useRef<HTMLDivElement>(null),group=useRef<HTMLDivElement>(null),root=useRef<HTMLElement>(null),[reduced,setReduced]=useState(false),[visible,setVisible]=useState(false),[preview,setPreview]=useState<QuickPreview|null>(null),[manualPause,setManualPause]=useState(false);
- const hover=useRef(false),focus=useRef(false),touch=useRef(false),openTimer=useRef<number|undefined>(undefined),closeTimer=useRef<number|undefined>(undefined),resumeTimer=useRef<number|undefined>(undefined);
+ const hover=useRef(false),focus=useRef(false),touch=useRef(false),openTimer=useRef<number|undefined>(undefined),closeTimer=useRef<number|undefined>(undefined),resumeTimer=useRef<number|undefined>(undefined),exitTimer=useRef<number|undefined>(undefined);
  const clearTimers=()=>{window.clearTimeout(openTimer.current);window.clearTimeout(closeTimer.current)};
- function close(restore=false){clearTimers();if(restore&&preview?.activated)preview.anchor.focus({preventScroll:true});setPreview(null)}
- function scheduleClose(){clearTimers();closeTimer.current=window.setTimeout(()=>setPreview(p=>p?.activated?p:null),220)}
- function show(exam:ExamItem,anchor:HTMLElement,activated=false){clearTimers();if(activated){setPreview({exam,anchor,activated:true});return}openTimer.current=window.setTimeout(()=>setPreview(p=>p?.activated?p:{exam,anchor,activated:false}),220)}
+ function dismiss(restore=false){clearTimers();window.clearTimeout(exitTimer.current);if(restore&&preview?.activated)preview.anchor.focus({preventScroll:true});if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setPreview(null);return}setPreview(p=>p?{...p,closing:true}:null);exitTimer.current=window.setTimeout(()=>setPreview(p=>p?.closing?null:p),230)}
+ function scheduleClose(){clearTimers();closeTimer.current=window.setTimeout(()=>{if(preview&&!preview.activated&&!preview.closing)dismiss()},220)}
+ function show(exam:ExamItem,anchor:HTMLElement,activated=false){clearTimers();window.clearTimeout(exitTimer.current);if(activated){setPreview({exam,anchor,activated:true});return}openTimer.current=window.setTimeout(()=>setPreview(p=>p?.activated&&!p.closing?p:{exam,anchor,activated:false}),220)}
  useEffect(()=>{const m=window.matchMedia("(prefers-reduced-motion: reduce)");const sync=()=>setReduced(m.matches);sync();m.addEventListener("change",sync);return()=>m.removeEventListener("change",sync)},[]);
  useEffect(()=>{const el=root.current;if(!el)return;if(!("IntersectionObserver" in window)){setVisible(true);return}const obs=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{threshold:.05});obs.observe(el);return()=>obs.disconnect()},[]);
- useEffect(()=>()=>{window.clearTimeout(openTimer.current);window.clearTimeout(closeTimer.current);window.clearTimeout(resumeTimer.current)},[]);
+ useEffect(()=>()=>{window.clearTimeout(openTimer.current);window.clearTimeout(closeTimer.current);window.clearTimeout(resumeTimer.current);window.clearTimeout(exitTimer.current)},[]);
  useEffect(()=>{
-  if(!preview)return;
-  const outside=(e:PointerEvent)=>{const target=e.target as Node;if(!preview.anchor.contains(target)&&!document.getElementById("mb-exam-quick-view")?.contains(target)){clearTimers();setPreview(null)}};
-  const escape=(e:KeyboardEvent)=>{if(e.key==="Escape"){clearTimers();if(preview.activated)preview.anchor.focus({preventScroll:true});setPreview(null)}};
+  if(!preview||preview.closing)return;
+  const outside=(e:PointerEvent)=>{const target=e.target as Node;if(!preview.anchor.contains(target)&&!document.getElementById("mb-exam-quick-view")?.contains(target)){dismiss()}};
+  const escape=(e:KeyboardEvent)=>{if(e.key==="Escape"){dismiss(true)}};
   const scroll=(e:Event)=>{if(e.target===document||e.target===window||e.target===win.current){clearTimers();setPreview(null)}};
   document.addEventListener("pointerdown",outside);document.addEventListener("keydown",escape);window.addEventListener("scroll",scroll,true);
   return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape);window.removeEventListener("scroll",scroll,true)}
@@ -86,7 +86,7 @@ export function ExamCarousel(){
   };
   frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame)
  },[preview,manualPause,reduced,visible,exams.length]);
- function renderTile(exam:ExamItem,duplicate=false){return <button type="button" key={exam.slug} tabIndex={duplicate?-1:0} className={s.tile+" "+s.previewTile} data-mb-exam-card data-available={exam.available} aria-haspopup="dialog" aria-expanded={preview?.exam.slug===exam.slug} onPointerEnter={e=>{if(e.pointerType==="mouse")show(exam,e.currentTarget)}} onPointerLeave={e=>{if(e.pointerType==="mouse")scheduleClose()}} onClick={e=>show(exam,e.currentTarget,true)}><Logo exam={exam}/><strong>{exam.name}</strong><small>{availabilityLabel(exam)}</small></button>}
+ function renderTile(exam:ExamItem,duplicate=false){return <button type="button" key={exam.slug} tabIndex={duplicate?-1:0} className={s.tile+" "+s.previewTile} data-mb-exam-card data-available={exam.available} aria-haspopup="dialog" aria-expanded={preview?.exam.slug===exam.slug&&!preview.closing} onPointerEnter={e=>{if(e.pointerType==="mouse")show(exam,e.currentTarget)}} onPointerLeave={e=>{if(e.pointerType==="mouse")scheduleClose()}} onClick={e=>show(exam,e.currentTarget,true)}><Logo exam={exam}/><strong>{exam.name}</strong><small>{availabilityLabel(exam)}</small></button>}
  return <section ref={root} className={s.section} id="exams" aria-labelledby="exam-discovery-heading">
  <div className={s.head}><p className={s.kicker}>Find your exam</p><h2 id="exam-discovery-heading">Different exams. One buddy.</h2><p>Start your preparation journey.</p></div>
  <div className={s.window+" "+s.marqueeWindow} ref={win}
@@ -98,7 +98,7 @@ export function ExamCarousel(){
  tabIndex={0} aria-label={"Swipe to explore exams. Press Space to "+(manualPause?"resume":"pause")+" automatic scrolling."}>
  <div className={s.marqueeTrack}><div className={s.marqueeGroup} ref={group}>{exams.map(e=>renderTile(e))}</div>{!reduced&&[1,2].map(copy=><div className={s.marqueeGroup} key={copy} aria-hidden="true">{exams.map(e=>renderTile(e,true))}</div>)}</div></div>
  <div className={s.bottom}><Link className={s.cta} data-mb-arrow href="/exams">Explore all exams <span><ArrowRight size={18}/></span></Link></div>
- {preview&&<ExamQuickView preview={preview} onClose={()=>close(true)} onEnter={clearTimers} onLeave={scheduleClose}/>}
+ {preview&&<ExamQuickView preview={preview} onClose={()=>dismiss(true)} onEnter={clearTimers} onLeave={scheduleClose}/>}
  </section>
 }
 export function ExamCatalogue(){
