@@ -12,9 +12,9 @@ import "./result.css";
 import QuestionReportButton from "@/components/question-report/QuestionReportButton";
 
 type Attempt={id:string;test_id:string;attempt_number:number;score:number|null;max_score:number|null;accuracy:number|null;correct_count:number;incorrect_count:number;unanswered_count:number;questions_attempted?:number;time_taken_seconds:number|null;submitted_at:string|null};
-type Q={question_id:string;bank_question_id?:string;position:number;question_type:string;prompt:any;stimulus:any;options:any[];explanation:any;response:any;is_correct:boolean|null;awarded_marks:number|null;marks:number|null;negative_marks:number|null;answer_key:any};
-type ResultData={attempt:Attempt;test:{id:string;title:string;mode:string;show_solutions:boolean;source_live_test_id:string|null};questions:Q[];history:Attempt[]};
-type Meta={question_id:string;bank_question_id?:string;unit_id?:string|null;unit?:string|null;topic_id?:string|null;topic?:string|null;paper?:string|null;difficulty?:string|null};
+type Q={question_id:string;bank_question_id?:string;position:number;question_type:string;prompt:any;stimulus:any;options:any[];explanation:any;response:any;is_correct:boolean|null;awarded_marks:number|null;marks:number|null;negative_marks:number|null;answer_key:any;evaluation_status?:string|null};
+type ResultData={attempt:Attempt;test:{id:string;exam_id?:string;duration_seconds?:number|null;title:string;mode:string;show_solutions:boolean;source_live_test_id:string|null};questions:Q[];history:Attempt[]};
+type Meta={question_id:string;bank_question_id?:string;unit_id?:string|null;unit?:string|null;topic_id?:string|null;topic?:string|null;paper?:string|null;paper_id?:string|null;exam_id?:string|null;section?:string|null;benchmark_seconds?:number|null;difficulty?:string|null};
 type Segment={question_id:string;start_ms:number;end_ms:number};
 type Diagnostics={duration_seconds:number|null;elapsed_seconds:number|null;metadata:Meta[];segments:Segment[]};
 type Status="correct"|"incorrect"|"skipped"|"ungraded";
@@ -29,7 +29,7 @@ const pct=(a:number|null,b:number|null)=>a!==null&&b!==null&&b>0?a/b*100:null;
 const ptext=(n:unknown)=>finite(n)===null?"—":fmt(n)+"%";
 const clock=(v:unknown)=>{const n=finite(v);if(n===null||n<0)return "—";const s=Math.round(n),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return h?h+"h "+m+"m":m?m+"m "+String(r).padStart(2,"0")+"s":r+"s"};
 const hasResponse=(v:any):boolean=>v!==null&&v!==undefined&&(typeof v==="string"?v.trim().length>0:Array.isArray(v)?v.length>0:typeof v==="object"?Object.keys(v).length>0:true);
-const statusOf=(q:Q):Status=>!hasResponse(q.response)?"skipped":q.is_correct===true?"correct":q.is_correct===false?"incorrect":"ungraded";
+const statusOf=(q:Q):Status=>q.evaluation_status==="dropped_award_all"?"ungraded":!hasResponse(q.response)?"skipped":q.is_correct===true?"correct":q.is_correct===false?"incorrect":"ungraded";
 const statusLabel:Record<Status,string>={correct:"Correct",incorrect:"Incorrect",skipped:"Skipped",ungraded:"Ungraded"};
 const colors:Record<Status,string>={correct:"#16a34a",incorrect:"#dc2626",skipped:"#eab308",ungraded:"#94a3b8"};
 const speeds:{id:Speed;label:string;tone:string;hint:string}[]=[{id:"fast-correct",label:"Fast & Correct",tone:"correct",hint:"Efficient solving"},{id:"slow-correct",label:"Slow & Correct",tone:"blue",hint:"Practise solving speed"},{id:"fast-incorrect",label:"Fast & Incorrect",tone:"skipped",hint:"Review quick responses"},{id:"slow-incorrect",label:"Slow & Incorrect",tone:"incorrect",hint:"Priority review"}];
@@ -92,7 +92,7 @@ export default function PracticeResultPage(){
  const [tab,setTab]=useState<Tab>("performance"),[filter,setFilter]=useState<Filter>("all"),[sort,setSort]=useState<Sort>("number"),[scope,setScope]=useState<string[]|null>(null),[scopeLabel,setScopeLabel]=useState(""),[selected,setSelected]=useState<string|null>(null);
  const [studentId,setStudentId]=useState(""),[bookmarked,setBookmarked]=useState<string[]>([]),[assetUrls,setAssetUrls]=useState<Record<string,string>>({});
  const [liveRank,setLiveRank]=useState<{rank:number;total:number}|null>(null);
- const [activeTiming,setActiveTiming]=useState<string|null>(null);
+ const [activeTiming,setActiveTiming]=useState<string|null>(null),[primaryId,setPrimaryId]=useState<string|null>(null);
  const [mobileOpen,setMobileOpen]=useState<string|null>(null);
  const [fontSize,setFontSize]=useState(16),[image,setImage]=useState<{src:string;alt:string}|null>(null),[zoom,setZoom]=useState(100);
  const paletteDialog=useRef<HTMLDialogElement>(null),imageDialog=useRef<HTMLDialogElement>(null),lock=useRef(false),bookmarkLock=useRef(new Set<string>()),mainRef=useRef<HTMLElement>(null);
@@ -104,22 +104,22 @@ export default function PracticeResultPage(){
    const {data:raw,error:resultError}=await db.rpc("student_get_attempt_result",{p_attempt_id:attemptId});if(resultError||!raw)throw new Error(resultError?.message||"Result unavailable.");
    const result=raw as ResultData;result.questions=Array.isArray(result.questions)?result.questions.slice().sort((a,b)=>a.position-b.position):[];
    // Metadata and timing are optional: a missing migration must not prevent ordinary result review.
-   const [detail,links,config]=await Promise.all([
+   const [detail,links,config,workspace]=await Promise.all([
     db.rpc("student_get_attempt_diagnostics",{p_attempt_id:attemptId}),
     db.from("test_questions").select("id,question_id").eq("test_id",result.attempt.test_id),
-    db.from("tests").select("duration_seconds,result_visibility,ends_at,mode,show_solutions").eq("id",result.attempt.test_id).maybeSingle()
+    db.from("tests").select("duration_seconds,result_visibility,ends_at,mode,show_solutions").eq("id",result.attempt.test_id).maybeSingle(),db.rpc("student_exam_workspace")
    ]);
    const cfg=config.error?null:config.data;
-   const permitted=Boolean(result.test.show_solutions)&&(!cfg||cfg.show_solutions!==false)&&(result.test.mode==="practice"||Boolean(cfg&&(cfg.result_visibility==="immediate"||cfg.result_visibility==="after_submission"||cfg.result_visibility==="after_window"&&cfg.ends_at&&Date.parse(cfg.ends_at)<=Date.now())));
+   const permitted=result.test.show_solutions===true;setPrimaryId(workspace.error?null:workspace.data?.primary_exam_id||null);
    result.test.show_solutions=permitted;
    if(!permitted)result.questions=result.questions.map(q=>({...q,answer_key:null,explanation:null,is_correct:null,awarded_marks:null}));
    let diag:Diagnostics|null=!detail.error&&detail.data?detail.data as Diagnostics:null;
    if(diag){diag={...diag,metadata:Array.isArray(diag.metadata)?diag.metadata:[],segments:Array.isArray(diag.segments)?diag.segments:[]};}
-   else if(cfg){diag={duration_seconds:finite(cfg.duration_seconds),elapsed_seconds:finite(result.attempt.time_taken_seconds),metadata:[],segments:[]};}
+   else {const rawDuration=finite(result.test.duration_seconds??cfg?.duration_seconds);diag={duration_seconds:rawDuration!==null&&rawDuration>0?rawDuration:null,elapsed_seconds:finite(result.attempt.time_taken_seconds),metadata:[],segments:[]};}
    const bank=new Map<string,string>();
    for(const x of links.data||[])if(x.id&&x.question_id)bank.set(x.id,x.question_id);
    for(const x of diag?.metadata||[])if(x.bank_question_id)bank.set(x.question_id,x.bank_question_id);
-   result.questions=result.questions.map(q=>({...q,bank_question_id:bank.get(q.question_id)}));
+   result.questions=result.questions.map(q=>({...q,bank_question_id:q.bank_question_id||bank.get(q.question_id)}));
    setDiagnostics(diag);setData(result);setLoading(false);
    if(result.test.mode==="live"){const {data:rankData}=await db.rpc("student_get_live_rankings",{p_test_id:result.test.id,p_filter:"top",p_search:"",p_page:0});if(rankData?.status==="ready"&&rankData.mine)setLiveRank({rank:Number(rankData.mine.rank),total:Number(rankData.total)});else setLiveRank(null);}
    // Secondary assets/bookmarks must never block the scorecard.
@@ -173,8 +173,11 @@ export default function PracticeResultPage(){
   const qs=data?.questions||[],metadata=new Map((diagnostics?.metadata||[]).map(x=>[x.question_id,x])),ids=new Set(qs.map(q=>q.question_id));
   const valid=(diagnostics?.segments||[]).filter(s=>ids.has(s.question_id)&&Number.isFinite(Number(s.start_ms))&&Number.isFinite(Number(s.end_ms))&&Number(s.end_ms)>Number(s.start_ms)).map(s=>({...s,start_ms:Number(s.start_ms),end_ms:Number(s.end_ms)})).sort((a,b)=>a.start_ms-b.start_ms);
   const map=new Map<string,number>();for(const s of valid)map.set(s.question_id,(map.get(s.question_id)||0)+(s.end_ms-s.start_ms)/1000);
-  const duration=finite(diagnostics?.duration_seconds);const limit=duration!==null&&duration>0&&qs.length?duration/qs.length:null;
-  const built=qs.map((q,index):Item=>{const status=statusOf(q),seconds=map.get(q.question_id)??null,max=finite(q.marks),earned=finite(q.awarded_marks);return {q,index,meta:metadata.get(q.question_id),status,seconds,loss:status!=="ungraded"&&max!==null&&earned!==null?max-earned:null,speed:seconds!==null&&limit!==null&&(status==="correct"||status==="incorrect")?((seconds<=limit?"fast":"slow")+"-"+status) as Speed:null};});
+  const duration=finite(diagnostics?.duration_seconds);const fallback=duration!==null&&duration>0&&qs.length?duration/qs.length:null;
+  const benchmarkFor=(q:Q)=>{const m=metadata.get(q.question_id);return m&&Object.prototype.hasOwnProperty.call(m,"benchmark_seconds")?finite(m.benchmark_seconds):fallback};
+  const thresholds=qs.map(benchmarkFor).filter((v):v is number=>v!==null&&v>0);
+  const limit=thresholds.length===qs.length&&thresholds.length>0&&thresholds.every(v=>Math.abs(v-thresholds[0])<.01)?thresholds[0]:null;
+  const built=qs.map((q,index):Item=>{const status=statusOf(q),seconds=map.get(q.question_id)??null,max=finite(q.marks),earned=finite(q.awarded_marks),benchmark=benchmarkFor(q);return {q,index,meta:metadata.get(q.question_id),status,seconds,loss:(status!=="ungraded"||q.evaluation_status==="dropped_award_all")&&max!==null&&earned!==null?max-earned:null,speed:seconds!==null&&benchmark!==null&&benchmark>0&&(status==="correct"||status==="incorrect")?((seconds<=benchmark?"fast":"slow")+"-"+status) as Speed:null};});
   return {items:built,segments:valid,threshold:limit,tracked:sum([...map.values()])};
  },[data,diagnostics]);
  const units=useMemo(()=>groupItems(items,"unit"),[items]);
@@ -206,7 +209,7 @@ export default function PracticeResultPage(){
  const strengths=units.filter(g=>g.key!=="__unclassified"&&g.correct===g.items.length&&g.correct>0);
  const paperOf=(g:Group)=>g.items[0]?.meta?.paper||"";
  const unitName=(g:Group)=>g.items[0]?.meta?.unit||g.name;
- const practiceHref=(g:Group)=>{const id=g.items[0]?.meta?.unit_id,p=paperOf(g).replace(/[^a-z0-9]/gi,"").toLowerCase(),paper=p==="paper1"||p==="paperi"?"PAPER_1":p==="paper2"||p==="paperii"?"PAPER_2":null;return id&&paper?"/practice/build-test?"+new URLSearchParams({paper,unit:id}).toString():null;};
+ const practiceHref=(g:Group)=>{const m=g.items[0]?.meta,id=m?.unit_id,paper=m?.paper_id;return id&&paper&&primaryId===data.test.exam_id?"/practice/build-test?"+new URLSearchParams({paper,unit:id}).toString():null;};
  const activeItem=items.find(x=>x.q.question_id===activeTiming);
  const heroArt=()=> <svg className="rs3-hero-art" viewBox="0 0 1440 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#bdc7ff" strokeWidth="1.2" opacity=".13">{Array.from({length:33},(_,i)=><ellipse key={i} cx="1440" cy="0" rx={35+i*32} ry={40+i*24} transform="rotate(-12 1440 0)"/>)}</g></svg>;
  const history=(data.history||[]).slice().sort((x,y)=>x.attempt_number-y.attempt_number||Date.parse(x.submitted_at||"")-Date.parse(y.submitted_at||""));
@@ -299,7 +302,7 @@ export default function PracticeResultPage(){
       {canReview&&!priorities.length&&a.incorrect_count>0&&<div className="rs3-next-step rs3-priority-fallback"><div className="rs3-priority-copy"><b>Review incorrect answers</b><small>{a.incorrect_count} incorrect responses</small></div><div className="rs3-next-actions"><button type="button" className="rs3-btn" aria-label="Review incorrect answers" onClick={()=>openReview("incorrect")}>Review</button></div></div>}
       {canReview&&!priorities.length&&a.unanswered_count>0&&<div className="rs3-next-step rs3-priority-fallback"><div className="rs3-priority-copy"><b>Improve attempt coverage</b><small>{a.unanswered_count} skipped questions</small></div><div className="rs3-next-actions"><button type="button" className="rs3-btn" aria-label="Review skipped questions" onClick={()=>openReview("skipped")}>Review</button></div></div>}
       {!canReview?<Empty>Personalised recommendations appear when solutions are released.</Empty>:!priorities.length&&!a.incorrect_count&&!a.unanswered_count&&<Empty>Keep practising to maintain your performance.</Empty>}
-      {canReview&&priorities.length>0&&!priorities.some(g=>practiceHref(g))&&<Link className="rs3-btn rs3-next-builder" href="/practice/build-test">Build targeted practice <ArrowRight size={14}/></Link>}
+      {canReview&&priorities.length>0&&!priorities.some(g=>practiceHref(g))&&<Link className="rs3-btn rs3-next-builder" href={primaryId===data.test.exam_id?"/practice/build-test":"/profile?exam=1"}>{primaryId===data.test.exam_id?"Build targeted practice":"Switch to this exam"} <ArrowRight size={14}/></Link>}
      </div>
      {canReview&&strengths.length>0&&<div className="rs3-next-strength-strip"><b>All correct in this attempt <span>({sum(strengths.map(g=>g.correct))} questions)</span></b><div className="rs3-next-strength-chips">{strengths.map(g=><button type="button" className="rs3-strength-chip" key={g.key} onClick={()=>openReview("correct",undefined,g)} aria-label={"Review correct answers in "+g.name}><Check size={12} aria-hidden="true"/>{unitName(g)}</button>)}</div></div>}
      <MobileCardClose card={nextCard}/>
@@ -330,8 +333,8 @@ export default function PracticeResultPage(){
     </Panel>
    </div>
    <div className="rs3-grid rs3-even rs3-pair-fixed">
-    <Panel title="Speed vs Accuracy" mobile={mobileCard("speed","Speed vs Accuracy",canReview&&threshold!==null?items.filter(x=>x.speed==="slow-incorrect").length+" slow & incorrect · "+items.filter(x=>x.speed==="fast-correct").length+" fast & correct":"Speed data unavailable",Activity)}>
-     <div className="rs3-time-summary">{canReview&&threshold!==null?<><div className="rs3-speed-grid">{speeds.map(s=>{const n=items.filter(x=>x.speed===s.id).length;return <button type="button" className="rs3-speed" key={s.id} data-tone={s.tone} disabled={!n} onClick={()=>openReview(s.id)}><div><strong>{n}</strong><ChevronRight size={18}/></div><span>{s.label}</span></button>})}</div><small className="rs3-threshold">Fast ≤ {clock(threshold)} · Slow &gt; {clock(threshold)}</small></>:<Empty>Requires allowed question grading and a known test duration.</Empty>}</div>
+    <Panel title="Speed vs Accuracy" mobile={mobileCard("speed","Speed vs Accuracy",canReview&&items.some(x=>x.speed!==null)?items.filter(x=>x.speed==="slow-incorrect").length+" slow & incorrect · "+items.filter(x=>x.speed==="fast-correct").length+" fast & correct":"Speed data unavailable",Activity)}>
+     <div className="rs3-time-summary">{canReview&&items.some(x=>x.speed!==null)?<><div className="rs3-speed-grid">{speeds.map(s=>{const n=items.filter(x=>x.speed===s.id).length;return <button type="button" className="rs3-speed" key={s.id} data-tone={s.tone} disabled={!n} onClick={()=>openReview(s.id)}><div><strong>{n}</strong><ChevronRight size={18}/></div><span>{s.label}</span></button>})}</div><small className="rs3-threshold">{threshold!==null?<>Fast ≤ {clock(threshold)} · Slow &gt; {clock(threshold)}</>:"Speed compared with the allotted time per question in its paper or section."}</small></>:<Empty>Requires allowed question grading and a known test duration.</Empty>}</div>
     </Panel>
     <section className="rs3-panel rs3-timing-panel" data-mobile-card={timingCard.id} data-mobile-open={timingCard.open}>
      <MobileCardToggle card={timingCard}/><div className="rs3-panel-head"><h2>Question Timing Chart</h2></div>
@@ -374,12 +377,12 @@ export default function PracticeResultPage(){
     {scope&&<div className="rs3-row"><div><b>{scopeLabel}</b><small>{visible.length} matching questions</small></div><button className="rs3-btn" onClick={()=>{setScope(null);setScopeLabel("");setSelected(null)}}>Clear unit filter <X size={15}/></button></div>}
     {current?(()=>{const q=current.q,opts=Array.isArray(q.options)?q.options:[],answer=answerOf(q.answer_key),chosenIds=Array.isArray(q.response)?q.response.map(String):[String(q.response)],keyIds=Array.isArray(answer)?answer.map(String):[String(answer)],explanation=textOf(q.explanation),hasKey=hasResponse(answer);return <div className="rs3-solution-grid">
       <section className="rs3-panel rs3-question" style={{"--question-size":fontSize+"px"} as CSSProperties}>
-       <div className="rs3-qhead"><div><b>Question {q.position} of {total}</b><span data-tone={current.status} className="rs3-status">{statusLabel[current.status]}</span><small>{fmt(q.awarded_marks,2)} / {fmt(q.marks,2)} marks</small></div><div className="rs3-qtools"><button className="rs3-btn" aria-label="Change question text size" onClick={()=>setFontSize(v=>v===16?18:v===18?20:16)}>Aa {fontSize}</button>{q.bank_question_id&&<button className="rs3-btn" aria-pressed={bookmarked.includes(q.bank_question_id)} onClick={()=>void toggleBookmark(q.bank_question_id!)}><Bookmark size={17} fill={bookmarked.includes(q.bank_question_id)?"currentColor":"none"}/>{bookmarked.includes(q.bank_question_id)?"Saved":"Save"}</button>}<QuestionReportButton key={q.question_id} attemptId={a.id} questionId={q.question_id} position={q.position} className="rs3-btn"/></div></div>
+       <div className="rs3-qhead"><div><b>Question {q.position} of {total}</b><span data-tone={current.status} className="rs3-status">{q.evaluation_status==="dropped_award_all"?"Dropped · bonus":statusLabel[current.status]}</span><small>{fmt(q.awarded_marks,2)} / {fmt(q.marks,2)} marks</small></div><div className="rs3-qtools"><button className="rs3-btn" aria-label="Change question text size" onClick={()=>setFontSize(v=>v===16?18:v===18?20:16)}>Aa {fontSize}</button>{q.bank_question_id&&<button className="rs3-btn" aria-pressed={bookmarked.includes(q.bank_question_id)} onClick={()=>void toggleBookmark(q.bank_question_id!)}><Bookmark size={17} fill={bookmarked.includes(q.bank_question_id)?"currentColor":"none"}/>{bookmarked.includes(q.bank_question_id)?"Saved":"Save"}</button>}<QuestionReportButton key={q.question_id} attemptId={a.id} questionId={q.question_id} position={q.position} className="rs3-btn"/></div></div>
        <div className="rs3-timing-strip"><span><Clock3 size={16}/> <b>{current.seconds===null?"Time not recorded":clock(current.seconds)+" spent"}</b></span>{current.meta?.unit&&<small>{current.meta.unit}</small>}</div>
        {q.stimulus&&(textOf(q.stimulus)||q.stimulus?.assets?.length>0)&&<div className="rs3-stimulus">{textOf(q.stimulus)}{renderAssets(q.stimulus?.assets)}</div>}
        <h2 className="rs3-stem">{textOf(q.prompt)||"Question text unavailable"}</h2>{renderAssets(q.prompt?.assets)}
        {opts.length>0&&<div className="rs3-options">{opts.map((o,i)=>{const id=optionId(o,i),chosen=hasResponse(q.response)&&chosenIds.includes(id),key=hasKey&&keyIds.includes(id),tone=key?"correct":chosen&&hasKey?"incorrect":undefined;return <div className="rs3-option" data-tone={tone} key={i}><span className="rs3-option-letter">{String.fromCharCode(65+i)}</span><div className="rs3-option-copy">{optionText(o)}{renderAssets(o.assets)}{(chosen||key)&&<span className="rs3-status" data-tone={tone||"neutral"}>{chosen&&key?"Your answer · Correct answer":key?"Correct answer":"Your answer"}</span>}</div></div>})}</div>}
-       {opts.length===0?<div className="rs3-answer-summary"><div><b>Your answer:</b> {displayAnswer(q.response,opts)}</div><div><b>Correct answer:</b> {hasKey?displayAnswer(answer,opts):"Not available"}</div></div>:<Detail label="Answer summary"><div className="rs3-answer-summary"><div><b>Your answer:</b> {displayAnswer(q.response,opts)}</div><div><b>Correct answer:</b> {hasKey?displayAnswer(answer,opts):"Not available"}</div></div></Detail>}
+       {opts.length===0?<div className="rs3-answer-summary"><div><b>Your answer:</b> {displayAnswer(q.response,opts)}</div><div><b>Correct answer:</b> {hasKey?displayAnswer(answer,opts):q.evaluation_status==="dropped_award_all"?"Dropped · bonus marks awarded":"Not available"}</div></div>:<Detail label="Answer summary"><div className="rs3-answer-summary"><div><b>Your answer:</b> {displayAnswer(q.response,opts)}</div><div><b>Correct answer:</b> {hasKey?displayAnswer(answer,opts):q.evaluation_status==="dropped_award_all"?"Dropped · bonus marks awarded":"Not available"}</div></div></Detail>}
        {(explanation||q.explanation?.assets?.length>0)?<div className="rs3-explanation"><h3>Explanation</h3><p>{explanation}</p>{renderAssets(q.explanation?.assets)}</div>:<Empty>No explanation is available for this question.</Empty>}
        <div className="rs3-qfooter"><button className="rs3-btn" disabled={currentIndex<=0} onClick={()=>pick(visible[currentIndex-1].q.question_id)}><ArrowLeft size={16}/> Previous</button><button className="rs3-btn rs3-palette-open" onClick={()=>paletteDialog.current?.showModal()} aria-label="Open question navigator"><Grid3X3 size={16}/> {currentIndex+1}/{visible.length}</button><button className="rs3-btn primary" disabled={currentIndex>=visible.length-1} onClick={()=>pick(visible[currentIndex+1].q.question_id)}>Next <ArrowRight size={16}/></button></div>
       </section>
