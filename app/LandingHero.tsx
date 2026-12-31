@@ -1,9 +1,8 @@
 import Link from "next/link";
-import {ArrowRight,Zap,ClipboardList,BarChart3,Bookmark} from "lucide-react";
+import {ArrowRight} from "lucide-react";
 import s from "./landing-hero.module.css";
 
 const points=[{x:44,y:176,label:"Begin"},{x:218,y:150,label:"Practise"},{x:400,y:112,label:"Analyse"},{x:580,y:73,label:"Improve"}];
-const features=[{label:"Smart Quiz",Icon:Zap},{label:"Mock Tests & PYQs",Icon:ClipboardList},{label:"Performance Analysis",Icon:BarChart3},{label:"Personal Notebook",Icon:Bookmark}];
 export default function LandingHero(){
  return <section className={s.hero} aria-labelledby="landing-hero-title">
   <div className={s.copy}>
@@ -32,6 +31,5 @@ export default function LandingHero(){
     <g className={s.goal}><circle className={s.halo} cx="325" cy="20" r="16" fill="#fcd34d" opacity=".3"/><circle cx="325" cy="20" r="11" fill="#fcd34d"/><path d="M322 26V14m0 1h8l-2 3 2 3h-8" fill="none" stroke="#713f12" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><text x="325" y="45" textAnchor="middle" className={s.goalText}>Goal</text></g>
    </svg>
   </div>
-  <div className={s.strip}><div className={s.stripInner}>{features.map(({label,Icon})=><span key={label}><Icon size={19} aria-hidden="true"/>{label}</span>)}</div></div>
  </section>
 }
