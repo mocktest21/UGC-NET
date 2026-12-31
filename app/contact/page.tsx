@@ -1,13 +1,10 @@
 import MockBuddyLogo from "@/components/brand/BrandLogo";
-import type {Metadata} from "next";
+import {publicMetadata} from "../seo-content";
 import Link from "next/link";
 import {ArrowUpRight,ArrowRight,Headset,House,HeartHandshake,MessageCircle,Mail,Send,Instagram,CircleHelp,Settings,MessageSquare} from "lucide-react";
 import "./contact.css";
 
-export const metadata:Metadata={
- title:"Contact Mock Buddy",
- description:"Connect with Mock Buddy through Instagram, Telegram, WhatsApp or email."
-};
+export const metadata=publicMetadata("Contact Mock Buddy","Contact Mock Buddy for help with competitive exam preparation, account access and platform support.","/contact");
 
 function BrandLogo({brand}:{brand:"instagram"|"telegram"|"whatsapp"|"gmail"}){
  if(brand==="instagram")return <svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="ig-gradient" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#FFB13D"/><stop offset=".48" stopColor="#E1306C"/><stop offset="1" stopColor="#833AB4"/></linearGradient></defs><rect x="7" y="7" width="34" height="34" rx="10" fill="none" stroke="url(#ig-gradient)" strokeWidth="3.5"/><circle cx="24" cy="24" r="8" fill="none" stroke="url(#ig-gradient)" strokeWidth="3.5"/><circle cx="34" cy="14" r="2.4" fill="#E1306C"/></svg>;
