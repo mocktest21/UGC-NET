@@ -951,3 +951,36 @@ body:has(.ps2-loading) nav.mm-bottom-nav{display:none!important}
  .ps2-footer .ps2-primary{width:100%;min-width:0;min-height:48px}
 }
 @media(max-width:350px){.ps2-footer-inner{grid-template-columns:44px 80px minmax(0,1fr);gap:5px}.ps2-tools-left{gap:4px}.ps2-review{min-width:80px}.ps2-clear,.ps2-review{padding-inline:8px}}
+
+
+/* C2: Cinematic pre-test launch. Only the ready screen is affected. */
+.ps2-ready.ps2-cinematic{background:radial-gradient(ellipse at 50% 43%,#342568 0%,#201a48 38%,#15132f 76%);color:#fff;padding:clamp(16px,4vw,40px);overflow:hidden}
+.ps2-cinematic .ps2-ready-card{width:min(100%,480px);gap:clamp(12px,2.8dvh,24px);position:relative}
+.ps2-cinematic .ps2-ready-brand{justify-content:center}
+.ps2-cinematic .ps2-ready-label{font-size:11px;letter-spacing:.23em;color:#c5b9f2}
+.ps2-cinematic .ps2-count-stage{width:min(100%,340px);height:clamp(172px,30dvh,270px);display:grid;place-items:center;position:relative;isolation:isolate}
+.ps2-cinematic .ps2-count-stage:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse,#7650ff40,transparent 68%);z-index:-1;pointer-events:none}
+.ps2-cinematic .ps2-count-orbits{position:absolute;width:min(85%,260px);aspect-ratio:1;border-radius:50%;border:1px solid #ad9cff26;pointer-events:none}
+.ps2-cinematic .ps2-count-orbits:before,.ps2-cinematic .ps2-count-orbits:after{content:"";position:absolute;border:1px solid #ad9cff22;border-radius:50%;inset:13%}
+.ps2-cinematic .ps2-count-orbits:after{inset:26%}
+.ps2-cinematic .ps2-count-digit{position:relative;font-size:clamp(106px,24dvh,176px);line-height:.98;letter-spacing:-.07em;font-weight:750;font-variant-numeric:tabular-nums;color:#eee9ff;background:linear-gradient(180deg,#fff 18%,#b5a6ff 94%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:ps2-cinematic-in .28s cubic-bezier(.2,.7,.25,1) both}
+.ps2-cinematic .ps2-count-digit[data-starting=true]{font-size:clamp(32px,7dvh,52px);letter-spacing:.02em}
+.ps2-cinematic .ps2-count-progress{width:130px;height:3px;border-radius:6px;background:#b6a5ff30;overflow:hidden;margin-top:-8px}
+.ps2-cinematic .ps2-count-progress>span{display:block;height:100%;border-radius:inherit;background:#c3b5ff;transition:width .25s ease}
+.ps2-cinematic h1{font-size:clamp(25px,4vw,35px);font-weight:700;letter-spacing:-.035em}
+.ps2-cinematic .ps2-ready-subtitle{color:#c4bddf;font-size:13px;margin-top:-10px}
+.ps2-cinematic .ps2-ready-stats{max-width:440px;gap:0;padding:12px 0;border-top:1px solid #b6a5ff25;border-bottom:1px solid #b6a5ff25}
+.ps2-cinematic .ps2-ready-stats>div{background:none;border-radius:0;padding:5px 6px;gap:4px;min-width:0}
+.ps2-cinematic .ps2-ready-stats>div+div{border-left:1px solid #b6a5ff25}
+.ps2-cinematic .ps2-ready-stats strong{font-size:clamp(22px,4vw,29px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ps2-cinematic .ps2-ready-stats small{font-size:12px;color:#c4bddf}
+.ps2-cinematic .ps2-ready-note{font-size:12px;max-width:370px;color:#c4bddf;line-height:1.5}
+.ps2-cinematic .ps2-haptic-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:7px 13px;border:1px solid #b6a5ff40;border-radius:24px;color:#e7e1ff;background:#ffffff0a;font-size:12px}
+.ps2-cinematic .ps2-haptic-toggle[aria-pressed=true]{background:#b6a5ff1a}
+.ps2-cinematic .ps2-haptic-toggle svg{flex:none}
+.ps2-cinematic .ps2-launch-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%}
+.ps2-cinematic .ps2-launch-actions button{min-height:44px}
+@keyframes ps2-cinematic-in{from{opacity:.38;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+@media(max-width:600px){.ps2-cinematic .ps2-ready-card{gap:15px}.ps2-cinematic .ps2-launch-actions{flex-direction:column}.ps2-cinematic .ps2-launch-actions button{width:100%}.ps2-cinematic .ps2-ready-stats strong{font-size:23px}}
+@media(max-height:520px) and (orientation:landscape){.ps2-cinematic .ps2-ready-card{gap:8px}.ps2-cinematic .ps2-count-stage{height:100px}.ps2-cinematic .ps2-count-orbits{width:125px}.ps2-cinematic .ps2-count-digit{font-size:84px}.ps2-cinematic .ps2-ready-stats{padding:5px 0}}
+@media(prefers-reduced-motion:reduce){.ps2-cinematic .ps2-count-digit{animation:none}.ps2-cinematic .ps2-count-progress>span{transition:none}}
