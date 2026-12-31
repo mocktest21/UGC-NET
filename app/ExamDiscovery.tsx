@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState,useRef,useCallback} from "react";
+import {useEffect,useState,useRef} from "react";
 import Link from "next/link";
 import {ArrowLeft,ArrowRight,Pause,Play,GraduationCap,BookOpen,Search} from "lucide-react";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
@@ -13,24 +13,36 @@ function useCatalog(){
  return {exams,papers,subjects,live,status,retry:()=>setRetry(n=>n+1)};
 }
 function Logo({exam}:{exam:ExamItem}){const [failed,setFailed]=useState(false);return <span className={s.logo}>{exam.logo&&!failed?<img src={exam.logo} alt={exam.authority+" logo"} width={72} height={58} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:<GraduationCap size={26} aria-hidden="true"/>}</span>}
-function Tile({exam}:{exam:ExamItem}){return <Link href={"/exams/"+exam.slug} className={s.tile} data-available={exam.available}><Logo exam={exam}/><strong>{exam.name}</strong><small>{availabilityLabel(exam)}</small></Link>}
+function Tile({exam,duplicate=false}:{exam:ExamItem;duplicate?:boolean}){return <Link tabIndex={duplicate?-1:undefined} href={"/exams/"+exam.slug} className={s.tile} data-available={exam.available}><Logo exam={exam}/><strong>{exam.name}</strong><small>{availabilityLabel(exam)}</small></Link>}
 function Disclaimer(){return <p className={s.disclaimer}>Independent exam preparation platform. Logos identify examination bodies only; no affiliation or endorsement is implied.</p>}
 export function ExamCarousel(){
- const {exams}=useCatalog(),win=useRef<HTMLDivElement>(null),root=useRef<HTMLElement>(null),[paused,setPaused]=useState(false),[reduced,setReduced]=useState(false),[visible,setVisible]=useState(false),[index,setIndex]=useState(0),[positions,setPositions]=useState(1);
- const hover=useRef(false),focus=useRef(false),userPaused=useRef(false);
+ const {exams}=useCatalog(),win=useRef<HTMLDivElement>(null),group=useRef<HTMLDivElement>(null),root=useRef<HTMLElement>(null),[paused,setPaused]=useState(false),[reduced,setReduced]=useState(false),[visible,setVisible]=useState(false);
+ const hover=useRef(false),focus=useRef(false);
  useEffect(()=>{const m=window.matchMedia("(prefers-reduced-motion: reduce)");const sync=()=>setReduced(m.matches);sync();m.addEventListener("change",sync);return()=>m.removeEventListener("change",sync)},[]);
- const update=useCallback(()=>{const el=win.current;if(!el)return;const max=Math.max(0,el.scrollWidth-el.clientWidth),tile=el.querySelector<HTMLElement>("a"),step=(tile?.offsetWidth||104)+12,n=Math.max(1,Math.ceil(max/step)+1);setPositions(n);setIndex(max?Math.min(n-1,Math.round(el.scrollLeft/max*(n-1))):0)},[]);
- useEffect(()=>{const el=win.current;if(!el)return;const observer=new ResizeObserver(update);observer.observe(el);if(el.firstElementChild)observer.observe(el.firstElementChild);update();return()=>observer.disconnect()},[update,exams.length]);
- useEffect(()=>{const el=root.current;if(!el)return;if(!("IntersectionObserver" in window)){setVisible(true);return}const obs=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{threshold:.15});obs.observe(el);return()=>obs.disconnect()},[]);
- const move=useCallback((dir:number,auto=false)=>{const el=win.current;if(!el)return;const step=(el.querySelector<HTMLElement>("a")?.offsetWidth||104)+12,max=el.scrollWidth-el.clientWidth;if(max<=1)return;let next=el.scrollLeft+dir*step;if(auto&&el.scrollLeft>=max-3)next=0;el.scrollTo({left:Math.max(0,Math.min(max,next)),behavior:reduced?"instant":"smooth"})},[reduced]);
- useEffect(()=>{if(paused||reduced||!visible)return;const timer=window.setInterval(()=>{if(!document.hidden&&!hover.current&&!focus.current&&!userPaused.current)move(1,true)},2800);return()=>window.clearInterval(timer)},[paused,reduced,visible,move]);
- function stop(){userPaused.current=true;setPaused(true)}
+ useEffect(()=>{const el=root.current;if(!el)return;if(!("IntersectionObserver" in window)){setVisible(true);return}const obs=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{threshold:.05});obs.observe(el);return()=>obs.disconnect()},[]);
+ useEffect(()=>{
+  if(paused||reduced||!visible)return;
+  const el=win.current,first=group.current;if(!el||!first)return;
+  let frame=0,last=0,fraction=0;
+  const tick=(now:number)=>{
+   const elapsed=last?Math.min(now-last,50):0;last=now;
+   if(!document.hidden&&!hover.current&&!focus.current){
+    const width=first.getBoundingClientRect().width;
+    if(width>0&&el.scrollWidth-el.clientWidth>=width-1){
+     fraction+=elapsed*.048;
+     const step=Math.floor(fraction);fraction-=step;
+     if(step>0){const next=el.scrollLeft+step;el.scrollLeft=next>=width?next-width:next}
+    }
+   }else{fraction=0}
+   frame=requestAnimationFrame(tick);
+  };
+  frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);
+ },[paused,reduced,visible,exams.length]);
  return <section ref={root} className={s.section} id="exams" aria-labelledby="exam-discovery-heading">
  <div className={s.head}><p className={s.kicker}>Find your exam</p><h2 id="exam-discovery-heading">Different exams. One buddy.</h2><p>Start your preparation journey.</p></div>
- <div className={s.window} ref={win} onScroll={update} onPointerEnter={e=>{if(e.pointerType==="mouse")hover.current=true}} onPointerLeave={()=>{hover.current=false}} onPointerDown={e=>{if(e.pointerType!=="mouse")stop()}} onFocusCapture={()=>{focus.current=true}} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))focus.current=false}} tabIndex={0} aria-label="Swipe to explore exams"><div className={s.track}>{exams.map(e=><Tile exam={e} key={e.slug}/>)}</div></div>
- {positions>1&&<div className={s.controls}><button aria-label="Previous exams" type="button" disabled={index===0} onClick={()=>{stop();move(-1)}}><ArrowLeft size={17}/></button><div className={s.dots} aria-hidden="true">{Array.from({length:Math.min(positions,7)},(_,i)=><span key={i} data-active={i===Math.round(index/Math.max(1,positions-1)*(Math.min(positions,7)-1))}/>)}</div><button aria-label="Next exams" type="button" disabled={index>=positions-1} onClick={()=>{stop();move(1)}}><ArrowRight size={17}/></button>{!reduced&&<button aria-label={paused?"Resume scrolling":"Pause scrolling"} type="button" onClick={()=>{userPaused.current=!paused;setPaused(!paused)}}>{paused?<Play size={15}/>:<Pause size={15}/>}</button>}</div>}
+ <div className={s.window+" "+s.marqueeWindow} ref={win} onPointerEnter={e=>{if(e.pointerType==="mouse")hover.current=true}} onPointerLeave={()=>{hover.current=false}} onPointerDown={e=>{if(e.pointerType!=="mouse")setPaused(true)}} onFocusCapture={()=>{focus.current=true}} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))focus.current=false}} tabIndex={0} aria-label="Swipe to explore exams"><div className={s.marqueeTrack}><div className={s.marqueeGroup} ref={group}>{exams.map(e=><Tile exam={e} key={e.slug}/>)}</div>{!reduced&&[1,2].map(copy=><div className={s.marqueeGroup} key={copy} aria-hidden="true">{exams.map(e=><Tile exam={e} key={e.slug} duplicate/>)}</div>)}</div></div>
+ {!reduced&&<div className={s.controls}><button aria-label={paused?"Resume scrolling":"Pause scrolling"} type="button" onClick={()=>setPaused(p=>!p)}>{paused?<Play size={15}/>:<Pause size={15}/>}</button></div>}
  <div className={s.bottom}><Link className={s.cta} href="/exams">Explore all exams <span><ArrowRight size={18}/></span></Link></div>
-
  </section>
 }
 export function ExamCatalogue(){
