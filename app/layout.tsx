@@ -20,6 +20,8 @@ export const metadata: Metadata = {
   twitter: {card:"summary_large_image", title:"Mock Buddy — A Buddy for Every Attempt.", description:"Practise, analyse and improve with Mock Buddy.", images:["/opengraph-image"]},
   description:
     "A focused mock-test and previous-year-question practice platform for competitive examinations.",
+  // Public marketing pages explicitly opt in via publicMetadata; private workspaces do not.
+  robots: { index: false, follow: true },
   applicationName: "Mock Buddy",
   appleWebApp: {capable:true,title:"Mock Buddy",statusBarStyle:"default"},
 };
