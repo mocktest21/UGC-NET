@@ -1,0 +1,18 @@
+.guide{width:min(1000px,calc(100% - 40px));margin:0 auto 46px;color:#172033}
+.guideStandalone{margin-top:36px}
+.guide h1{font-size:clamp(29px,4vw,44px);line-height:1.15;letter-spacing:-.035em;margin:12px 0}
+.guide h2{font-size:clamp(20px,2.4vw,27px);line-height:1.25;margin:0 0 12px;letter-spacing:-.02em}
+.guide p,.guide li{font-size:14px;line-height:1.65;color:#475569}
+.guide p{margin:8px 0}
+.guide a{color:#4338ca;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.guide a:focus-visible{outline:2px solid #4f46e5;outline-offset:3px}
+.crumb{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#64748b}
+.guideSection{border-top:1px solid #e5e7f2;padding:22px 0;margin-top:12px}
+.guideList{padding-left:21px;margin:8px 0 14px;display:grid;gap:8px}
+.guideLinks{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0}
+.guideLinks a{display:inline-flex;align-items:center;min-height:42px;padding:8px 13px;border:1px solid #dddafe;border-radius:10px;background:#f5f3ff;text-decoration:none;font-size:13px}
+.subjectGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 22px;list-style:none;padding:0}
+.subjectGrid li{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid #e9eaf4;padding:10px 0;scroll-margin-top:100px}
+.subjectGrid span{color:#5b54b5;font-weight:650;font-size:12px;min-width:25px}
+@media(max-width:760px){.guide{width:calc(100% - 28px);margin-bottom:30px}.subjectGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}}
+@media(max-width:420px){.subjectGrid{grid-template-columns:1fr}.guide h1{font-size:29px}.guide p,.guide li{font-size:13px}}
