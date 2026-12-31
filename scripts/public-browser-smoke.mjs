@@ -21,6 +21,9 @@ try{
    else{const toggle=header.getByRole("button",{name:"Open menu",exact:true});await toggle.click();const close=header.getByRole("button",{name:"Close menu",exact:true});assert.equal(await close.getAttribute("aria-expanded"),"true");const trigger=header.getByRole("navigation",{name:"Mobile navigation"}).getByRole("button",{name:"Explore exams",exact:true});await trigger.click();assert.equal(await trigger.getAttribute("aria-expanded"),"true");await page.keyboard.press("Escape");assert.equal(await trigger.getAttribute("aria-expanded"),"false");await page.keyboard.press("Escape");assert.equal(await header.getByRole("button",{name:"Open menu",exact:true}).getAttribute("aria-expanded"),"false");}
    await layout();
   });
+  await run(device.name+" selection curve hero",async()=>{
+   await go("/");const hero=page.locator("main section[aria-labelledby='landing-hero-title']");await hero.getByRole("heading",{level:1,name:/Every attempt.*Closer to selection\./}).waitFor();assert.equal(await hero.getByRole("link",{name:"Start preparing for free",exact:true}).getAttribute("href"),"/signup");await hero.getByText("Performance Analysis",{exact:true}).waitFor();assert.equal(await hero.getByRole("img",{name:/Illustrative preparation journey/}).count(),1);await hero.getByRole("link",{name:"Try a free quiz",exact:true}).click();await page.waitForFunction(()=>location.hash==="#sample");await page.locator("main #sample").getByRole("heading",{name:"Which approach best supports active learning?"}).waitFor();await layout();
+  });
   await run(device.name+" homepage + sample quiz",async()=>{
    await go("/");const quiz=page.locator("main #sample");await quiz.getByRole("heading",{name:"Which approach best supports active learning?"}).waitFor();
    const check=quiz.getByRole("button",{name:"Check answer",exact:true});assert.ok(await check.isDisabled());
