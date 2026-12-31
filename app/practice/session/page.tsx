@@ -31,6 +31,26 @@ export default function PracticeSessionPage(){
  const [loading,setLoading]=useState(true),[error,setError]=useState("");
  const [testStarted,setTestStarted]=useState(false);
  const [launchCountdown,setLaunchCountdown]=useState<number|null>(null);
+ const [hapticSupported,setHapticSupported]=useState(false),[hapticEnabled,setHapticEnabled]=useState(true);
+ const lastHapticCount=useRef<number|null>(null);
+ const hapticPreference=useRef(true);
+ useEffect(()=>{
+  setHapticSupported(typeof navigator.vibrate==="function"&&navigator.maxTouchPoints>0);
+  try{const enabled=localStorage.getItem("mb-countdown-haptics")!=="off";hapticPreference.current=enabled;setHapticEnabled(enabled)}catch{}
+ },[]);
+ const toggleCountdownHaptics=()=>{
+  const enabled=!hapticPreference.current;hapticPreference.current=enabled;setHapticEnabled(enabled);
+  try{localStorage.setItem("mb-countdown-haptics",enabled?"on":"off")}catch{}
+ };
+ const countdownHaptic=useCallback((pattern:number|number[])=>{
+  if(!hapticPreference.current||typeof navigator.vibrate!=="function"||navigator.maxTouchPoints<=0||document.visibilityState!=="visible")return;
+  try{navigator.vibrate(pattern)}catch{}
+ },[]);
+ useEffect(()=>{
+  if(launchCountdown===null||launchCountdown<=0||lastHapticCount.current===launchCountdown)return;
+  lastHapticCount.current=launchCountdown;
+  countdownHaptic(launchCountdown===1?55:launchCountdown===2?40:25);
+ },[launchCountdown,countdownHaptic]);
  const [submitted,setSubmitted]=useState(false),[confirm,setConfirm]=useState(false),[studentId,setStudentId]=useState("");
  const [saving,setSaving]=useState(false),[showPalette,setShowPalette]=useState(false),[showExitConfirm,setShowExitConfirm]=useState(false),[saveError,setSaveError]=useState(""),[expiresAt,setExpiresAt]=useState<string|null>(null);
  const [font,setFont]=useState<"small"|"normal"|"large">("normal");
@@ -219,13 +239,14 @@ export default function PracticeSessionPage(){
       if(!db||!attemptId){setError("Could not start the test. Please reload.");return;}
       const {data,error}=await db.rpc("student_begin_attempt",{p_attempt_id:attemptId});
       if(error||!data){setError(error?.message||"Could not start the timer.");return;}
+      countdownHaptic([35,45,50]);
       setLoading(true);setRefresh(v=>v+1);
     })().catch(()=>setError("Could not start your test. Retry.")).finally(()=>{beginLock.current=false;setLaunching(false);});
     return;
   }
   const timer=window.setTimeout(()=>setLaunchCountdown(value=>value===null?null:value-1),1000);
   return()=>window.clearTimeout(timer);
- },[launchCountdown]);
+ },[launchCountdown,countdownHaptic]);
  useEffect(()=>{
   if(loading||!testStarted||submitted||untimed||!clockBase.current)return;
   const sync=()=>{const c=clockBase.current;if(!c)return;const elapsed=(performance.now()-c.at)/1000;setSeconds(Math.max(0,Math.ceil(c.window-elapsed)));setOverallSeconds(Math.max(0,Math.ceil(c.overall-elapsed)));};
@@ -297,7 +318,26 @@ export default function PracticeSessionPage(){
  const statusFor=(item:Q,index:number)=>review.includes(item.id)?"review":hasResponse(answers[item.id])?"answered":visited.includes(index)?"unanswered":"unvisited";
  const totalMarks=questions.reduce((sum,item)=>sum+item.marks,0);
  if(loading)return <TestSessionLoading/>;
- if(!testStarted&&totalQuestions>0&&!submitted)return <main className="ps2-ready"><div className="ps2-ready-card"><div className="ps2-ready-brand"><BrandLogo tone="dark" size="wide"/></div><span className="ps2-ready-label">YOUR TEST IS READY</span>{launchCountdown!==null&&<div className="ps2-countdown" role="status">{launchCountdown}</div>}<h1>{launching?"Starting your test…":launchCountdown!==null?"Get ready":"Ready to begin?"}</h1><div className="ps2-ready-stats"><div><strong>{totalQuestions}</strong><small>Questions</small></div><div><strong>{untimed?"Untimed":duration??"—"}</strong><small>{untimed?"Practice":"Minutes"}</small></div><div><strong>{savedTotal}</strong><small>Marks</small></div></div><p>Your timer begins after the countdown. Answers are saved as you progress.</p>{error&&<p role="alert">{error}</p>}{launchCountdown===null&&!launching&&<><button type="button" className="ps2-primary" disabled={submitting} onClick={()=>{setError("");setLaunchCountdown(5)}}>Start test <ArrowRight size={17}/></button><button className="ps2-outline" type="button" disabled={submitting} onClick={()=>void backToPrevious()}><ArrowLeft size={16}/> Go back</button></>}</div></main>;
+ if(!testStarted&&totalQuestions>0&&!submitted)return <main className="ps2-ready ps2-cinematic"><div className="ps2-ready-card">
+  <div className="ps2-ready-brand"><BrandLogo tone="dark" size="wide"/></div>
+  <span className="ps2-ready-label">YOUR TEST IS READY</span>
+  {(launchCountdown!==null||launching)&&<>
+   <div className="ps2-count-stage" role="status" aria-live="polite" aria-atomic="true">
+    <div className="ps2-count-orbits" aria-hidden="true"/>
+    <div key={launching?"starting":launchCountdown} className="ps2-count-digit" data-starting={launching||launchCountdown===0}>{launching||launchCountdown===0?"Starting":launchCountdown}</div>
+   </div>
+   <div className="ps2-count-progress" aria-hidden="true"><span style={{width:(launching?100:Math.max(0,Math.min(100,((5-(launchCountdown??5))/5)*100)))+"%"}}/></div>
+  </>}
+  <h1>{launching?"Starting your test…":launchCountdown!==null?"Make it count.":"Ready to begin?"}</h1>
+  <p className="ps2-ready-subtitle">Your preparation meets its moment.</p>
+  <div className="ps2-ready-stats"><div><strong>{totalQuestions}</strong><small>Questions</small></div><div><strong>{untimed?"Untimed":duration??"—"}</strong><small>{untimed?"Practice":"Minutes"}</small></div><div><strong>{savedTotal}</strong><small>Marks</small></div></div>
+  <p className="ps2-ready-note">Your timer begins after the countdown. Answers are saved as you progress.</p>
+  {error&&<p role="alert">{error}</p>}
+  {launchCountdown===null&&!launching&&<>
+   {hapticSupported&&<button type="button" className="ps2-haptic-toggle" aria-pressed={hapticEnabled} aria-label="Countdown haptic feedback" onClick={toggleCountdownHaptics}>Haptic feedback: {hapticEnabled?"On":"Off"}</button>}
+   <div className="ps2-launch-actions"><button type="button" className="ps2-primary" disabled={submitting} onClick={()=>{setError("");lastHapticCount.current=null;setLaunchCountdown(5)}}>Start test <ArrowRight size={17}/></button><button className="ps2-outline" type="button" disabled={submitting} onClick={()=>void backToPrevious()}><ArrowLeft size={16}/> Go back</button></div>
+  </>}
+ </div></main>;
  if(error&&!questions.length)return <main className="ps2-ready"><div className="ps2-ready-card"><BrandLogo tone="dark" size="wide"/><h1>Unable to load test</h1><p role="alert">{error}</p><button className="ps2-primary" onClick={()=>{setError("");setLoading(true);setRefresh(v=>v+1)}}>Retry loading</button><button className="ps2-outline" onClick={()=>router.replace("/practice")}>Practice Centre</button></div></main>;
  if(submitted)return <main className="ps2-ready"><div className="ps2-ready-card" role="status"><BrandLogo tone="dark" size="wide"/><h1>Test submitted</h1><p>Opening your result…</p><button className="ps2-primary" onClick={()=>router.replace("/practice/result?"+new URLSearchParams({attempt:attemptId}))}>View result</button></div></main>;
  if(!q)return null;
