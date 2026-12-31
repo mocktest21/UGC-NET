@@ -318,20 +318,22 @@ export default function PracticeSessionPage(){
  const statusFor=(item:Q,index:number)=>review.includes(item.id)?"review":hasResponse(answers[item.id])?"answered":visited.includes(index)?"unanswered":"unvisited";
  const totalMarks=questions.reduce((sum,item)=>sum+item.marks,0);
  if(loading)return <TestSessionLoading/>;
- if(!testStarted&&totalQuestions>0&&!submitted)return <main className="ps2-ready ps2-cinematic"><div className="ps2-ready-card">
-  <div className="ps2-ready-brand"><BrandLogo tone="dark" size="wide"/></div>
+ if(!testStarted&&totalQuestions>0&&!submitted)return <main className="ps2-ready ps2-luxury"><div className="ps2-ready-card">
+  <div className="ps2-ready-brand"><BrandLogo tone="light" size="wide"/></div>
   <span className="ps2-ready-label">YOUR TEST IS READY</span>
-  {(launchCountdown!==null||launching)&&<>
-   <div className="ps2-count-stage" role="status" aria-live="polite" aria-atomic="true">
-    <div className="ps2-count-orbits" aria-hidden="true"/>
-    <div key={launching?"starting":launchCountdown} className="ps2-count-digit" data-starting={launching||launchCountdown===0}>{launching||launchCountdown===0?"Starting":launchCountdown}</div>
-   </div>
-   <div className="ps2-count-progress" aria-hidden="true"><span style={{width:(launching?100:Math.max(0,Math.min(100,((5-(launchCountdown??5))/5)*100)))+"%"}}/></div>
-  </>}
-  <h1>{launching?"Starting your test…":launchCountdown!==null?"Make it count.":"Ready to begin?"}</h1>
-  <p className="ps2-ready-subtitle">Your preparation meets its moment.</p>
-  <div className="ps2-ready-stats"><div><strong>{totalQuestions}</strong><small>Questions</small></div><div><strong>{untimed?"Untimed":duration??"—"}</strong><small>{untimed?"Practice":"Minutes"}</small></div><div><strong>{savedTotal}</strong><small>Marks</small></div></div>
-  <p className="ps2-ready-note">Your timer begins after the countdown. Answers are saved as you progress.</p>
+  <h1>{launching?"Starting your test…":"A moment to focus."}</h1>
+  {(launchCountdown!==null||launching)&&<div className="ps2-count-stage" role="status" aria-live="polite" aria-atomic="true">
+   <svg className="ps2-count-ring" viewBox="0 0 240 240" aria-hidden="true">
+    <defs><radialGradient id="ps2-c4-face"><stop stopColor="#fff"/><stop offset="1" stopColor="#e9e5ff"/></radialGradient><linearGradient id="ps2-c4-arc" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#4f46e5"/><stop offset="1" stopColor="#a8a0ff"/></linearGradient></defs>
+    <circle cx="120" cy="120" r="115" fill="none" stroke="#e4dfff"/>
+    <circle cx="120" cy="120" r="91" fill="url(#ps2-c4-face)" stroke="#fff" strokeWidth="5"/>
+    <circle cx="120" cy="120" r="106" fill="none" stroke="#e3dfff" strokeWidth="4"/>
+    <circle className="ps2-count-arc" cx="120" cy="120" r="106" pathLength="100" fill="none" stroke="url(#ps2-c4-arc)" strokeWidth="4" strokeDasharray="100" strokeDashoffset={100-20*Math.max(0,Math.min(5,launchCountdown??0))} transform="rotate(-90 120 120)"/>
+   </svg>
+   <div className="ps2-count-face"><div key={launching?"starting":launchCountdown} className="ps2-count-digit" data-starting={launching||launchCountdown===0}>{launching||launchCountdown===0?"Starting":launchCountdown}</div>{!launching&&launchCountdown!==0&&<span className="ps2-count-unit">SECONDS</span>}</div>
+  </div>}
+  <div className="ps2-ready-stats"><div><Grid3X3 size={17} aria-hidden="true"/><strong>{totalQuestions}</strong><small>Questions</small></div><div><Clock size={17} aria-hidden="true"/><strong>{untimed?"Untimed":duration??"—"}</strong><small>{untimed?"Practice":"Minutes"}</small></div><div><Flag size={17} aria-hidden="true"/><strong>{savedTotal}</strong><small>Marks</small></div></div>
+  <div className="ps2-ready-end"><strong>Ready when it counts.</strong><p className="ps2-ready-note">Your timer begins after the countdown. Answers are saved as you progress.</p></div>
   {error&&<p role="alert">{error}</p>}
   {launchCountdown===null&&!launching&&<>
    {hapticSupported&&<button type="button" className="ps2-haptic-toggle" aria-pressed={hapticEnabled} aria-label="Countdown haptic feedback" onClick={toggleCountdownHaptics}>Haptic feedback: {hapticEnabled?"On":"Off"}</button>}
