@@ -209,3 +209,40 @@
  .home [data-entered="true"]:focus-within{animation:none}
 }
 @media(prefers-reduced-motion:reduce){.home [data-entered="true"]{animation:none!important}}
+
+/* F3.2 — compact editorial FAQ, scoped to the public landing page. */
+.editorialFaq{padding:clamp(30px,4.5vw,62px) 0;scroll-margin-top:85px}
+.editorialFaqGrid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-template-areas:"heading questions" "support questions";gap:14px clamp(30px,5vw,76px);align-items:start;align-content:start}
+.editorialFaqHeading{grid-area:heading;display:grid;gap:9px;min-width:0;padding-top:7px}
+.editorialFaqHeading h2{font-size:clamp(29px,3.1vw,44px);line-height:1.12;letter-spacing:-.042em;margin:0;font-weight:700}
+.editorialFaqHeading h2 em{display:block;font-family:Georgia,"Times New Roman",serif;font-weight:400;color:#4f46e5;margin-top:3px}
+.editorialFaqQuestions{grid-area:questions;border-top:1px solid var(--mb-border);min-width:0}
+.editorialFaqItem{border-bottom:1px solid var(--mb-border)}
+.editorialFaqButton{display:flex;align-items:center;gap:12px;width:100%;min-height:49px;padding:11px 2px;border:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer;transition:color .18s ease}
+.editorialFaqNumber{flex:none;font-size:11px;letter-spacing:.03em;color:#8982c8;font-weight:600;font-variant-numeric:tabular-nums}
+.editorialFaqQuestion{flex:1;min-width:0;font-size:14px;line-height:1.4;font-weight:600}
+.editorialFaqButton svg{flex:none;width:16px;height:16px;color:#4f46e5;transition:transform .24s ease}
+.editorialFaqButton[aria-expanded="true"]{color:#4f46e5}
+.editorialFaqButton[aria-expanded="true"] svg{transform:rotate(45deg)}
+.editorialFaqButton:focus-visible,.editorialFaqSupport a:focus-visible{outline:2px solid #4f46e5;outline-offset:3px;border-radius:4px}
+.editorialFaqAnswer{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .25s ease,opacity .2s ease}
+.editorialFaqAnswer[data-open="true"]{grid-template-rows:1fr;opacity:1}
+.editorialFaqAnswerInner{min-height:0;overflow:hidden}
+.editorialFaqAnswer p{margin:0;padding:0 22px 13px 29px;color:var(--mb-muted);font-size:13px;line-height:1.6}
+.editorialFaqSupport{grid-area:support;align-self:start;display:flex;align-items:center;flex-wrap:wrap;gap:7px;color:var(--mb-muted);font-size:12px;line-height:1.4}
+.editorialFaqSupport>svg{width:16px;height:16px;flex:none;color:#4f46e5}
+.editorialFaqSupport a{display:inline-flex;align-items:center;gap:3px;color:#4f46e5;text-decoration:none;font-size:12px;font-weight:650;min-height:36px}
+.editorialFaqSupport a svg{width:12px;height:12px}
+@media(hover:hover) and (pointer:fine){.editorialFaqButton:hover{color:#4f46e5}.editorialFaqSupport a:hover{text-decoration:underline}}
+@media(max-width:767px){
+ .editorialFaq{padding:28px 0 32px}
+ .editorialFaqGrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "questions" "support";gap:12px}
+ .editorialFaqHeading{gap:6px;padding:0}
+ .editorialFaqHeading h2{font-size:clamp(25px,6.5vw,32px)}
+ .editorialFaqButton{min-height:44px;padding:10px 1px;gap:9px}
+ .editorialFaqQuestion{font-size:13px}
+ .editorialFaqAnswer p{padding:0 18px 11px 24px;font-size:12px}
+ .editorialFaqSupport{gap:6px;font-size:11px}
+ .editorialFaqSupport a{margin-left:auto;font-size:12px;min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){.editorialFaqAnswer,.editorialFaqButton,.editorialFaqButton svg{transition:none}}
