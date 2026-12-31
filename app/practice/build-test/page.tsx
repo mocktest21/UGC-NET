@@ -1,4 +1,5 @@
 "use client";
+import {recordFeature} from "@/lib/student/feature-usage";
 import PracticeShell from "../PracticeShell";
 import Link from "next/link";
 import {ArrowLeft,ArrowRight,Check,ChevronDown,ChevronUp,Layers,Minus,Plus} from "lucide-react";
@@ -61,7 +62,7 @@ export default function StudentBuildTestPage(){
     const eligible=exam.papers.filter(p=>p.subjects.length>0),allowed=eligible.map(p=>({id:p.id,name:paperLabel(exam,p),code:p.code}));
     const preferred=eligible.find(p=>p.subjects.some(s=>s.id===exam.selected_subject_id));const preferredSubject=preferred?.subjects.find(s=>s.id===exam.selected_subject_id);
     const requested=allowed.find(p=>p.id===requestedPaper||p.code===requestedPaper)?.id||window.sessionStorage.getItem("mm-practice-paper")||"";
-    if(live){setExamId(exam.id);setExamName(exam.name);setPaperOptions(eligible);setPapers(allowed);setPreferredSubjectId(preferredSubject?.id||"");setPaper2Name(preferredSubject?.name||"");setPaperId(allowed.some(p=>p.id===requested)?requested:preferred?.id||allowed[0]?.id||"");if(!allowed.length)setError("No eligible papers or subjects are available.");window.sessionStorage.removeItem("mm-practice-paper");}
+    if(live){void recordFeature("build_test",exam.id);setExamId(exam.id);setExamName(exam.name);setPaperOptions(eligible);setPapers(allowed);setPreferredSubjectId(preferredSubject?.id||"");setPaper2Name(preferredSubject?.name||"");setPaperId(allowed.some(p=>p.id===requested)?requested:preferred?.id||allowed[0]?.id||"");if(!allowed.length)setError("No eligible papers or subjects are available.");window.sessionStorage.removeItem("mm-practice-paper");}
    }catch(loadError){
     if(live)setError(loadError instanceof Error?loadError.message:"Unable to load the practice builder. Please try again.");
    }finally{
@@ -120,7 +121,7 @@ useEffect(()=>{const paper=paperOptions.find(p=>p.id===paperId);const rows=paper
   });
   const result=data as {test_id?:string;attempt_id?:string;question_count?:number}|null;
   if(error||!result?.test_id||!result?.attempt_id)throw new Error(error?.message||"Could not prepare your practice test.");
-  const params=new URLSearchParams({test:result.test_id,attempt:result.attempt_id,minutes:String(minutes)});
+  void recordFeature("build_test",examId,paperId,subjectId);const params=new URLSearchParams({test:result.test_id,attempt:result.attempt_id,minutes:String(minutes)});
   router.push("/practice/session?"+params.toString());
   }catch(e){setError(e instanceof Error?e.message:"Could not prepare your practice test.");starting.current=false;setBusy(false);}
  }

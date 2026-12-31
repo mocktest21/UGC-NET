@@ -1,4 +1,5 @@
 "use client";
+import {recordFeature} from "@/lib/student/feature-usage";
 
 import Link from "next/link";
 import {InstallAppCard} from "@/components/pwa/PwaProvider";
@@ -154,6 +155,7 @@ export default function StudyDesk(){
    const db=createSupabaseBrowserClient();
    const {data,error}=await db.rpc("student_start_assessment",{p_request:{request_id:crypto.randomUUID(),mode:"smart_quiz",exam_id:exam?.id,stage_id:stage,source:"revision"}});
    if(error||!data?.test_id||!data?.attempt_id)throw new Error("No eligible questions");
+   void recordFeature("smart_quiz",exam?.id);
    router.push("/practice/session?"+new URLSearchParams({test:data.test_id,attempt:data.attempt_id,minutes:String(Math.ceil(Number(data.duration_seconds||60)/60))}).toString());
   }catch{setRevisionError("A Smart Quiz could not be started. Review your notebook or try again.");actionBusy.current=false;setStarting(false);}
  }

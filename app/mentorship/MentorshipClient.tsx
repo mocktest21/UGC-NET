@@ -1,4 +1,5 @@
 "use client";
+import {recordFeature} from "@/lib/student/feature-usage";
 import Link from "next/link";
 import {useSearchParams} from "next/navigation";
 import {useEffect,useMemo,useState} from "react";
@@ -50,12 +51,12 @@ function Profile({mentor,preview,initialSession}:{mentor:Mentor;preview:boolean;
 export default function MentorshipClient(){
  const params=useSearchParams(),preview=params.get("preview")==="1",id=params.get("mentor"),sessionId=params.get("session"),checkout=params.get("checkout")==="1",requestedTab=params.get("tab");
  const [realMentors,setRealMentors]=useState<Mentor[]>([]),[catalogLoading,setCatalogLoading]=useState(!preview),[catalogError,setCatalogError]=useState(""),[catalogRev,setCatalogRev]=useState(0);
- useEffect(()=>{if(preview)return;let alive=true;setCatalogLoading(true);setCatalogError("");async function load(){try{const all:CatalogRow[]=[];for(let page=1;page<=20;page++){const rows=await mentorRpc("student_mentor_catalog",{p_page:page});if(!Array.isArray(rows))throw Error("Catalogue unavailable.");all.push(...rows);if(rows.length<50)break;}const mapped=await Promise.all(all.map(async m=>({...m,photoUrl:await mentorPhoto(m.photo_path),experienceYears:m.experience_years,reviewCount:m.review_count,completedSessions:m.completed_sessions,rating:m.rating==null?undefined:Number(m.rating)})));if(alive)setRealMentors(mapped);}catch{if(alive)setCatalogError("Could not load mentors. Please retry.");}finally{if(alive)setCatalogLoading(false);}}void load();return()=>{alive=false}},[preview,catalogRev]);
+ useEffect(()=>{if(preview)return;let alive=true;setCatalogLoading(true);setCatalogError("");async function load(){try{const all:CatalogRow[]=[];for(let page=1;page<=20;page++){const rows=await mentorRpc("student_mentor_catalog",{p_page:page});if(!Array.isArray(rows))throw Error("Catalogue unavailable.");all.push(...rows);if(rows.length<50)break;}const mapped=await Promise.all(all.map(async m=>({...m,photoUrl:await mentorPhoto(m.photo_path),experienceYears:m.experience_years,reviewCount:m.review_count,completedSessions:m.completed_sessions,rating:m.rating==null?undefined:Number(m.rating)})));if(alive){setRealMentors(mapped);void recordFeature("mentorship");}}catch{if(alive)setCatalogError("Could not load mentors. Please retry.");}finally{if(alive)setCatalogLoading(false);}}void load();return()=>{alive=false}},[preview,catalogRev]);
  const mentors=preview?previewMentors:realMentors;
  const [tab,setTab]=useState<"explore"|"sessions">(requestedTab==="sessions"?"sessions":"explore"),[query,setQuery]=useState(""),[subject,setSubject]=useState("all");
  useEffect(()=>{setTab(requestedTab==="sessions"?"sessions":"explore")},[requestedTab]);
  const subjects=useMemo(()=>Array.from(new Set(mentors.flatMap(m=>m.subjects))).sort(),[mentors]);
- const visible=mentors.filter(m=>(subject==="all"||m.subjects.includes(subject))&&[m.name,m.headline,...m.subjects,...m.expertise,...(m.qualifications||[])].filter(Boolean).join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+ const visible=mentors.filter(m=>(subject==="all"||m.subjects.length===0||m.subjects.includes(subject))&&[m.name,m.headline,...m.subjects,...m.expertise,...(m.qualifications||[])].filter(Boolean).join(" ").toLowerCase().includes(query.trim().toLowerCase()));
  const mentor=mentors.find(m=>m.id===id),session=mentor?.sessions.find(s=>s.id===sessionId);
  const [reviewRows,setReviewRows]=useState<Mentor["reviews"]>([]);useEffect(()=>{setReviewRows([]);if(preview||!id)return;let alive=true;void mentorRpc("student_mentor_reviews",{p_mentor_id:id,p_page:1}).then(rows=>{if(alive&&Array.isArray(rows))setReviewRows(rows.map(r=>({...r,text:r.text||""})));}).catch(()=>{});return()=>{alive=false}},[preview,id]);
  if(!preview&&catalogLoading&&requestedTab!=="sessions")return <section className="mb-mentor-wrap"><div className="mb-mentor-card mb-mentor-empty"><h2>Loading mentors…</h2></div></section>;

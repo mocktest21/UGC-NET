@@ -55,7 +55,7 @@ export default function MentorshipCheckout({mentor,session,preview,backHref}:{me
     <button type="button" aria-expanded={preferences} aria-controls="mb-checkout-optional" onClick={()=>setPreferences(v=>!v)}><PlusCircle size={17}/><span>Add session preferences (optional)</span><ChevronDown size={16} className={preferences?"mb-checkout-rotated":""}/></button>
     {preferences&&<div id="mb-checkout-optional" className="mb-checkout-optional">
      {preview&&<><label htmlFor="mb-session-notes">Discussion notes (optional)</label><textarea id="mb-session-notes" maxLength={1000} rows={3} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Anything you want your mentor to know?"/></>}
-     <label className="mb-checkout-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>Share my preparation analytics with this mentor<small>{preview?"Optional. No analytics are shared in this preview.":"Optional. Only an assigned verified mentor account can access permitted preparation summaries; you can revoke consent."}</small></span></label>
+     <label className="mb-checkout-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>Share my selected exam’s preparation analytics with this mentor<small>{preview?"Optional. No analytics are shared in this preview.":"Optional. Only the assigned mentor account can access summaries for the exam selected when you book; you can revoke consent."}</small></span></label>
     </div>}
    </section>
   </div>
