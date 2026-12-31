@@ -1,4 +1,4 @@
-import type {Metadata} from "next";
 import {ExamCatalogue} from "../ExamDiscovery";
-export const metadata:Metadata={title:"Explore Exams | Mock Buddy",description:"Explore competitive exam preparation options on Mock Buddy, including UGC NET and upcoming examinations."};
+import {publicMetadata} from "../seo-content";
+export const metadata=publicMetadata("Competitive Exam Preparation | Mock Buddy","Explore UGC NET, SSC CGL, SSC CHSL, SSC MTS, Bank PO, JEE Main, NEET UG and Joint CSIR UGC NET preparation resources and practice availability.","/exams");
 export default function Page(){return <ExamCatalogue/>}
