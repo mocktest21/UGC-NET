@@ -68,3 +68,25 @@
 @keyframes quickIn{from{opacity:0;scale:.97;translate:0 5px}to{opacity:1;scale:1;translate:0 0}}
 @media(max-width:640px){.quickView{width:min(340px,calc(100vw - 24px))}.quickTitle h3{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.quickView,.quickView *{animation:none!important;transition:none!important}}
+
+/* Responsive portrait quick view with reversible motion. */
+.quickView{box-sizing:border-box;width:min(clamp(280px,23vw,340px),calc(100vw - 24px));animation:quickIn .28s cubic-bezier(.16,1,.3,1) both}
+.quickView[data-closing=true]{animation:quickOut .22s cubic-bezier(.4,0,.7,1) both;pointer-events:none}
+@keyframes quickOut{from{opacity:1;scale:1;translate:0 0}to{opacity:0;scale:.96;translate:0 8px}}
+@media(max-width:640px){
+ .quickView{width:min(254px,calc(100vw - 32px));border-radius:21px;max-height:calc(100dvh - 32px)}
+ .quickHeader{flex-direction:column;text-align:center;gap:12px;padding:26px 17px 21px}
+ .quickHeader .logo{width:76px;height:76px;border-radius:16px;padding:7px}
+ .quickTitle{padding:0;width:100%}
+ .quickTitle h3{font-size:23px;line-height:1.17}
+ .quickTitle small{font-size:10px;margin-bottom:7px}
+ .quickClose{width:36px;height:36px;top:7px;right:7px}
+ .quickBody{padding:17px 18px 19px}
+ .quickDescription{font-size:13px;line-height:1.65;margin-bottom:16px}
+ .quickMeta{grid-template-columns:1fr;gap:12px;padding-bottom:15px}
+ .quickMeta>div+div{border-top:1px solid #eeeef6;padding-top:12px}
+ .quickMeta small{font-size:11px}
+ .quickMeta strong{font-size:13px}
+ .quickLink{margin-top:15px;min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){.quickView,.quickView[data-closing=true]{animation:none!important}}
