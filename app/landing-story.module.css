@@ -134,3 +134,60 @@
  .chapter:nth-child(even)>div:last-child{grid-column:1}
  .chapter:nth-child(even)>.copy{padding-left:clamp(0px,1vw,16px)}
 }
+
+/* Product-first chapters: fewer devices, distinct illustrations, less copy. */
+.chapter{min-height:0;padding:26px 0}
+.copy{gap:9px}
+.copy p{max-width:330px;font-size:15px}
+.featureName{font-size:12px}
+.visual{justify-content:center;align-items:center;min-height:0;max-width:680px}
+.visual[data-kind="laptop"] .laptop{width:min(91%,540px)}
+.visual[data-kind="exam"]{align-items:flex-end}
+.visual[data-kind="phone"] .phone{width:min(47%,205px);margin:0;aspect-ratio:.53}
+.visual[data-kind="phone"] .phone .screenBody{padding:5cqw;gap:4cqw}
+.visual[data-kind="phone"] .phone .screenBody h4{font-size:7cqw}
+.visual[data-kind="phone"] .phone .panel{padding:4cqw}
+.visual[data-kind="phone"] .phone .line{font-size:4.8cqw;padding:3cqw 0}
+.visual[data-kind="phone"] .phone .screenBody p,.visual[data-kind="phone"] .phone .action{font-size:4.6cqw}
+.visual[data-kind="phone"] .phone .screenNav{padding-top:9cqw}
+.floating{width:min(100%,450px);position:relative;container-type:inline-size;isolation:isolate;background:#fff;border:1px solid #e0dff1;border-radius:20px;box-shadow:0 16px 42px #312e8118;overflow:hidden}
+.floating .screenBody{padding:4cqw;gap:2.4cqw}
+.floating .screenBody h4{font-size:4.4cqw}
+.floating .screenBody p{font-size:2.8cqw}
+.floating .panel{padding:3cqw;gap:2cqw}
+.floating .panel b{font-size:3cqw}
+.floating .line{font-size:2.8cqw;padding:1.7cqw 0}
+.floating .action{font-size:2.8cqw;padding:2.2cqw}
+.floating .screenNav{padding:2cqw 4cqw}
+.floating .screenNav small{font-size:2.4cqw}
+.mentorVisual{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,460px)}
+.mentorCard{background:white;border:1px solid #e0dff1;border-radius:18px;padding:clamp(12px,2vw,22px);box-shadow:0 10px 28px #312e8112;display:grid;justify-items:start;gap:9px;min-width:0}
+.mentorCard:nth-child(2){transform:translateY(14px)}
+.mentorIcon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#eeedff;color:#4f46e5}
+.mentorIcon svg{width:23px;height:23px}
+.mentorCard strong{font-size:clamp(13px,1.6vw,18px);color:#25234c;line-height:1.3}
+.mentorCard small{font-size:11px;color:#666d84;line-height:1.4}
+.mentorAction{font-size:11px;color:#4338ca;font-weight:700}
+.progressVisual{width:min(100%,430px);display:flex;align-items:center;gap:22px;padding:24px;background:white;border:1px solid #e0dff1;border-radius:20px;box-shadow:0 12px 30px #312e8112}
+.goalRing{position:relative;flex:none;width:36%;aspect-ratio:1;display:grid;place-items:center}
+.goalRing svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.goalRing circle{fill:none;stroke-width:8}
+.goalRing .goalFill{stroke:#4f46e5;stroke-dasharray:67 100;stroke-linecap:round}
+.goalValue{text-align:center;font-size:clamp(20px,3vw,32px);font-weight:750;color:#4338ca;line-height:1.15}
+.goalValue small{display:block;font-size:10px;color:#686e83;font-weight:500}
+.goalCopy{min-width:0;display:grid;gap:8px}
+.goalCopy strong{font-size:clamp(16px,2vw,21px);color:#25234c}
+.goalCopy small{font-size:12px;color:#666d84}
+.goalCopy span{display:flex;align-items:center;gap:6px;font-size:11px;color:#4338ca;font-weight:600}
+.goalCopy svg{width:14px;height:14px}
+@media(max-width:640px){
+ .chapter{padding:20px 0;gap:4px}
+ .copy{gap:6px}.copy p{font-size:13px}
+ .visual{padding:10px 6px 15px}
+ .visual[data-kind="laptop"] .laptop{width:90%}
+ .visual[data-kind="phone"] .phone{width:min(44%,155px)}
+ .floating{width:94%;border-radius:15px}
+ .mentorVisual{width:94%;gap:8px;padding-bottom:8px}.mentorCard{padding:12px;gap:7px;border-radius:13px}.mentorCard:nth-child(2){transform:translateY(8px)}.mentorIcon{width:34px;height:34px;border-radius:10px}.mentorIcon svg{width:19px;height:19px}.mentorCard small{font-size:10px}
+ .progressVisual{width:94%;gap:13px;padding:15px;border-radius:15px}.goalCopy small{font-size:10px}
+}
+@media(prefers-reduced-motion:no-preference){.story :global([data-entered="true"]) .goalFill{animation:goalDraw .85s ease-out both}@keyframes goalDraw{from{stroke-dasharray:0 100}to{stroke-dasharray:67 100}}}
