@@ -1,0 +1,37 @@
+// Public UI smoke tests against the locally built app. No production credentials or writes.
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const base=process.env.SMOKE_BASE_URL||"http://127.0.0.1:3000";
+const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+const failed=[];let passed=0;
+const devices=[{name:"phone",width:390,height:844},{name:"tablet",width:768,height:1024},{name:"desktop",width:1440,height:900}];
+async function run(name,fn){try{await fn();passed++;console.log("PASS "+name)}catch(e){failed.push(name);console.error("FAIL "+name+": "+e.message)}}
+try{
+ for(const device of devices){
+  const context=await browser.newContext({viewport:{width:device.width,height:device.height},reducedMotion:"reduce",serviceWorkers:"block"});
+  // Explicitly prevent traffic to real Supabase, email providers and all external endpoints.
+  await context.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+  const page=await context.newPage();page.setDefaultTimeout(12000);
+  let errors=[];page.on("pageerror",e=>errors.push(e.message));
+  async function go(path){errors=[];const res=await page.goto(base+path,{waitUntil:"domcontentloaded"});assert.ok(res&&res.status()<400,"route HTTP status "+res?.status());await page.locator("body").waitFor({state:"visible"});}
+  async function layout(){await page.evaluate(()=>document.fonts.ready);const x=await page.evaluate(()=>({w:document.documentElement.scrollWidth,v:window.innerWidth}));assert.ok(x.w<=x.v+3,"horizontal overflow "+x.w+" > "+x.v);assert.deepEqual(errors,[],"uncaught page errors");}
+  await run(device.name+" homepage + sample quiz",async()=>{
+   await go("/");await page.getByRole("heading",{name:"Which approach best supports active learning?"}).waitFor();
+   const check=page.getByRole("button",{name:"Check answer",exact:true});assert.ok(await check.isDisabled());
+   await page.getByText("Discussing and applying concepts",{exact:true}).click();await check.click();
+   await page.getByText("That's correct.",{exact:true}).waitFor();
+   await page.getByRole("button",{name:"Save",exact:true}).click();assert.equal(await page.getByRole("button",{name:"Saved",exact:true}).getAttribute("aria-pressed"),"true");
+   await page.getByRole("button",{name:"Next question"}).click();
+   await page.getByText("Convenience sampling",{exact:true}).click();await check.click();await page.getByText("A useful learning moment.",{exact:true}).waitFor();
+   await page.getByRole("button",{name:"Next question"}).click();await page.getByText("To confirm how a message was understood",{exact:true}).click();await check.click();await page.getByRole("button",{name:"See result"}).click();
+   await page.getByText("You answered 2 of 3 correctly.",{exact:true}).waitFor();await page.getByRole("button",{name:"Try again"}).click();await page.getByRole("heading",{name:"Which approach best supports active learning?"}).waitFor();await layout();
+  });
+  await run(device.name+" login form",async()=>{await go("/login");await page.locator("#auth-email").waitFor();assert.equal(await page.locator("#auth-password").getAttribute("type"),"password");await page.getByRole("button",{name:"Show password"}).click();assert.equal(await page.locator("#auth-password").getAttribute("type"),"text");await page.getByRole("button",{name:"Hide password"}).click();await layout();});
+  await run(device.name+" signup form",async()=>{await go("/signup");await page.locator("#auth-name").waitFor();assert.equal(await page.locator("#auth-password").getAttribute("minlength"),"8");assert.equal(await page.locator("form").evaluate(f=>f.checkValidity()),false);await layout();});
+  for(const path of ["/about","/contact","/privacy","/terms","/forgot-password","/reset-password"])await run(device.name+" "+path,async()=>{await go(path);await layout();});
+  for(const path of ["/dashboard","/practice","/practice/build-test","/analytics","/personal-notebook","/live-test","/profile","/mentorship","/practice/session","/practice/result","/profile/support","/profile/notifications","/profile/question-reports"])await run(device.name+" unauthenticated "+path,async()=>{await go(path);await page.waitForURL(u=>u.pathname==="/login",{timeout:15000});await page.locator("#auth-email").waitFor();});
+  await run(device.name+" admin middleware guard",async()=>{await go("/admin");await page.waitForURL(u=>u.pathname==="/admin/login");await page.getByRole("heading",{name:"Admin login",exact:true}).waitFor();await layout();});
+  await context.close();
+ }
+}finally{await browser.close();}
+console.log("SMOKE SUMMARY "+passed+" passed, "+failed.length+" failed");if(failed.length){console.error(failed.join("\n"));process.exitCode=1;}
