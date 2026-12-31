@@ -2,12 +2,13 @@ import BrandLogo from "@/components/brand/BrandLogo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Inter } from "next/font/google";
-import { ArrowRight, BarChart3, BookOpen, Bookmark, CheckCircle2, GraduationCap, Plus, SlidersHorizontal, Target, RotateCcw, CircleX, MonitorSmartphone } from "lucide-react";
+import { ArrowRight, BarChart3, BookOpen, Bookmark, CheckCircle2, Plus, SlidersHorizontal, Target, RotateCcw, CircleX, MonitorSmartphone } from "lucide-react";
 import theme from "./styles/design-system.module.css";
 import s from "./landing-v2.module.css";
 import { SampleQuiz, LandingMotion } from "./LandingSample";
 import LandingHeader from "./LandingHeader";
 import LandingHero from "./LandingHero";
+import {ExamCarousel} from "./ExamDiscovery";
 import hero from "./landing-hero.module.css";
 
 const inter=Inter({subsets:["latin"],display:"swap"});
@@ -30,7 +31,8 @@ export default function Home(){return <div id="mb-landing-v2" className={`${them
  <LandingHeader/>
  <main>
   <LandingHero/>
-  <section className={hero.sampleSection} aria-label="Try Mock Buddy"><div className={s.wrap}><div className={hero.sampleLayout}><div className={hero.sampleCopy}><span className={s.kicker}>Experience Mock Buddy</span><h2>Try your first quiz.</h2><p>Three sample questions. Instant feedback. No account needed.</p></div><div id="sample" className={hero.sampleTarget}><SampleQuiz/></div></div><div className={s.examStrip} id="exams" data-reveal><div className={s.examStripTitle}><span className={s.examIcon}><GraduationCap size={24}/></span><div><strong>Preparing for UGC NET?</strong><small>Our first examination offering</small></div></div><div className={s.examSubjects}><span>Paper 1 · General</span><span>Paper 2 · Commerce</span><span>Paper 2 · Management</span></div><Link className={s.textLink} href="/signup">Explore UGC NET <ArrowRight size={16}/></Link></div></div></section>
+  <ExamCarousel/>
+  <section className={hero.sampleSection} aria-label="Try Mock Buddy"><div className={s.wrap}><div className={hero.sampleLayout}><div className={hero.sampleCopy}><span className={s.kicker}>Experience Mock Buddy</span><h2>Try your first quiz.</h2><p>Three sample questions. Instant feedback. No account needed.</p></div><div id="sample" className={hero.sampleTarget}><SampleQuiz/></div></div></div></section>
   <section className={s.section} id="features"><div className={s.wrap}><div className={s.sectionHead} data-reveal><span className={s.kicker}>From practice to progress</span><h2>One test. Three ways to get better.</h2><p>Don’t just collect scores. Use each practice session to decide what to do next.</p></div><div className={s.featureGrid}>
    <article className={s.feature} data-reveal><div className={s.featureNo}>01 / PRACTISE <SlidersHorizontal size={23}/></div><h3>Build your own test.</h3><p>Choose the paper, units, number of questions and duration. Focus on what matters today.</p><div className={s.mini} aria-hidden="true"><div className={s.miniTop}>Custom practice <small>Paper 1</small></div><div className={s.miniChips}><span>Teaching aptitude</span><span>Research aptitude</span></div><div className={s.miniRow}><span>Questions</span><b>20</b></div><div className={s.miniRow}><span>Duration</span><b>20 min</b></div><div className={s.miniButton}>Build test</div></div></article>
    <article className={s.feature} data-reveal data-delay="1"><div className={s.featureNo}>02 / UNDERSTAND <BarChart3 size={23}/></div><h3>Find your next focus.</h3><p>Compare accuracy across units and track how much of the available question bank you have attempted.</p><div className={s.mini} aria-hidden="true"><div className={s.miniTop}>Unit accuracy <small>Example</small></div><div className={s.miniRow}><span>Teaching aptitude</span><b>75%</b></div><div className={s.bar}><span style={{width:"75%"}}/></div><div className={s.miniRow}><span>Research aptitude</span><b>25%</b></div><div className={s.bar}><span style={{width:"25%"}}/></div><div className={s.miniInsight}><Target size={15}/> Revisit research aptitude</div></div></article>

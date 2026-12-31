@@ -79,7 +79,7 @@ export default function LandingHeader(){
      <span className={s.indicator} aria-hidden="true" style={{"--indicator-left":indicator.left+"px","--indicator-width":indicator.width+"px"} as CSSProperties}/>
      <a href="/" data-nav="home" data-active={current==="home"} aria-current={current==="home"?"page":undefined} onClick={e=>goSection(e,"home")}>Home</a>
      <div className={s.examAnchor} data-open={examOpen}>
-      <button ref={examTrigger} data-nav="exams" data-active={current==="exams"} type="button" className={s.examTrigger} aria-expanded={examOpen} aria-controls="mb-header-exam-panel" onClick={()=>openExam()}>Explore exams <ChevronDown size={15} aria-hidden="true"/></button>
+      <div className={s.examNavPair}><Link href="/exams" data-nav="exams" data-active={current==="exams"} className={s.examLink} onClick={closeAll}>Explore exams</Link><button ref={examTrigger} type="button" className={s.examTrigger} aria-label="Quick exam selection" aria-expanded={examOpen} aria-controls="mb-header-exam-panel" onClick={()=>openExam()}><ChevronDown size={15} aria-hidden="true"/></button></div>
       <div className={s.morph} data-open={examOpen} id="mb-header-exam-panel" inert={!examOpen}>
        <div className={s.morphGrid}><div className={s.morphInner}>{contents()}</div></div>
       </div>
@@ -92,8 +92,8 @@ export default function LandingHeader(){
    <div id="mb-mobile-header-menu" className={s.mobileExpansion} data-open={mobileOpen} inert={!mobileOpen}>
     <nav className={s.mobileInner} aria-label="Mobile navigation">
      <a href="/" onClick={e=>goSection(e,"home")}><span className={s.mobileIcon}><Home size={18}/></span>Home<ArrowRight size={15}/></a>
-     <button type="button" ref={mobileExamTrigger} aria-expanded={mobileExam} aria-controls="mb-mobile-exam-panel" onClick={()=>openExam(true)}><span className={s.mobileIcon}><GraduationCap size={18}/></span>Explore exams<ChevronDown size={16} className={mobileExam?s.rotated:undefined}/></button>
-     <div id="mb-mobile-exam-panel" className={s.mobileExamExpansion} data-open={mobileExam} inert={!mobileExam}><div className={s.mobileExamInner}>{contents()}</div></div>
+     <Link href="/exams" onClick={closeAll}><span className={s.mobileIcon}><GraduationCap size={18}/></span>Explore exams<ArrowRight size={15}/></Link>
+     
      <a href="#features" onClick={e=>goSection(e,"features")}><span className={s.mobileIcon}><LayoutGrid size={18}/></span>Features<ArrowRight size={15}/></a>
      <Link href="/about" onClick={closeAll}><span className={s.mobileIcon}><Info size={18}/></span>About us<ArrowRight size={15}/></Link>
      <Link href="/contact" onClick={closeAll}><span className={s.mobileIcon}><Mail size={18}/></span>Contact us<ArrowRight size={15}/></Link>
