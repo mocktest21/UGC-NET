@@ -16,21 +16,21 @@ function Logo({exam}:{exam:ExamItem}){const [failed,setFailed]=useState(false);r
 function Tile({exam}:{exam:ExamItem}){return <Link href={"/exams/"+exam.slug} className={s.tile} data-available={exam.available}><Logo exam={exam}/><strong>{exam.name}</strong><small>{availabilityLabel(exam)}</small></Link>}
 function Disclaimer(){return <p className={s.disclaimer}>Independent exam preparation platform. Logos identify examination bodies only; no affiliation or endorsement is implied.</p>}
 export function ExamCarousel(){
- const {exams,status}=useCatalog(),win=useRef<HTMLDivElement>(null),root=useRef<HTMLElement>(null),[paused,setPaused]=useState(false),[reduced,setReduced]=useState(false),[visible,setVisible]=useState(false),[index,setIndex]=useState(0),[positions,setPositions]=useState(1);
+ const {exams}=useCatalog(),win=useRef<HTMLDivElement>(null),root=useRef<HTMLElement>(null),[paused,setPaused]=useState(false),[reduced,setReduced]=useState(false),[visible,setVisible]=useState(false),[index,setIndex]=useState(0),[positions,setPositions]=useState(1);
  const hover=useRef(false),focus=useRef(false),userPaused=useRef(false);
  useEffect(()=>{const m=window.matchMedia("(prefers-reduced-motion: reduce)");const sync=()=>setReduced(m.matches);sync();m.addEventListener("change",sync);return()=>m.removeEventListener("change",sync)},[]);
  const update=useCallback(()=>{const el=win.current;if(!el)return;const max=Math.max(0,el.scrollWidth-el.clientWidth),tile=el.querySelector<HTMLElement>("a"),step=(tile?.offsetWidth||104)+12,n=Math.max(1,Math.ceil(max/step)+1);setPositions(n);setIndex(max?Math.min(n-1,Math.round(el.scrollLeft/max*(n-1))):0)},[]);
  useEffect(()=>{const el=win.current;if(!el)return;const observer=new ResizeObserver(update);observer.observe(el);if(el.firstElementChild)observer.observe(el.firstElementChild);update();return()=>observer.disconnect()},[update,exams.length]);
  useEffect(()=>{const el=root.current;if(!el)return;if(!("IntersectionObserver" in window)){setVisible(true);return}const obs=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{threshold:.15});obs.observe(el);return()=>obs.disconnect()},[]);
  const move=useCallback((dir:number,auto=false)=>{const el=win.current;if(!el)return;const step=(el.querySelector<HTMLElement>("a")?.offsetWidth||104)+12,max=el.scrollWidth-el.clientWidth;if(max<=1)return;let next=el.scrollLeft+dir*step;if(auto&&el.scrollLeft>=max-3)next=0;el.scrollTo({left:Math.max(0,Math.min(max,next)),behavior:reduced?"instant":"smooth"})},[reduced]);
- useEffect(()=>{if(paused||reduced||!visible)return;const timer=window.setInterval(()=>{if(!document.hidden&&!hover.current&&!focus.current&&!userPaused.current)move(1,true)},4500);return()=>window.clearInterval(timer)},[paused,reduced,visible,move]);
+ useEffect(()=>{if(paused||reduced||!visible)return;const timer=window.setInterval(()=>{if(!document.hidden&&!hover.current&&!focus.current&&!userPaused.current)move(1,true)},2800);return()=>window.clearInterval(timer)},[paused,reduced,visible,move]);
  function stop(){userPaused.current=true;setPaused(true)}
  return <section ref={root} className={s.section} id="exams" aria-labelledby="exam-discovery-heading">
- <div className={s.head}><p className={s.kicker}>Find your exam</p><h2 id="exam-discovery-heading">Different exams. One ambition.</h2><p>Find your next preparation journey.</p></div>
+ <div className={s.head}><p className={s.kicker}>Find your exam</p><h2 id="exam-discovery-heading">Different exams. One buddy.</h2><p>Start your preparation journey.</p></div>
  <div className={s.window} ref={win} onScroll={update} onPointerEnter={e=>{if(e.pointerType==="mouse")hover.current=true}} onPointerLeave={()=>{hover.current=false}} onPointerDown={e=>{if(e.pointerType!=="mouse")stop()}} onFocusCapture={()=>{focus.current=true}} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))focus.current=false}} tabIndex={0} aria-label="Swipe to explore exams"><div className={s.track}>{exams.map(e=><Tile exam={e} key={e.slug}/>)}</div></div>
  {positions>1&&<div className={s.controls}><button aria-label="Previous exams" type="button" disabled={index===0} onClick={()=>{stop();move(-1)}}><ArrowLeft size={17}/></button><div className={s.dots} aria-hidden="true">{Array.from({length:Math.min(positions,7)},(_,i)=><span key={i} data-active={i===Math.round(index/Math.max(1,positions-1)*(Math.min(positions,7)-1))}/>)}</div><button aria-label="Next exams" type="button" disabled={index>=positions-1} onClick={()=>{stop();move(1)}}><ArrowRight size={17}/></button>{!reduced&&<button aria-label={paused?"Resume scrolling":"Pause scrolling"} type="button" onClick={()=>{userPaused.current=!paused;setPaused(!paused)}}>{paused?<Play size={15}/>:<Pause size={15}/>}</button>}</div>}
  <div className={s.bottom}><Link className={s.cta} href="/exams">Explore all exams <span><ArrowRight size={18}/></span></Link></div>
- {status==="error"&&<p className={s.disclaimer}>Live availability could not be checked. Explore the catalogue for details.</p>}<Disclaimer/>
+
  </section>
 }
 export function ExamCatalogue(){
