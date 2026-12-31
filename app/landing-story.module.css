@@ -124,3 +124,13 @@
  .base{height:6px}
 }
 @media(max-width:350px){.chapter>div:last-child{margin-left:-28px}}
+
+/* Desktop editorial rhythm: alternate product and copy, retain chronological DOM order. */
+@media(min-width:901px){
+ .chapter>.copy{grid-column:1;grid-row:1}
+ .chapter>div:last-child{grid-column:2;grid-row:1}
+ .chapter:nth-child(even){grid-template-columns:minmax(0,1.28fr) minmax(0,.72fr)}
+ .chapter:nth-child(even)>.copy{grid-column:2}
+ .chapter:nth-child(even)>div:last-child{grid-column:1}
+ .chapter:nth-child(even)>.copy{padding-left:clamp(0px,1vw,16px)}
+}
