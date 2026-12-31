@@ -827,3 +827,32 @@
  .rs3-eff-missing-list>button>svg{flex-shrink:0}
  .rs3-accordion-view .rs3-panel[data-mobile-card=efficiency][data-mobile-open=true]>.rs3-mobile-close{min-height:44px}
 }
+
+
+/* Compact solution review only: preserve all question content and navigation. */
+.rs3 .rs3-question{font-size:var(--question-size,14px);gap:9px;padding:14px;min-width:0}
+.rs3 .rs3-question .rs3-stem{font-size:1em!important;font-weight:550;line-height:1.5!important;text-align:start;text-align-last:auto;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.rs3 .rs3-question .rs3-stimulus{font-size:.96em;font-weight:400;line-height:1.55;text-align:start;text-align-last:auto;padding:9px;border-radius:8px}
+.rs3 .rs3-question .rs3-options{gap:6px}
+.rs3 .rs3-question .rs3-option{padding:8px 9px;gap:8px;min-height:0;border-radius:8px}
+.rs3 .rs3-question .rs3-option-letter{width:25px;height:25px;flex-basis:25px;font-size:12px;border-radius:5px}
+.rs3 .rs3-question .rs3-option-copy{font-size:1em;line-height:1.48;font-weight:400;gap:3px}
+.rs3 .rs3-question .rs3-option .rs3-status{font-size:11px;line-height:1.35;font-weight:650;padding:2px 0;max-width:100%;white-space:normal}
+.rs3 .rs3-question .rs3-timing-strip{padding:6px 8px;font-size:12px;gap:5px}
+.rs3 .rs3-question .rs3-qhead,.rs3 .rs3-question .rs3-qhead>div{gap:5px}
+.rs3 .rs3-question .rs3-qhead small{font-size:11px}
+.rs3 .rs3-question .rs3-qtools{gap:4px}
+.rs3 .rs3-question .rs3-answer-summary{font-size:.92em;line-height:1.5;gap:4px}
+.rs3 .rs3-question .rs3-explanation{font-size:1em;font-weight:400;line-height:1.55;padding:9px 11px;gap:4px}
+.rs3 .rs3-question .rs3-explanation h3{font-size:13px;margin:0}
+.rs3 .rs3-question .rs3-explanation p{margin:0}
+.rs3 .rs3-question .rs3-qfooter{gap:6px}
+@media(max-width:700px){
+ .rs3 .rs3-question{padding:10px 9px 0;gap:8px}
+ .rs3 .rs3-question .rs3-stem{line-height:1.48!important}
+ .rs3 .rs3-question .rs3-option{padding:7px;gap:7px}
+ .rs3 .rs3-question .rs3-option-letter{width:24px;height:24px;flex-basis:24px}
+ .rs3 .rs3-question .rs3-qfooter{padding:5px 0}
+ .rs3 .rs3-question .rs3-qfooter .rs3-btn{min-height:44px}
+ .rs3 .rs3-question .rs3-qtools .rs3-btn{min-height:44px;padding-inline:8px;font-size:12px!important}
+}
