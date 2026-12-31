@@ -48,7 +48,16 @@ export function LandingMotion(){
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
   if(reduced.matches)return;
   const nodes=Array.from(root.querySelectorAll<HTMLElement>("[data-reveal], #exams > div:first-child, #exams > div:last-child, #faq details"));
-  const obs="IntersectionObserver" in window?new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.setAttribute("data-entered","true");obs?.unobserve(e.target);}});},{threshold:0.08}):null;
+  const mobile=window.matchMedia("(max-width: 767px), (hover: none) and (pointer: coarse)").matches;
+  // Start mobile motion just before entry; don't restart or flash already visible content.
+  const obs="IntersectionObserver" in window?new IntersectionObserver(entries=>{
+   entries.forEach(e=>{
+    if(!e.isIntersecting)return;
+    const deepInView=e.boundingClientRect.top<window.innerHeight*.55;
+    if(!mobile||!deepInView)e.target.setAttribute("data-entered","true");
+    obs?.unobserve(e.target);
+   });
+  },{threshold:mobile ? 0.01 : 0.08,rootMargin:mobile?"0px 0px 72px 0px":"0px"}):null;
   nodes.forEach(el=>{if(el.getBoundingClientRect().top>=window.innerHeight)obs?.observe(el)});
   const fine=window.matchMedia("(hover: hover) and (pointer: fine)");
   const tiltTargets=Array.from(root.querySelectorAll<HTMLElement>("[data-mb-tilt]"));
