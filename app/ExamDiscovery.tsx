@@ -1,7 +1,8 @@
 "use client";
-import {useEffect,useState,useRef} from "react";
+import {useEffect,useState,useRef,useLayoutEffect,type CSSProperties} from "react";
+import {createPortal} from "react-dom";
 import Link from "next/link";
-import {ArrowLeft,ArrowRight,Pause,Play,GraduationCap,BookOpen,Search} from "lucide-react";
+import {ArrowLeft,ArrowRight,ArrowUpRight,X,GraduationCap,BookOpen,Search} from "lucide-react";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import {roadmap,mergeExams,availabilityLabel,type ExamItem,type LiveExam} from "./exam-roadmap";
 import s from "./exam-discovery.module.css";
@@ -15,34 +16,89 @@ function useCatalog(){
 function Logo({exam}:{exam:ExamItem}){const [failed,setFailed]=useState(false);return <span className={s.logo}>{exam.logo&&!failed?<img src={exam.logo} alt={exam.authority+" logo"} width={72} height={58} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:<GraduationCap size={26} aria-hidden="true"/>}</span>}
 function Tile({exam,duplicate=false}:{exam:ExamItem;duplicate?:boolean}){return <Link tabIndex={duplicate?-1:undefined} href={"/exams/"+exam.slug} className={s.tile} data-mb-exam-card data-available={exam.available}><Logo exam={exam}/><strong>{exam.name}</strong><small>{availabilityLabel(exam)}</small></Link>}
 function Disclaimer(){return <p className={s.disclaimer}>Independent exam preparation platform. Logos identify examination bodies only; no affiliation or endorsement is implied.</p>}
+const previewInfo:Record<string,{tag:string;structure:string;tint:string;ink:string}>={
+ "ugc-net":{tag:"Teaching & research",structure:"Paper 1 & Paper 2",tint:"#eeeaff",ink:"#5142a8"},
+ "ssc-chsl":{tag:"Government careers",structure:"Tier 1 & Tier 2",tint:"#e5edff",ink:"#3059a5"},
+ "ssc-cgl":{tag:"Government careers",structure:"Tier 1 & Tier 2",tint:"#e5edff",ink:"#3059a5"},
+ "ssc-mts":{tag:"Government careers",structure:"Computer-based exam",tint:"#e5edff",ink:"#3059a5"},
+ "bank-po":{tag:"Banking careers",structure:"Prelims & Mains",tint:"#e6f4ee",ink:"#22745d"},
+ "jee-main":{tag:"Engineering entrance",structure:"Paper 1 / Paper 2",tint:"#fff0dd",ink:"#925914"},
+ "neet-ug":{tag:"Medical entrance",structure:"Single written exam",tint:"#fce8ef",ink:"#a13d67"},
+ "csir-ugc-net":{tag:"Science & research",structure:"Parts A, B & C",tint:"#e4f3f5",ink:"#21717d"}
+};
+type QuickPreview={exam:ExamItem;anchor:HTMLElement;activated:boolean};
+function ExamQuickView({preview,onClose,onEnter,onLeave}:{preview:QuickPreview;onClose:()=>void;onEnter:()=>void;onLeave:()=>void}){
+ const panel=useRef<HTMLDivElement>(null);
+ const [position,setPosition]=useState<{left:number;top:number}|null>(null);
+ const exam=preview.exam,info=previewInfo[exam.slug]||{tag:exam.category,structure:"See exam details",tint:"#eeeaff",ink:"#5142a8"};
+ useLayoutEffect(()=>{
+  const el=panel.current;if(!el)return;
+  const place=()=>{const a=preview.anchor.getBoundingClientRect(),b=el.getBoundingClientRect(),w=window.innerWidth,h=window.innerHeight;
+   const left=Math.max(12,Math.min(w-b.width-12,a.left+a.width/2-b.width/2));
+   const below=a.bottom+8,above=a.top-b.height-8;
+   const top=Math.max(12,Math.min(h-b.height-12,below+b.height<=h-12?below:above>=12?above:below));
+   setPosition({left,top})
+  };
+  place();const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(place):null;ro?.observe(el);
+  window.addEventListener("resize",place);return()=>{ro?.disconnect();window.removeEventListener("resize",place)}
+ },[preview.anchor]);
+ useEffect(()=>{if(preview.activated)panel.current?.querySelector<HTMLElement>("button")?.focus({preventScroll:true})},[preview]);
+ return createPortal(<div ref={panel} id="mb-exam-quick-view" role="dialog" aria-label={exam.name+" quick view"} className={s.quickView}
+ style={{"--quick-tint":info.tint,"--quick-ink":info.ink,left:position?.left??12,top:position?.top??12,visibility:position?"visible":"hidden"} as CSSProperties}
+ onPointerEnter={onEnter} onPointerLeave={e=>{if(e.pointerType==="mouse"&&!preview.activated)onLeave()}} onFocusCapture={onEnter}
+ onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget)&&!preview.activated)onLeave()}}>
+  <div className={s.quickHeader}><Logo key={exam.slug} exam={exam}/><div className={s.quickTitle}><small>{info.tag}</small><h3>{exam.name}</h3></div><button type="button" className={s.quickClose} aria-label="Close exam preview" onClick={onClose}><X size={17}/></button></div>
+  <div className={s.quickBody}><p className={s.quickDescription}>{exam.description}.</p><div className={s.quickMeta}><div><small>Exam body</small><strong>{exam.authority}</strong></div><div><small>Exam structure</small><strong>{info.structure}</strong></div></div><Link className={s.quickLink} href={"/exams/"+exam.slug}>Explore {exam.name}<span><ArrowUpRight size={18}/></span></Link></div>
+ </div>,document.body)
+}
 export function ExamCarousel(){
- const {exams}=useCatalog(),win=useRef<HTMLDivElement>(null),group=useRef<HTMLDivElement>(null),root=useRef<HTMLElement>(null),[paused,setPaused]=useState(false),[reduced,setReduced]=useState(false),[visible,setVisible]=useState(false);
- const hover=useRef(false),focus=useRef(false);
+ const {exams}=useCatalog(),win=useRef<HTMLDivElement>(null),group=useRef<HTMLDivElement>(null),root=useRef<HTMLElement>(null),[reduced,setReduced]=useState(false),[visible,setVisible]=useState(false),[preview,setPreview]=useState<QuickPreview|null>(null),[manualPause,setManualPause]=useState(false);
+ const hover=useRef(false),focus=useRef(false),touch=useRef(false),openTimer=useRef<number|undefined>(undefined),closeTimer=useRef<number|undefined>(undefined),resumeTimer=useRef<number|undefined>(undefined);
+ const clearTimers=()=>{window.clearTimeout(openTimer.current);window.clearTimeout(closeTimer.current)};
+ function close(restore=false){clearTimers();if(restore&&preview?.activated)preview.anchor.focus({preventScroll:true});setPreview(null)}
+ function scheduleClose(){clearTimers();closeTimer.current=window.setTimeout(()=>setPreview(p=>p?.activated?p:null),220)}
+ function show(exam:ExamItem,anchor:HTMLElement,activated=false){clearTimers();if(activated){setPreview({exam,anchor,activated:true});return}openTimer.current=window.setTimeout(()=>setPreview(p=>p?.activated?p:{exam,anchor,activated:false}),220)}
  useEffect(()=>{const m=window.matchMedia("(prefers-reduced-motion: reduce)");const sync=()=>setReduced(m.matches);sync();m.addEventListener("change",sync);return()=>m.removeEventListener("change",sync)},[]);
  useEffect(()=>{const el=root.current;if(!el)return;if(!("IntersectionObserver" in window)){setVisible(true);return}const obs=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{threshold:.05});obs.observe(el);return()=>obs.disconnect()},[]);
+ useEffect(()=>()=>{window.clearTimeout(openTimer.current);window.clearTimeout(closeTimer.current);window.clearTimeout(resumeTimer.current)},[]);
  useEffect(()=>{
-  if(paused||reduced||!visible)return;
+  if(!preview)return;
+  const outside=(e:PointerEvent)=>{const target=e.target as Node;if(!preview.anchor.contains(target)&&!document.getElementById("mb-exam-quick-view")?.contains(target)){clearTimers();setPreview(null)}};
+  const escape=(e:KeyboardEvent)=>{if(e.key==="Escape"){clearTimers();if(preview.activated)preview.anchor.focus({preventScroll:true});setPreview(null)}};
+  const scroll=(e:Event)=>{if(e.target===document||e.target===window||e.target===win.current){clearTimers();setPreview(null)}};
+  document.addEventListener("pointerdown",outside);document.addEventListener("keydown",escape);window.addEventListener("scroll",scroll,true);
+  return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape);window.removeEventListener("scroll",scroll,true)}
+ },[preview]);
+ useEffect(()=>{
+  if(preview||manualPause||reduced||!visible)return;
   const el=win.current,first=group.current;if(!el||!first)return;
   let frame=0,last=0,fraction=0;
   const tick=(now:number)=>{
    const elapsed=last?Math.min(now-last,50):0;last=now;
-   if(!document.hidden&&!hover.current&&!focus.current){
+   if(!document.hidden&&!hover.current&&!focus.current&&!touch.current){
     const width=first.getBoundingClientRect().width;
     if(width>0&&el.scrollWidth-el.clientWidth>=width-1){
-     fraction+=elapsed*.048;
-     const step=Math.floor(fraction);fraction-=step;
+     fraction+=elapsed*.048;const step=Math.floor(fraction);fraction-=step;
      if(step>0){const next=el.scrollLeft+step;el.scrollLeft=next>=width?next-width:next}
     }
    }else{fraction=0}
-   frame=requestAnimationFrame(tick);
+   frame=requestAnimationFrame(tick)
   };
-  frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);
- },[paused,reduced,visible,exams.length]);
+  frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame)
+ },[preview,manualPause,reduced,visible,exams.length]);
+ function renderTile(exam:ExamItem,duplicate=false){return <button type="button" key={exam.slug} tabIndex={duplicate?-1:0} className={s.tile+" "+s.previewTile} data-mb-exam-card data-available={exam.available} aria-haspopup="dialog" aria-expanded={preview?.exam.slug===exam.slug} onPointerEnter={e=>{if(e.pointerType==="mouse")show(exam,e.currentTarget)}} onPointerLeave={e=>{if(e.pointerType==="mouse")scheduleClose()}} onClick={e=>show(exam,e.currentTarget,true)}><Logo exam={exam}/><strong>{exam.name}</strong><small>{availabilityLabel(exam)}</small></button>}
  return <section ref={root} className={s.section} id="exams" aria-labelledby="exam-discovery-heading">
  <div className={s.head}><p className={s.kicker}>Find your exam</p><h2 id="exam-discovery-heading">Different exams. One buddy.</h2><p>Start your preparation journey.</p></div>
- <div className={s.window+" "+s.marqueeWindow} ref={win} onPointerEnter={e=>{if(e.pointerType==="mouse")hover.current=true}} onPointerLeave={()=>{hover.current=false}} onPointerDown={e=>{if(e.pointerType!=="mouse")setPaused(true)}} onFocusCapture={()=>{focus.current=true}} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))focus.current=false}} tabIndex={0} aria-label="Swipe to explore exams"><div className={s.marqueeTrack}><div className={s.marqueeGroup} ref={group}>{exams.map(e=><Tile exam={e} key={e.slug}/>)}</div>{!reduced&&[1,2].map(copy=><div className={s.marqueeGroup} key={copy} aria-hidden="true">{exams.map(e=><Tile exam={e} key={e.slug} duplicate/>)}</div>)}</div></div>
- {!reduced&&<div className={s.controls}><button aria-label={paused?"Resume scrolling":"Pause scrolling"} type="button" onClick={()=>setPaused(p=>!p)}>{paused?<Play size={15}/>:<Pause size={15}/>}</button></div>}
+ <div className={s.window+" "+s.marqueeWindow} ref={win}
+ onPointerEnter={e=>{if(e.pointerType==="mouse")hover.current=true}} onPointerLeave={()=>{hover.current=false;scheduleClose()}}
+ onPointerDown={e=>{if(e.pointerType!=="mouse"){window.clearTimeout(resumeTimer.current);touch.current=true}}}
+ onPointerUp={()=>{resumeTimer.current=window.setTimeout(()=>{touch.current=false},1800)}} onPointerCancel={()=>{resumeTimer.current=window.setTimeout(()=>{touch.current=false},1800)}}
+ onFocusCapture={()=>{focus.current=true}} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))focus.current=false}}
+ onKeyDown={e=>{if(e.target===e.currentTarget&&e.key===" "){e.preventDefault();setManualPause(v=>!v)}}}
+ tabIndex={0} aria-label={"Swipe to explore exams. Press Space to "+(manualPause?"resume":"pause")+" automatic scrolling."}>
+ <div className={s.marqueeTrack}><div className={s.marqueeGroup} ref={group}>{exams.map(e=>renderTile(e))}</div>{!reduced&&[1,2].map(copy=><div className={s.marqueeGroup} key={copy} aria-hidden="true">{exams.map(e=>renderTile(e,true))}</div>)}</div></div>
  <div className={s.bottom}><Link className={s.cta} data-mb-arrow href="/exams">Explore all exams <span><ArrowRight size={18}/></span></Link></div>
+ {preview&&<ExamQuickView preview={preview} onClose={()=>close(true)} onEnter={clearTimers} onLeave={scheduleClose}/>}
  </section>
 }
 export function ExamCatalogue(){
