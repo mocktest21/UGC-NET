@@ -15,7 +15,7 @@ function Brand({dark=false}:{dark?:boolean}) {
   return <Link href="/" className={s.brand} aria-label="Mock Buddy home"><BrandLogo tone={dark?"dark":"light"} size="wide"/></Link>;
 }
 
-function Highlight({children}:{children:ReactNode}){return <span className={s.authHighlight}>{children}<svg viewBox="0 0 170 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M3 10Q75-3 167 7" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" pathLength="1"/></svg><span className={s.authSparkle} aria-hidden="true">✦</span></span>;}
+function Highlight({children}:{children:ReactNode}){return <span className={s.authHighlight}>{children}<svg viewBox="0 0 170 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M3 10Q75-3 167 7" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" pathLength="1"/></svg></span>;}
 
 export function AuthShell({mode,title,intro,children}:Props) {
   if(mode==="login") return <main className={`${theme.theme} ${s.page} ${s.loginPage} ${inter.className}`}>
