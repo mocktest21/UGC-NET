@@ -14,8 +14,8 @@ export default function LandingHero(){
    </div>
   </div>
   <div className={s.journey}>
-   <svg className={s.desktopCurve} viewBox="0 0 840 214" role="img" aria-label="Illustrative preparation journey: Begin, Practise, Analyse, Improve, Your goal">
-    <defs><linearGradient id="mb-hero-area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#818cf8" stopOpacity=".22"/><stop offset="1" stopColor="#818cf8" stopOpacity="0"/></linearGradient><linearGradient id="mb-hero-line"><stop stopColor="#818cf8"/><stop offset=".78" stopColor="#4f46e5"/><stop offset="1" stopColor="#d97706"/></linearGradient></defs>
+   <svg className={s.desktopCurve} viewBox="0 0 840 214" preserveAspectRatio="none" role="img" aria-label="Illustrative preparation journey: Begin, Practise, Analyse, Improve, Your goal">
+    <defs><linearGradient id="mb-hero-area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#818cf8" stopOpacity=".12"/><stop offset="1" stopColor="#818cf8" stopOpacity="0"/></linearGradient><linearGradient id="mb-hero-line"><stop stopColor="#818cf8"/><stop offset=".78" stopColor="#4f46e5"/><stop offset="1" stopColor="#d97706"/></linearGradient></defs>
     <path className={s.area} d="M44 176C125 176 155 156 218 150S335 135 400 112S523 93 580 73S685 43 793 36V214H44Z" fill="url(#mb-hero-area)"/>
     <path d="M44 176C125 176 155 156 218 150S335 135 400 112S523 93 580 73S685 43 793 36" fill="none" stroke="#d5dcfa" strokeWidth="3" strokeLinecap="round"/>
     <path className={s.line} d="M44 176C125 176 155 156 218 150S335 135 400 112S523 93 580 73S685 43 793 36" pathLength="1" fill="none" stroke="url(#mb-hero-line)" strokeWidth="3.5" strokeLinecap="round"/>
