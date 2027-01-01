@@ -1,9 +1,10 @@
 "use client";
+import {useSmartField,FormSpinner} from "@/components/ui/SmartFormFeedback";
 import BrandLogo from "@/components/brand/BrandLogo";
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -13,6 +14,9 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const submitLock=useRef(false);
+  const field=useSmartField({requiredMessage:"Enter your email address.",invalidMessage:"Enter a valid email address.",validMessage:"Email format looks good"});
+  const passwordField=useSmartField({requiredMessage:"Enter your password.",quietValid:true});
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState("");
 
@@ -41,10 +45,12 @@ export default function AdminLoginPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(submitLock.current)return;
+    submitLock.current=true;
     setError("");
     setLoading(true);
-    const supabase = createSupabaseBrowserClient();
     try {
+      const supabase = createSupabaseBrowserClient();
       const { data, error: signInError } = await supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password,
@@ -58,7 +64,7 @@ export default function AdminLoginPage() {
       window.location.assign("/admin");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to sign in. Please try again.");
-      setLoading(false);
+      submitLock.current=false;setLoading(false);
     }
   }
 
@@ -88,21 +94,21 @@ export default function AdminLoginPage() {
             <span className="auth-kicker">ADMINISTRATOR SIGN IN</span>
             <h2>Admin login</h2>
             <p className="auth-intro">This login is only for authorised Mock Buddy administrators. Student accounts cannot enter the admin workspace.</p>
-            <form className="auth-form" onSubmit={handleSubmit}>
+            <form className="auth-form" onSubmit={handleSubmit} aria-busy={loading}>
               <label className="auth-field">
                 <span>Admin email address</span>
-                <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="admin@example.com" autoComplete="username" required />
+                <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="admin@example.com" autoComplete="username" required {...field.props} />{field.feedback}
               </label>
               <label className="auth-field">
                 <span>Password</span>
                 <div className="password-input">
-                  <input type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter admin password" autoComplete="current-password" required />
+                  <input type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter admin password" autoComplete="current-password" required {...passwordField.props} />
                   <button type="button" className="password-toggle" onClick={() => setShowPassword((value) => !value)}>{showPassword ? "Hide" : "Show"}</button>
-                </div>
+                </div>{passwordField.feedback}
               </label>
               {error && <div className="auth-notice" role="alert">{error}</div>}
               <button className="btn btn-primary auth-submit" type="submit" disabled={loading}>
-                {loading ? "Verifying access…" : "Sign in to admin"} <span>→</span>
+                {loading&&<FormSpinner/>}{loading ? "Verifying access…" : "Sign in to admin"} <span>→</span>
               </button>
             </form>
             <p className="auth-switch"><a href="/login">Student login</a></p>
