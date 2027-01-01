@@ -46,3 +46,28 @@ Desktop page-local headers and timed test windows remain unchanged. */
  nav.mm-bottom-nav.mb-signature-bottom>a.mm-bottom-link small{font-size:9px!important;letter-spacing:-.15px}
  nav.mm-bottom-nav.mb-signature-bottom>a.mm-bottom-link .mb-bottom-icon{width:31px;height:30px}
 }
+
+
+/* N1 — preserve six destinations and signature dark navigation. */
+@media(max-width:760px){
+ nav.mb-signature-bottom.mb-n1-nav{isolation:isolate}
+ nav.mb-signature-bottom.mb-n1-nav>.mb-n1-indicator{position:absolute;top:0;left:0;pointer-events:none;background:#e9e3ff;border-radius:10px;opacity:0;z-index:0;transition:transform 280ms cubic-bezier(.2,.75,.3,1),opacity 180ms ease}
+ nav.mb-signature-bottom.mb-n1-nav>a.mm-bottom-link{position:relative;z-index:1}
+ nav.mb-signature-bottom.mb-n1-nav>a.mm-bottom-link .mb-bottom-icon{background:transparent;color:#c2bddb;transition:color 180ms ease,transform 100ms ease}
+ nav.mb-signature-bottom.mb-n1-nav>a[data-nav-visual=true] .mb-bottom-icon{color:#4338ca}
+ nav.mb-signature-bottom.mb-n1-nav>a.mm-bottom-link small{color:#c5bfdf!important;transition:color 180ms ease}
+ nav.mb-signature-bottom.mb-n1-nav>a[data-nav-visual=true] small{color:#fff!important;font-weight:650}
+ nav.mb-signature-bottom.mb-n1-nav>a.mm-bottom-link:after{background:transparent}
+ nav.mb-signature-bottom.mb-n1-nav>a[data-nav-visual=true]:after{background:#b2a4ff}
+ nav.mb-signature-bottom.mb-n1-nav>a.mm-bottom-link:active .mb-bottom-icon{transform:scale(.94)}
+}
+@media(prefers-reduced-motion:reduce){
+ nav.mb-n1-nav>.mb-n1-indicator,nav.mb-n1-nav>a .mb-bottom-icon,nav.mb-n1-nav>a small{transition:none!important}
+ nav.mb-n1-nav>a:active .mb-bottom-icon{transform:none!important}
+}
+@media(min-width:761px){
+ header.mb-signature-header .mm-workspace-nav>a{transition:background-color 180ms ease,border-color 180ms ease,color 180ms ease}
+ header.mb-signature-header .mm-workspace-nav>a.active:after{animation:mb-n1-top-line 220ms ease-out both}
+}
+@keyframes mb-n1-top-line{from{transform:scaleX(.35);opacity:.5}to{transform:scaleX(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){header.mb-signature-header .mm-workspace-nav>a{transition:none}header.mb-signature-header .mm-workspace-nav>a.active:after{animation:none}}
