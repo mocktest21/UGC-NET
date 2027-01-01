@@ -12,6 +12,7 @@ import {readExamWorkspace,primaryExam} from "@/lib/student/exam-workspace";
 import "./analytics.css";
 import {useExpandMotion} from "@/components/ui/useExpandMotion";
 import {useChartMotion} from "@/components/ui/useChartMotion";
+import AchievementCelebration,{activeStudyStreak} from "@/components/ui/AchievementCelebration";
 
 type Range="today"|"week"|"month"|"quarter"|"all"|"custom";
 type Tab="overview"|"performance"|"syllabus";
@@ -78,6 +79,7 @@ export default function AnalyticsPage(){
  const [data,setData]=useState<Data|null>(null),[loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[error,setError]=useState(""),[retry,setRetry]=useState(0);
  const [tab,setTab]=useState<Tab>("overview"),[range,setRange]=useState<Range>("month"),[from,setFrom]=useState(""),[to,setTo]=useState(""),[open,setOpen]=useState(""),[paper,setPaper]=useState("PAPER_1"),[sort,setSort]=useState("priority"),[coverageFilter,setCoverageFilter]=useState<"all"|"not-started"|"in-progress"|"completed">("all"),[coverageSort,setCoverageSort]=useState<"syllabus"|"weakest">("syllabus"),[busy,setBusy]=useState(false);
  const request=useRef(0),lock=useRef(false);
+ const [achievementScope,setAchievementScope]=useState("");
  const [chartUnit,setChartUnit]=useState(""),[chartDifficulty,setChartDifficulty]=useState(""),[chartMock,setChartMock]=useState("");
  useChartMotion(".mban-shell","analytics",!loading);
  const today=todayKey();
@@ -99,7 +101,7 @@ export default function AnalyticsPage(){
     if(error||!data)throw new Error(error?.message||"Analytics unavailable");
     return data as Data;
    },20000,true);
-   if(active&&seq===request.current)setData(payload)
+   if(active&&seq===request.current){setData(payload);setAchievementScope(auth.user.id+":"+exam.id)}
   }catch(e){if(active&&seq===request.current){setData(null);setError(e instanceof Error?e.message:"Analytics unavailable")}}finally{if(active&&seq===request.current){setLoading(false);setRefreshing(false)}}})();
   return()=>{active=false};
  },[bounds.from,bounds.to,invalid,retry,router]);
@@ -138,6 +140,7 @@ export default function AnalyticsPage(){
  if(loading)return <MockMasterLoading variant="workspace" mascot="thinking-buddy" title="Finding your insights" message="Good practice deserves a closer look."/>;
  return <main className="an-page mban-shell" data-analytics-tab={tab}><StudentWorkspaceHeader/><div className="mban-wrap" aria-busy={refreshing}>
  <header className="mban-heading"><h1>Analytics</h1><div className="mban-heading-actions">{tab!=="syllabus"?<select aria-label="Date range" value={range} onChange={e=>setRange(e.target.value as Range)}>{[["today","Today"],["week","Last 7 days"],["month","Last 30 days"],["quarter","Last 90 days"],["all","All time"],["custom","Custom range"]].map(([v,n])=><option key={v} value={v}>{n}</option>)}</select>:<small>All-time coverage</small>}<button type="button" className="mban-icon-btn" disabled={refreshing} aria-label="Refresh analytics" onClick={()=>setRetry(n=>n+1)}><RefreshCw size={17} className={refreshing?"mban-spin":""}/></button></div></header>
+ {!refreshing&&!error&&!invalid&&!busy&&achievementScope&&data?.today===today&&data?.to===today&&Array.isArray(data?.activity)&&<AchievementCelebration key={achievementScope} scope={achievementScope} streak={activeStudyStreak(data.activity.map(d=>({day:d.activity_day,questions:d.questions})),today)}/>}
  <nav className="mban-tabs" aria-label="Analytics sections">{([{id:"overview",label:"Overview",Icon:LayoutDashboard},{id:"performance",label:"Performance",Icon:Activity},{id:"syllabus",label:"Syllabus Progress",Icon:BookOpenCheck}] as const).map(({id,label,Icon})=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>chooseTab(id)}><Icon size={15}/>{label}</button>)}</nav>
  {tab!=="syllabus"&&range==="custom"&&<div className="mban-custom"><label>From <input aria-label="From date" type="date" value={from} max={to||today} onChange={e=>setFrom(e.target.value)}/></label><label>To <input aria-label="To date" type="date" value={to} min={from||undefined} max={today} onChange={e=>setTo(e.target.value)}/></label></div>}
  {error&&<div className="mban-error" role="alert">{error} <button type="button" onClick={()=>setRetry(n=>n+1)}>Refresh</button></div>}
