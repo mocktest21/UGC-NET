@@ -51,39 +51,75 @@ function LatestAttempt({row,date}:{row:PracticeHistoryItem;date:string}){
   {known&&<div className={s.mobileLatestCounts}>{counts.map(x=><span key={x.label}><b style={{color:x.color}}>{compactNumber(x.value)}</b> {x.label}</span>)}</div>}
  </Link>;
 }
-function PracticeHistory({ctx,onNavigate}:{ctx:Context;onNavigate:(view:"mocks"|"pyq")=>void}){
- const [expanded,setExpanded]=useState(false),[page,setPage]=useState(0),[rows,setRows]=useState<PracticeHistoryItem[]>([]),[more,setMore]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(false),[retry,setRetry]=useState(0);
- useEffect(()=>{let active=true;setLoading(true);setError(false);const size=expanded?10:2,offset=expanded?page*size:0;
-  void(async()=>{const db=createSupabaseBrowserClient();
-   const {data,error}=await db.from("test_attempts").select("id,submitted_at,score,max_score,accuracy,correct_count,incorrect_count,unanswered_count,tests!inner(title,mode,exam_id,test_category)").eq("student_id",ctx.studentId).eq("tests.mode","practice").eq("tests.exam_id",ctx.examId).in("status",["submitted","auto_submitted"]).not("submitted_at","is",null).order("submitted_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+size);
-   if(error)throw error;
-   if(!active)return;
-   const items=data||[];setMore(items.length>size);
-   setRows(items.slice(0,size).map((a:any)=>{const test=Array.isArray(a.tests)?a.tests[0]:a.tests;const mock=test?.test_category==="full_length";return {id:a.id,title:test?.title||"Completed practice",type:mock?"Full-length mock":"Practice test",mock,date:a.submitted_at,score:finiteNumber(a.score),maxScore:finiteNumber(a.max_score),accuracy:finiteNumber(a.accuracy),correct:finiteNumber(a.correct_count),incorrect:finiteNumber(a.incorrect_count),skipped:finiteNumber(a.unanswered_count)};}));
-  })().catch(()=>{if(active){setError(true);setRows([]);setMore(false);}}).finally(()=>{if(active)setLoading(false)});
+const historyDate=(date:string)=>{const value=new Date(date);return Number.isFinite(value.getTime())?new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"}).format(value):"—"};
+function historyRow(a:any):PracticeHistoryItem{
+ const test=Array.isArray(a.tests)?a.tests[0]:a.tests;const pyq=test?.pyq_year!=null,mock=!pyq&&test?.test_category==="full_length";
+ return {id:a.id,title:test?.title||"Completed practice",type:pyq?"Previous year paper":mock?"Full-length mock":"Practice test",mock,date:a.submitted_at,score:finiteNumber(a.score),maxScore:finiteNumber(a.max_score),accuracy:finiteNumber(a.accuracy),correct:finiteNumber(a.correct_count),incorrect:finiteNumber(a.incorrect_count),skipped:finiteNumber(a.unanswered_count)};
+}
+function practiceHistoryQuery(ctx:Context){
+ return createSupabaseBrowserClient().from("test_attempts").select("id,submitted_at,score,max_score,accuracy,correct_count,incorrect_count,unanswered_count,tests!inner(title,mode,exam_id,test_category,pyq_year)").eq("student_id",ctx.studentId).eq("tests.mode","practice").eq("tests.exam_id",ctx.examId).in("status",["submitted","auto_submitted"]).not("submitted_at","is",null);
+}
+function PracticeHistory({ctx,onNavigate,onHistory}:{ctx:Context;onNavigate:(view:"mocks"|"pyq")=>void;onHistory:()=>void}){
+ const [rows,setRows]=useState<PracticeHistoryItem[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(false),[retry,setRetry]=useState(0);
+ useEffect(()=>{let active=true;setLoading(true);setError(false);
+  void(async()=>{const {data,error}=await practiceHistoryQuery(ctx).order("submitted_at",{ascending:false}).order("id",{ascending:false}).range(0,1);
+   if(error)throw error;if(active)setRows((data||[]).map(historyRow));
+  })().catch(()=>{if(active){setError(true);setRows([])}}).finally(()=>{if(active)setLoading(false)});
   return()=>{active=false};
- },[ctx.studentId,ctx.examId,expanded,page,retry]);
- const toggle=()=>{setLoading(true);setPage(0);setExpanded(v=>!v)};
- const formatDate=(date:string)=>{const value=new Date(date);return Number.isFinite(value.getTime())?new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"}).format(value):"—"};
- const historyRef=useRef<HTMLElement>(null);
- const openHistory=()=>{if(!expanded){setLoading(true);setPage(0);setExpanded(true)}requestAnimationFrame(()=>historyRef.current?.scrollIntoView({block:"start",behavior:"auto"}))};
- const compact=!expanded&&!loading&&!error&&rows.length>0;
- return <><MobilePractice onNavigate={onNavigate} onHistory={openHistory} examName={ctx.examName}/>
- <section ref={historyRef} className={s.history} data-compact={compact} aria-labelledby="practice-history-heading">
-  <div className={s.sectionHeading}><h2 id="practice-history-heading"><span className={s.bannerDesktop}>{expanded?"Practice history":"Recent practice"}</span><span className={s.bannerMobile}>{expanded?"Practice history":"Latest attempt"}</span></h2>{(expanded||more)&&<button type="button" className={`${s.historyLink} ${s.desktopHistoryLink}`} onClick={toggle} disabled={loading} aria-expanded={expanded}>{expanded?"Show recent":"View all results"}<ChevronRight size={15} aria-hidden="true"/></button>}{(expanded||rows.length>0)&&<button type="button" className={`${s.historyLink} ${s.mobileHistoryLink}`} onClick={toggle} disabled={loading} aria-expanded={expanded}>{expanded?"Show latest":"History"}<ChevronRight size={15} aria-hidden="true"/></button>}</div>
-  {compact&&<LatestAttempt row={rows[0]} date={formatDate(rows[0].date)}/>}
-
+ },[ctx.studentId,ctx.examId,retry]);
+ const compact=!loading&&!error&&rows.length>0;
+ return <><MobilePractice onNavigate={onNavigate} onHistory={onHistory} examName={ctx.examName}/>
+ <section className={s.history} data-compact={compact} aria-labelledby="practice-history-heading">
+  <div className={s.sectionHeading}><h2 id="practice-history-heading"><span className={s.bannerDesktop}>Recent practice</span><span className={s.bannerMobile}>Latest attempt</span></h2><button type="button" className={s.historyLink} onClick={onHistory}>All history <ChevronRight size={15} aria-hidden="true"/></button></div>
+  {compact&&<LatestAttempt row={rows[0]} date={historyDate(rows[0].date)}/>}
   <div className={s.historyPanel} aria-busy={loading}>
-   {loading?<div className={s.historyEmpty} role="status"><span className={s.historyEmptyIcon}><History size={24} aria-hidden="true"/></span><div className={s.historyEmptyCopy}><p>Loading practice history…</p></div></div>:error?<div className={s.historyEmpty} role="alert"><div className={s.historyEmptyCopy}><p>Practice history is temporarily unavailable.</p></div><button type="button" className={s.historyLink} onClick={()=>setRetry(n=>n+1)}>Retry</button></div>:rows.length===0?<div className={s.historyEmpty}><span className={s.historyEmptyIcon}><History size={24} aria-hidden="true"/></span><div className={s.historyEmptyCopy}><strong>{expanded&&page>0?"No more results.":"Your preparation journey starts here."}</strong><p>{expanded&&page>0?"Go back to the previous page.":"Your completed tests and scores will appear here."}</p></div>{!expanded&&<Link className={s.primary} href="/practice/build-test">Create first test <ArrowRight size={16}/></Link>}</div>:<>
+   {loading?<div className={s.historyEmpty} role="status"><span className={s.historyEmptyIcon}><History size={24} aria-hidden="true"/></span><div className={s.historyEmptyCopy}><p>Loading practice history…</p></div></div>:error?<div className={s.historyEmpty} role="alert"><div className={s.historyEmptyCopy}><p>Practice history is temporarily unavailable.</p></div><button type="button" className={s.historyLink} onClick={()=>setRetry(n=>n+1)}>Retry</button></div>:rows.length===0?<div className={s.historyEmpty}><span className={s.historyEmptyIcon}><History size={24} aria-hidden="true"/></span><div className={s.historyEmptyCopy}><strong>Your preparation journey starts here.</strong><p>Your completed tests and scores will appear here.</p></div><Link className={s.primary} href="/practice/build-test">Create first test <ArrowRight size={16}/></Link></div>:<>
     <div className={s.historyHeader} aria-hidden="true"><span>TEST</span><span>TYPE</span><span>DATE</span><span>SCORE</span><span/></div>
     {rows.map(row=><Link key={row.id} href={"/practice/result?"+new URLSearchParams({attempt:row.id}).toString()} className={s.historyRow} aria-label={"View result for "+row.title+(row.score!==null&&row.maxScore!==null?", score "+row.score+" out of "+row.maxScore:"")}>
-     <span className={s.historyName}><span className={s.historyIcon} data-mock={row.mock}><ClipboardList size={18} aria-hidden="true"/></span><span className={s.historyText}><strong>{row.title}</strong><small className={s.historyMobileType}>{row.type} · {formatDate(row.date)}</small></span></span>
-     <span className={s.historyType}>{row.type}</span><span className={s.historyDate}>{formatDate(row.date)}</span><strong className={s.historyScore}>{row.score!==null&&row.maxScore!==null?row.score+"/"+row.maxScore:"—"}</strong><span className={s.historyResult}><span>View result</span><ChevronRight size={16} aria-hidden="true"/></span>
+     <span className={s.historyName}><span className={s.historyIcon} data-mock={row.mock}><ClipboardList size={18} aria-hidden="true"/></span><span className={s.historyText}><strong>{row.title}</strong><small className={s.historyMobileType}>{row.type} · {historyDate(row.date)}</small></span></span>
+     <span className={s.historyType}>{row.type}</span><span className={s.historyDate}>{historyDate(row.date)}</span><strong className={s.historyScore}>{row.score!==null&&row.maxScore!==null?row.score+"/"+row.maxScore:"—"}</strong><span className={s.historyResult}><span>View result</span><ChevronRight size={16} aria-hidden="true"/></span>
     </Link>)}
    </>}
-   {expanded&&!loading&&!error&&(page>0||more)&&<div className={s.historyPager}><button type="button" disabled={page===0} onClick={()=>{setLoading(true);setPage(p=>Math.max(0,p-1))}}>Previous</button><span>Page {page+1}</span><button type="button" disabled={!more} onClick={()=>{setLoading(true);setPage(p=>p+1)}}>Next</button></div>}
   </div>
  </section></>;
+}
+type HistoryCategory="all"|"practice"|"mocks"|"pyq";
+function HistoryView({ctx}:{ctx:Context}){
+ const [category,setCategory]=useState<HistoryCategory>("all"),[query,setQuery]=useState(""),[search,setSearch]=useState(""),[dateRange,setDateRange]=useState("all"),[order,setOrder]=useState("latest"),[page,setPage]=useState(0),[rows,setRows]=useState<PracticeHistoryItem[]>([]),[more,setMore]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(false),[retry,setRetry]=useState(0);
+ const top=useRef<HTMLDivElement>(null);
+ const pendingSearch=query.trim()!==search;
+ useEffect(()=>{const timer=window.setTimeout(()=>{setPage(0);setSearch(query.trim())},250);return()=>window.clearTimeout(timer)},[query]);
+ useEffect(()=>{let active=true;setLoading(true);setError(false);const size=20,offset=page*size;
+  void(async()=>{
+   let q=practiceHistoryQuery(ctx);
+   if(category==="pyq")q=q.not("tests.pyq_year","is",null);
+   else if(category==="mocks")q=q.is("tests.pyq_year",null).eq("tests.test_category","full_length");
+   else if(category==="practice")q=q.is("tests.pyq_year",null).eq("tests.test_category","regular");
+   if(search)q=q.ilike("tests.title","%"+search.replace(/[\\%_*]/g,ch=>"\\"+ch)+"%");
+   if(dateRange!=="all")q=q.gte("submitted_at",new Date(Date.now()-Number(dateRange)*86400000).toISOString());
+   const ascending=order==="oldest";
+   const {data,error}=await q.order("submitted_at",{ascending}).order("id",{ascending}).range(offset,offset+size);
+   if(error)throw error;if(!active)return;
+   const items=data||[];setRows(items.slice(0,size).map(historyRow));setMore(items.length>size);
+  })().catch(()=>{if(active){setError(true);setRows([]);setMore(false)}}).finally(()=>{if(active)setLoading(false)});
+  return()=>{active=false};
+ },[ctx.studentId,ctx.examId,category,search,dateRange,order,page,retry]);
+ const reset=()=>{setQuery("");setSearch("");setCategory("all");setDateRange("all");setOrder("latest");setPage(0)};
+ const controls=<><select aria-label="History date range" value={dateRange} onChange={e=>{setDateRange(e.target.value);setPage(0)}}><option value="all">All dates</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select><select aria-label="Sort history" value={order} onChange={e=>{setOrder(e.target.value);setPage(0)}}><option value="latest">Latest first</option><option value="oldest">Oldest first</option></select></>;
+ const groups=new Map<string,PracticeHistoryItem[]>();for(const row of rows){const day=historyDate(row.date);const items=groups.get(day)||[];items.push(row);groups.set(day,items)}
+ const filtered=!!query||category!=="all"||dateRange!=="all"||order!=="latest";
+ const busy=loading||pendingSearch;
+ useFilterMotion("[data-mb-history-list]",JSON.stringify([category,search,dateRange,order,page]),!busy&&!error);
+ const move=(next:number)=>{setLoading(true);setPage(next);top.current?.scrollIntoView({block:"start",behavior:"auto"})};
+ return <section className={s.historyView} aria-label="Test history"><div ref={top} className={s.historyControls}>
+  <div className={s.historyCategories} role="group" aria-label="Test category">{([["all","All"],["practice","Practice"],["mocks","Mocks"],["pyq","PYQs"]] as const).map(([value,label])=><button key={value} type="button" aria-pressed={category===value} onClick={()=>{setCategory(value);setPage(0)}}>{label}</button>)}</div>
+  <div className={s.historyFilters}><SearchField value={query} onChange={setQuery} label="Search test history" placeholder="Search history"/><div className="mb-filter-desktop">{controls}{filtered&&<button type="button" className={s.historyLink} onClick={reset}>Reset</button>}</div><MobileGlassFilters count={Number(dateRange!=="all")+Number(order!=="latest")} onReset={reset} summary={busy?"Loading history":error?"History unavailable":rows.length+" attempts on this page"}>{controls}</MobileGlassFilters></div>
+ </div>
+ <div className={s.historyGroups} data-mb-history-list aria-busy={busy}>
+  {busy?<div className={s.historyStatus} role="status">Loading test history…</div>:error?<div className={s.historyStatus} role="alert">Test history is temporarily unavailable. <button type="button" className={s.historyLink} onClick={()=>setRetry(n=>n+1)}>Retry</button></div>:rows.length===0?<div className={s.historyStatus}><strong>No matching attempts</strong><p>{filtered?"Try another category or reset the filters.":"Your completed practice tests will appear here."}</p>{filtered&&<button type="button" className={s.historyLink} onClick={reset}>Reset filters</button>}</div>:Array.from(groups.entries()).map(([day,items])=><section key={day} className={s.historyDay}><header className={s.historyDayHeading}><h2>{day}</h2><small>{items.length} {items.length===1?"attempt":"attempts"}</small></header><div className={s.historyDayCard}>{items.map(row=><Link key={row.id} className={s.historyEliteRow} href={"/practice/result?"+new URLSearchParams({attempt:row.id}).toString()} aria-label={"View result for "+row.title+(row.score!==null&&row.maxScore!==null?", score "+row.score+" out of "+row.maxScore:"")}><span className={s.historyEliteTitle}><strong><MatchText text={row.title} query={search}/></strong><small>{row.type}</small></span><span className={s.historyEliteScore}><strong>{compactNumber(row.score)}{row.maxScore!==null&&<small>/{compactNumber(row.maxScore)}</small>}</strong><small>Score</small></span><span className={s.historyEliteAction} aria-hidden="true"><ArrowRight size={17}/></span></Link>)}</div></section>)}
+ </div>
+ {!busy&&!error&&(page>0||more)&&<div className={s.historyViewPager}><button type="button" disabled={page===0} onClick={()=>move(Math.max(0,page-1))}>Previous</button><span>Page {page+1}</span><button type="button" disabled={!more} onClick={()=>move(page+1)}>Next</button></div>}
+ </section>
 }
 type DynamicMock={id:string;title:string;description:string|null;exam_id:string;exam_name:string;subject_name:string|null;stage_name:string;question_count:number;duration_seconds:number;total_marks:number;max_attempts:number|null;show_solutions:boolean;attempts:number;previous_score:number|null;previous_max_score:number|null;has_active_attempt:boolean};
 function MockList({ctx}:{ctx:Context}){
@@ -127,22 +163,23 @@ function PyqList({ctx}:{ctx:Context}){
 }
 export default function PracticeCentre(){
  const router=useRouter();
- const [ctx,setCtx]=useState<Context|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[view,setView]=useState<"home"|"mocks"|"pyq">("home");
- useEffect(()=>{const change=()=>{const hash=window.location.hash;setView(hash==="#full-length-mocks"?"mocks":hash==="#pyqs"?"pyq":"home")};change();window.addEventListener("hashchange",change);return()=>window.removeEventListener("hashchange",change)},[]);
+ const [ctx,setCtx]=useState<Context|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[view,setView]=useState<"home"|"mocks"|"pyq"|"history">("home");
+ useEffect(()=>{const change=()=>{const hash=window.location.hash;setView(hash==="#full-length-mocks"?"mocks":hash==="#pyqs"?"pyq":hash==="#test-history"?"history":"home")};change();window.addEventListener("hashchange",change);return()=>window.removeEventListener("hashchange",change)},[]);
  useEffect(()=>{let active=true;void(async()=>{const db=createSupabaseBrowserClient();const {data:{user},error:authError}=await verifiedStudentForRead(db);if(authError||!user){router.replace("/login");return}if(user.user_metadata?.onboarding_completed!==true){router.replace("/onboarding");return}const exam=await readNavigationPracticeContext(db,user.id);const paperRows=exam.papers.map(p=>({...p,label:paperLabel(exam,p)})),subjectRows=paperRows.flatMap(p=>p.subjects.map(s=>({...s,paper_id:p.id})));const preferred=subjectRows.find(x=>x.id===exam.selected_subject_id)||null;if(active)setCtx({examId:exam.id,examName:exam.name,studentId:user.id,papers:paperRows,subjects:subjectRows,preferred});})().catch(()=>{if(active)setError("Practice Centre could not load your exam information. Refresh to try again.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[router]);
- function back(){window.history.pushState(null,"",window.location.pathname);setView("home");window.scrollTo(0,0)}
+ function back(){window.history.pushState(null,"",window.location.pathname+window.location.search);setView("home");window.scrollTo(0,0)}
  const mobileHome=view==="home"&&!!ctx&&!loading;
+ const openHistory=()=>{window.history.pushState(null,"",window.location.pathname+window.location.search+"#test-history");setView("history");window.scrollTo(0,0)};
  const navigatePractice=(next:"mocks"|"pyq")=>{setView(next);window.scrollTo(0,0)};
- return <PracticeShell><main className={`${s.main} ${mobileHome?s.mobilePracticeMain:""}`}>
+ return <PracticeShell><main className={`${s.main} ${mobileHome?s.mobilePracticeMain:view==="history"?s.historyViewMain:""}`}>
   {view!=="home"&&<button type="button" className={s.back} style={{border:0,background:"transparent",cursor:"pointer",padding:0}} onClick={back}><ArrowLeft size={17}/>Practice Centre</button>}
-  <div className={`${s.heading} ${mobileHome?s.homeHeading:""}`}><h1>{view==="home"?"Practice Centre":view==="mocks"?"Mock Tests":"Previous Year Questions"}</h1><span className={s.exam}><GraduationCap size={18}/>{ctx?.examName||"Primary exam"}{ctx?.preferred?" · "+ctx.preferred.name:""}</span></div>
+  <div className={`${s.heading} ${mobileHome?s.homeHeading:""}`}><h1>{view==="home"?"Practice Centre":view==="mocks"?"Mock Tests":view==="history"?"Test History":"Previous Year Questions"}</h1><span className={s.exam}><GraduationCap size={18}/>{ctx?.examName||"Primary exam"}{ctx?.preferred?" · "+ctx.preferred.name:""}</span></div>
   {error&&<div className={s.error} role="alert">{error} <button type="button" className={s.secondary} onClick={()=>window.location.reload()}>Retry</button></div>}
   {loading?<MockMasterLoading variant="builder" title="Preparing your practice centre…"/>:ctx&&(view==="home"?<>
    <div className={s.desktopPractice}><PreparationBanner/>
    <div className={`${s.sectionHeading} ${s.chooseHeading}`}><h2>Choose your practice</h2></div>
    <div className={s.cards}>{features.map(({tone,title,description,detail,action,href,Icon})=>{const content=<><span className={s.featureIcon} data-mb-card-icon><Icon size={25} aria-hidden="true"/></span><div className={s.copy}><h2>{title}</h2><p>{description}</p><span className={s.mobileDetail}>{tone==="pyq"?"Original papers":detail}</span></div><span className={s.features}>{detail}</span><span className={s.action}>{action}<ArrowRight size={17} aria-hidden="true" data-mb-card-arrow/></span><ChevronRight className={s.mobileChevron} data-mb-card-arrow size={18} aria-hidden="true"/></>;return tone==="build"?<Link key={tone} className={s.feature} data-mb-card data-mb-ripple="on" data-tone={tone} href={href}>{content}</Link>:<a key={tone} className={s.feature} data-mb-card data-mb-ripple="on" data-tone={tone} href={href} onClick={()=>{setView(tone==="mocks"?"mocks":"pyq");window.scrollTo(0,0)}}>{content}</a>})}</div>
-   </div><PracticeHistory ctx={ctx} onNavigate={navigatePractice}/>
-  </>:view==="mocks"?<MockList ctx={ctx}/>:<PyqList ctx={ctx}/>)}
+   </div><PracticeHistory ctx={ctx} onNavigate={navigatePractice} onHistory={openHistory}/>
+  </>:view==="history"?<HistoryView ctx={ctx}/>:view==="mocks"?<MockList ctx={ctx}/>:<PyqList ctx={ctx}/>)}
   <footer className={`${s.footer} ${mobileHome?s.desktopFooter:""}`}>Mock Buddy · Practice. Improve. Achieve.</footer>{mobileHome&&<footer className={s.mobileFooter}>A Buddy for Every Attempt.</footer>}
  </main></PracticeShell>;
 }
