@@ -1,6 +1,7 @@
 "use client";
+import {useSmartField} from "@/components/ui/SmartFormFeedback";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { Mail } from "lucide-react";
 import { AuthShell, AuthFeedback, AuthSubmit } from "@/components/auth/AuthShell";
 import s from "@/components/auth/auth-redesign.module.css";
@@ -11,9 +12,13 @@ export default function ForgotPasswordPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const submitLock=useRef(false);
+  const field=useSmartField({requiredMessage:"Enter your email address.",invalidMessage:"Enter a valid email address.",validMessage:"Email format looks good"});
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(submitLock.current)return;
+    submitLock.current=true;
     setMessage("");
     setError("");
     setLoading(true);
@@ -27,7 +32,7 @@ export default function ForgotPasswordPage() {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to send the reset email. Please try again.");
     } finally {
-      setLoading(false);
+      submitLock.current=false;setLoading(false);
     }
   }
 
@@ -36,7 +41,7 @@ export default function ForgotPasswordPage() {
       <form className={s.form} onSubmit={handleSubmit} aria-busy={loading}>
         <div className={s.field}>
           <label className={s.label} htmlFor="recovery-email">Email address</label>
-          <div className={s.inputGroup}><Mail size={19} aria-hidden="true"/><input id="recovery-email" name="email" type="email" value={email} onChange={event=>setEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" required/></div>
+          <div className={s.inputGroup}><Mail size={19} aria-hidden="true"/><input id="recovery-email" name="email" type="email" value={email} onChange={event=>setEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" required {...field.props}/></div>{field.feedback}
         </div>
         <AuthFeedback error={error} notice={message}/>
         <AuthSubmit loading={loading} label={message ? "Send another reset link" : "Send reset link"} loadingLabel="Sending…"/>
