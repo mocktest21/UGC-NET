@@ -10,6 +10,7 @@ import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import {verifiedStudentForRead,navigationRead,getNavigationRead} from "@/lib/student/navigation-cache";
 import {readExamWorkspace,primaryExam} from "@/lib/student/exam-workspace";
 import "./analytics.css";
+import {useExpandMotion} from "@/components/ui/useExpandMotion";
 
 type Range="today"|"week"|"month"|"quarter"|"all"|"custom";
 type Tab="overview"|"performance"|"syllabus";
@@ -101,7 +102,8 @@ export default function AnalyticsPage(){
  },[bounds.from,bounds.to,invalid,retry,router]);
  const chooseTab=(t:Tab)=>{setTab(t);setOpen("");setCoverageFilter("all")};
  const choosePaper=(v:string)=>{setPaper(v);setOpen("");setCoverageFilter("all")};
- const toggle=(id:string)=>{const next=open===id?"":id;setOpen(next);if(next&&window.matchMedia("(max-width:760px)").matches)requestAnimationFrame(()=>document.getElementById("mban-"+next)?.scrollIntoView({block:"start",behavior:"smooth"}))};
+ const captureExpand=useExpandMotion(".mban-panel,.mban-locked-unit",open);
+ const toggle=(id:string)=>{captureExpand();const next=open===id?"":id;setOpen(next);if(next&&window.matchMedia("(max-width:760px)").matches)requestAnimationFrame(()=>document.getElementById("mban-"+next)?.scrollIntoView({block:"start",behavior:"smooth"}))};
  const drill=async(code:string,unit?:string,difficulty?:string,unattempted=false)=>{
   if(lock.current)return;lock.current=true;setBusy(true);setError("");
   try{const {data:r,error:e}=await createSupabaseBrowserClient().rpc("student_start_preparation_drill",{p_paper_code:code,p_unit_id:unit||null,p_difficulty:difficulty||null,p_unattempted:unattempted});if(e||!r?.attempt_id)throw new Error(e?.message||"No eligible questions");router.push("/practice/session?"+new URLSearchParams({test:r.test_id,attempt:r.attempt_id,minutes:String(Math.ceil(r.duration_seconds/60))}))}catch(e){setError(e instanceof Error?e.message:"Practice unavailable")}finally{lock.current=false;setBusy(false)}
