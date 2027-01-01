@@ -271,10 +271,20 @@ export default function PracticeSessionPage(){
  },[loading,testStarted,submitted]);
  useEffect(()=>{
   if(!confirm&&!showExitConfirm)return;
-  const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape"){setConfirm(false);setShowExitConfirm(false);}};
+  const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
+  const dialog=document.querySelector<HTMLElement>(confirm?".ps2-finish-dialog":".ps2-dialog");
+  const onKey=(event:KeyboardEvent)=>{
+   if(event.key==="Escape"){event.preventDefault();setConfirm(false);setShowExitConfirm(false);return;}
+   if(event.key!=="Tab"||!dialog)return;
+   const controls=Array.from(dialog.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
+   if(!controls.length)return;
+   const first=controls[0],last=controls[controls.length-1];
+   if(event.shiftKey&&(document.activeElement===first||!dialog.contains(document.activeElement))){event.preventDefault();last.focus();}
+   else if(!event.shiftKey&&(document.activeElement===last||!dialog.contains(document.activeElement))){event.preventDefault();first.focus();}
+  };
   document.addEventListener("keydown",onKey);
-  const target=document.querySelector(".ps2-dialog button") as HTMLButtonElement|null;target?.focus();
-  return()=>document.removeEventListener("keydown",onKey);
+  (dialog?.querySelector<HTMLButtonElement>("[data-continue-test]")||dialog?.querySelector<HTMLButtonElement>("button"))?.focus();
+  return()=>{document.removeEventListener("keydown",onKey);if(previous?.isConnected&&!finishLock.current&&!exitLock.current)previous.focus({preventScroll:true});};
  },[confirm,showExitConfirm]);
  const goTo=async(index:number)=>{
   if(navLock.current||finishLock.current||exitLock.current||(!untimed&&seconds<=0)||boundary)return;
@@ -373,7 +383,26 @@ export default function PracticeSessionPage(){
   <aside className="ps2-palette" data-open={showPalette} aria-label="Question palette"><div className="ps2-palette-head"><h2>Question palette</h2><button type="button" className="ps2-outline ps2-palette-close" aria-label="Close palette" onClick={()=>setShowPalette(false)}><X size={20}/></button></div><div className="ps2-legend">{([{state:"answered",label:"Answered"},{state:"unanswered",label:"Not answered"},{state:"review",label:"For review"},{state:"unvisited",label:"Not visited"}] as const).map(item=><span key={item.state}><i className="ps2-dot" data-state={item.state}/>{item.label}<b>{paletteCounts[item.state]}</b></span>)}</div><div className="ps2-grid">{questions.map((item,i)=><button type="button" key={item.id} disabled={locked} data-state={statusFor(item,i)} aria-current={current===i} aria-label={"Question "+(i+1)+", "+statusFor(item,i)+(review.includes(item.id)&&hasResponse(answers[item.id])?", answered":"")} onClick={()=>void goTo(i)}>{i+1}{review.includes(item.id)&&hasResponse(answers[item.id])&&<span className="ps2-review-dot"/>}</button>)}</div><div className="ps2-palette-foot"><button type="button" className="ps2-submit" disabled={locked} onClick={openSubmit}>Submit test</button></div></aside></div>
   <footer className="ps2-footer"><div className="ps2-footer-inner"><button type="button" className="ps2-outline ps2-prev" aria-label="Previous question" disabled={locked||current===0} onClick={()=>void goTo(current-1)}><ArrowLeft size={18}/><span className="ps2-prev-text">Previous</span></button><span className="ps2-footer-center">{answered} / {questions.length} answered</span><button type="button" className="ps2-outline ps2-open-palette" aria-label="Open question palette" aria-expanded={showPalette} onClick={()=>setShowPalette(v=>!v)}><Grid3X3 size={17}/>{current+1}/{questions.length}</button><button type="button" className="ps2-primary" disabled={locked||!!saveError} onClick={next}>{submitting?"Submitting…":current===questions.length-1?(sectional&&overallSeconds>seconds+1?"Save section":"Submit test"):"Save & Next"}<ArrowRight size={17}/></button></div></footer>
   {showExitConfirm&&<div className="ps2-overlay"><div className="ps2-dialog" role="dialog" aria-modal="true" aria-labelledby="ps2-exit-title"><h2 id="ps2-exit-title">Exit this test?</h2><p>Your current attempt will be abandoned. You cannot resume it.</p><div className="ps2-dialog-actions"><button type="button" className="ps2-outline" onClick={()=>setShowExitConfirm(false)}>Continue test</button><button type="button" className="ps2-submit" disabled={submitting} onClick={()=>{setShowExitConfirm(false);void exitAttempt()}}>Exit test</button></div></div></div>}
-  {confirm&&<div className="ps2-overlay"><div className="ps2-dialog" role="dialog" aria-modal="true" aria-labelledby="ps2-submit-title"><h2 id="ps2-submit-title">Ready to submit?</h2><p>{untimed?"Untimed practice":(sectional?"Section time remaining: ":"Time remaining: ")+fmt(seconds)}</p><div className="ps2-stacked">{[{v:answered,c:"#15803d"},{v:skippedCount,c:"#dc2626"},{v:notVisitedCount,c:"#cbd5e1"}].map((item,i)=><span key={i} style={{width:item.v/questions.length*100+"%",background:item.c}}/>)}</div><div className="ps2-submit-stats">{[{v:answered,t:"Answered",s:"answered"},{v:skippedCount,t:"Skipped",s:"unanswered"},{v:notVisitedCount,t:"Not visited",s:"unvisited"},{v:reviewCount,t:"For review",s:"review"}].map(item=><div key={item.t} data-state={item.s}><strong>{item.v}</strong><span>{item.t}</span></div>)}</div><p>{sectional?"Counts shown for the current section. Submitting ends the entire test, including unopened sections. ":""}Marked for review may overlap with answered or unanswered questions. Submission is final.</p><div className="ps2-dialog-actions"><button type="button" className="ps2-outline" onClick={()=>setConfirm(false)}>Continue test</button><button type="button" className="ps2-primary" disabled={submitting||!!saveError} onClick={()=>void finish()}>Submit test</button></div></div></div>}
+  {confirm&&<div className="ps2-overlay"><div className="ps2-dialog ps2-finish-dialog" role="dialog" aria-modal="true" aria-labelledby="ps2-submit-title" aria-describedby="ps2-submit-note">
+   <div className="ps2-finish-header">
+    <div className="ps2-finish-headline"><div><small>{sectional?"CURRENT SECTION SUMMARY":"ATTEMPT SUMMARY"}</small><h2 id="ps2-submit-title">Ready to submit?</h2><p>{answered} of {questions.length} questions answered</p></div>
+     <svg className="ps2-finish-ring" viewBox="0 0 80 80" role="img" aria-label={Math.round(100*answered/Math.max(1,questions.length))+" percent answered"}><circle cx="40" cy="40" r="33" fill="none" stroke="#ffffff25" strokeWidth="5"/><circle cx="40" cy="40" r="33" fill="none" stroke="#b2a4ff" strokeWidth="5" strokeLinecap="round" pathLength="100" strokeDasharray={(100*answered/Math.max(1,questions.length))+" 100"} transform="rotate(-90 40 40)"/><text x="40" y="40" dy=".35em" textAnchor="middle" fill="white" fontSize="20" fontWeight="700">{Math.round(100*answered/Math.max(1,questions.length))}%</text></svg>
+    </div>
+    <div className="ps2-finish-clock" data-tone={untimed?"normal":seconds<=60?"danger":seconds<=300?"warn":"normal"}>
+     <span className="ps2-finish-clock-icon"><Clock size={22} aria-hidden="true"/></span>
+     <div className="ps2-finish-clock-main"><small>{untimed?"Practice mode":sectional?"Section time remaining":"Remaining Time"}</small><strong>{untimed?"Untimed":fmt(Math.max(0,Math.floor(seconds)))}</strong></div>
+     {!untimed&&<div className="ps2-finish-clock-meta"><small>Hours : Min : Sec</small><span><i aria-hidden="true"/>{seconds<=0?"Time ended":"Timer running"}</span></div>}
+    </div>
+    {sectional&&!untimed&&<div className="ps2-finish-overall"><span>Total test time remaining</span><b>{fmt(Math.max(0,Math.floor(overallSeconds)))}</b></div>}
+   </div>
+   <div className="ps2-finish-body">
+    <div className="ps2-finish-stats">{[{v:answered,t:"Answered",s:"answered"},{v:skippedCount+notVisitedCount,t:"Unanswered",s:"unanswered"},{v:reviewCount,t:"For review",s:"review"}].map(item=><div key={item.t} data-state={item.s}><strong>{item.v}</strong><span>{item.t}</span></div>)}</div>
+    <p className="ps2-finish-review">For review may include answered questions.</p>
+    <div className="ps2-finish-note" id="ps2-submit-note"><strong>{skippedCount+notVisitedCount>0?(skippedCount+notVisitedCount)+" "+(skippedCount+notVisitedCount===1?"question remains":"questions remain")+" unanswered.":"All displayed questions answered."}</strong><p>{sectional?"Counts shown for this section. Submitting ends the entire test, including unopened sections. ":""}You may submit now or continue your test. Submitted answers cannot be changed.</p></div>
+    {saveError&&<p className="ps2-finish-error" role="alert">{saveError} Continue the test to retry saving.</p>}
+    <div className="ps2-finish-actions"><button type="button" className="ps2-primary ps2-finish-submit" disabled={locked||!!saveError} onClick={()=>void finish()}>Submit test <ArrowRight size={17} aria-hidden="true"/></button><button type="button" className="ps2-outline ps2-finish-continue" data-continue-test onClick={()=>setConfirm(false)}>Continue test</button></div>
+   </div>
+  </div></div>}
   {image&&<div className="ps2-overlay"><div className="ps2-image-modal" role="dialog" aria-modal="true" aria-label="Question image viewer"><div className="ps2-dialog-actions"><button className="ps2-outline" type="button" onClick={()=>setZoom(v=>v>=300?100:v+50)}>Zoom {zoom}%</button><button type="button" className="ps2-outline" onClick={()=>setImage(null)}><X size={18}/> Close</button></div><img src={image.src} alt={image.alt} style={{width:zoom+"%"}}/></div></div>}
  </main>;
 }
