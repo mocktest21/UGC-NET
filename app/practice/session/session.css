@@ -986,3 +986,20 @@ body:has(.ps2-loading) nav.mm-bottom-nav{display:none!important}
 @media(max-width:600px){.ps2-luxury .ps2-ready-card{gap:15px}.ps2-luxury .ps2-count-stage{width:min(72vw,230px)}.ps2-luxury .ps2-launch-actions{flex-direction:column}.ps2-luxury .ps2-launch-actions button{width:100%}.ps2-luxury .ps2-ready-stats strong{font-size:23px}}
 @media(max-height:520px) and (orientation:landscape){.ps2-luxury .ps2-ready-card{gap:8px}.ps2-luxury .ps2-count-stage{width:120px}.ps2-luxury .ps2-count-digit{font-size:48px}.ps2-luxury .ps2-ready-stats{padding:5px 0}}
 @media(prefers-reduced-motion:reduce){.ps2-luxury .ps2-count-digit{animation:none}.ps2-luxury .ps2-count-arc{transition:none}}
+
+
+/* M2 — Smart answer selection. Neutral feedback, never answer correctness. */
+.ps2-shell .ps2-option{transition:background-color 180ms ease,border-color 180ms ease,box-shadow 180ms ease}
+.ps2-shell .ps2-option[aria-pressed=true]{background:#eeedff;border-color:#4f46e5;box-shadow:inset 0 0 0 1px #4f46e5}
+.ps2-shell .ps2-option .ps2-letter{transition:background-color 180ms ease,border-color 180ms ease,color 180ms ease}
+.ps2-shell .ps2-option[aria-pressed=true] .ps2-letter{background:#4f46e5;border-color:#4f46e5;color:white}
+.ps2-shell .ps2-selection-indicator{display:grid;place-items:center;width:19px;height:19px;flex:0 0 19px;border:1px solid #cbd5e1;border-radius:50%;background:transparent;color:white;transition:background-color 180ms ease,border-color 180ms ease}
+.ps2-shell .ps2-option[aria-pressed=true] .ps2-selection-indicator{background:#4f46e5;border-color:#4f46e5}
+.ps2-shell .ps2-option .ps2-option-check{color:white;margin:0;display:block}
+.ps2-shell .ps2-selection-indicator[data-pop=true] .ps2-option-check{animation:ps2-selection-pop 200ms ease-out both}
+.ps2-shell .ps2-clear{transition:background-color 150ms ease,border-color 150ms ease,color 150ms ease,opacity 150ms ease}
+@keyframes ps2-selection-pop{from{transform:scale(.65);opacity:.6}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ .ps2-shell .ps2-option,.ps2-shell .ps2-option .ps2-letter,.ps2-shell .ps2-selection-indicator,.ps2-shell .ps2-clear{transition:none}
+ .ps2-shell .ps2-selection-indicator[data-pop=true] .ps2-option-check{animation:none}
+}
