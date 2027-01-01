@@ -749,3 +749,20 @@ a.prepTile:hover{box-shadow:0 4px 14px #17213b0b;border-color:currentColor}
  .mobileQuickFinal .finalQuickCard>svg{width:14px;height:14px}
 }
 @media(max-width:350px){.mobileGoalCompact{gap:7px}.mobileGoalMetrics{padding-left:7px}.mobileGoalMetrics strong{font-size:14px}.mobileGoalMetrics small{font-size:10px}.mobileGoalAmount>strong{font-size:23px}.mobileQuickFinal .finalQuickCard{gap:4px;padding-inline:5px}.mobileQuickFinal .finalQuickCount{flex-basis:24px;width:24px}.mobilePremiumPage .mobileExam{gap:5px}}
+
+
+/* M4: Daily goal achieved — preserve the existing compact goal layouts. */
+.goalAchievedInline{display:flex;align-items:center;gap:5px;color:#166534;font-size:12px;font-weight:750;line-height:1.35;min-width:0}
+.goalAchievedInline svg{flex-shrink:0}
+.mobileGoal[data-achieved=true]{border-color:#bbdfc7}
+.mobileGoal[data-achieved=true] .track span{background:#16a34a}
+.dpGoalFinal[data-achieved=true] .goalAchievedInline{color:#bbf7d0}
+.goalAchievementToast{position:fixed;right:24px;bottom:24px;z-index:90;width:min(340px,calc(100vw - 24px));display:flex;align-items:center;gap:10px;padding:11px 13px;background:#f0fdf4;border:1px solid #bbdfc7;border-radius:12px;color:#166534;box-shadow:0 6px 22px #17203319;pointer-events:none;animation:goalAchievementIn 180ms ease-out both,goalAchievementOut 150ms 1350ms ease-in forwards}
+.goalAchievementIcon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;background:#dcfce7;color:#15803d;border-radius:10px;animation:goalAchievementPop 320ms ease-out both}
+.goalAchievementToast strong{display:block;font-size:13px;line-height:1.4;font-weight:750}
+.goalAchievementToast small{display:block;font-size:11px;line-height:1.4;color:#166534}
+@keyframes goalAchievementIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes goalAchievementOut{to{opacity:0}}
+@keyframes goalAchievementPop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media(max-width:760px){.goalAchievementToast{right:12px;bottom:calc(82px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.goalAchievementToast,.goalAchievementIcon{animation:none}}
