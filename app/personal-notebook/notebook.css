@@ -447,3 +447,65 @@
 
 .mn-shell{background:var(--bg-page);font-family:var(--mb-ui-font)}
 .mn-intro h1{font-size:var(--mb-ui-title)}
+
+
+/* N3.2 — Compact Notebook: shared list surface, slim category tabs, aligned history counts. */
+.mn-shell .mn-redesign{gap:10px}
+.mn-shell .mn-redesign .mn-overview{gap:9px}
+.mn-shell .mn-redesign .mn-target{background:#211b50;padding:10px 12px;gap:9px}
+.mn-shell .mn-redesign .mn-target-icon{width:34px;height:34px;border-radius:9px}
+.mn-shell .mn-redesign .mn-target>div{gap:2px}
+.mn-shell .mn-redesign .mn-target strong{font-size:15px;line-height:1.3}
+.mn-shell .mn-redesign .mn-target small{font-size:11px;line-height:1.4}
+.mn-shell .mn-redesign .mn-categories{gap:3px;padding:3px;background:#fff;border:1px solid #e0e5ee;border-radius:10px}
+.mn-shell .mn-redesign .mn-categories button{min-height:40px;min-width:0;display:flex;flex-direction:row;justify-content:center;align-items:center;gap:5px;padding:6px 4px;border:0;border-radius:7px;box-shadow:none;background:transparent;transition:background-color 180ms,color 180ms}
+.mn-shell .mn-redesign .mn-categories button[aria-pressed=true]{background:#e7e2ff;box-shadow:none}
+.mn-shell .mn-redesign .mn-categories small{color:#475569;font-size:12px;font-weight:550;white-space:nowrap;line-height:1.2}
+.mn-shell .mn-redesign .mn-categories button[aria-pressed=true] small{color:#4f46e5}
+.mn-shell .mn-redesign .mn-categories strong{font-size:13px;line-height:1.2;font-weight:700;color:var(--nb-tone);font-variant-numeric:tabular-nums}
+.mn-shell .mn-redesign .mn-toolbar .mn-search{min-height:40px;padding:0 10px}
+.mn-shell .mn-redesign .mn-toolbar .mn-search input{font-size:14px;font-weight:400;line-height:1.45}
+.mn-shell .mn-redesign .mn-toolbar .mn-search input::placeholder{font-weight:400;color:#64748b;opacity:1}
+.mn-shell .mn-redesign .mn-question-list{background:white;border:1px solid #e0e5ee;border-radius:12px;box-shadow:none}
+.mn-shell .mn-redesign .mn-question-list>header{padding:10px 12px;border-bottom:1px solid #e6eaf1}
+.mn-shell .mn-redesign .mn-question-list>header>div{display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;flex-wrap:wrap;min-width:0}
+.mn-shell .mn-redesign .mn-question-list h2{font-size:14px}
+.mn-shell .mn-redesign .mn-list-scroll{gap:0;padding:0;min-height:0;border-radius:0 0 11px 11px}
+.mn-shell .mn-redesign .mn-list-item{padding:10px 12px;gap:5px;border:0;border-bottom:1px solid #e6eaf1;border-radius:0;background:#fff;box-shadow:none}
+.mn-shell .mn-redesign .mn-list-item:last-child{border-bottom:0;border-radius:0 0 11px 11px}
+.mn-shell .mn-redesign .mn-list-item[aria-current=true]{background:#f6f4ff;border-color:#e6eaf1;box-shadow:none}
+.mn-shell .mn-redesign .mn-list-item:focus-visible{outline-offset:-2px}
+.mn-shell .mn-redesign .mn-list-top{gap:6px;align-items:center}
+.mn-shell .mn-redesign .mn-result-label{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;min-width:0;line-height:1.4}
+.mn-shell .mn-redesign .mn-result-label svg{flex:none}
+.mn-shell .mn-redesign .mn-list-top .mn-history-tools{display:flex;align-items:center;gap:6px;flex:none}
+.mn-shell .mn-redesign .mn-list-top .mn-mistakes{color:#b91c1c;font-size:11px;line-height:1.35;font-weight:600;white-space:nowrap}
+.mn-shell .mn-redesign .mn-list-question{display:flex;align-items:center;gap:8px;min-width:0}
+.mn-shell .mn-redesign .mn-list-question>strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;flex:1;min-width:0;font-size:13px;font-weight:600;line-height:1.48}
+.mn-shell .mn-redesign .mn-list-question>svg{flex:none;color:#64748b}
+.mn-shell .mn-redesign .mn-list-meta{font-size:11px;line-height:1.45;color:#64748b}
+.mn-shell .mn-redesign .mn-list-meta>span:first-child{white-space:normal;overflow-wrap:anywhere}
+.mn-shell .mn-redesign .mn-more{margin:8px 12px}
+@media(hover:hover) and (pointer:fine){.mn-shell .mn-redesign .mn-list-item:hover:not([aria-current=true]){background:#f8f7ff;border-color:#e6eaf1;box-shadow:none}}
+@media(max-width:760px){
+ .mn-shell .mn-redesign .mn-title-row h1{font-size:21px}
+ .mn-shell .mn-redesign .mn-target{display:flex;padding:9px 10px}
+ .mn-shell .mn-redesign .mn-target button{width:auto;min-height:44px;padding:6px 9px}
+ .mn-shell .mn-redesign .mn-categories button{min-height:40px;gap:4px;padding-inline:2px}
+ .mn-shell .mn-redesign .mn-categories small{font-size:11px}
+ .mn-shell .mn-redesign .mn-categories strong{font-size:12px}
+ .mn-shell .mn-redesign .mn-toolbar .mn-search input{font-size:16px}
+ .mn-shell .mn-redesign .mn-list-item[aria-current=true]{background:white}
+ .mn-shell .mn-redesign .mn-list-item{padding:10px 11px}
+ .mn-shell .mn-redesign .mn-list-question>strong{font-size:13px}
+}
+@media(max-width:360px){
+ .mn-shell .mn-redesign .mn-categories button{gap:3px;flex-wrap:wrap}
+ .mn-shell .mn-redesign .mn-categories small{font-size:10px}
+ .mn-shell .mn-redesign .mn-categories strong{font-size:11px}
+ .mn-shell .mn-redesign .mn-target{gap:6px}
+ .mn-shell .mn-redesign .mn-target-icon{width:29px;height:29px}
+ .mn-shell .mn-redesign .mn-target small{font-size:10px}
+ .mn-shell .mn-redesign .mn-list-top .mn-mistakes{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.mn-shell .mn-redesign .mn-categories button,.mn-shell .mn-redesign .mn-list-item{transition:none}}
