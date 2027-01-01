@@ -56,8 +56,20 @@ function historyRow(a:any):PracticeHistoryItem{
  const test=Array.isArray(a.tests)?a.tests[0]:a.tests;const pyq=test?.pyq_year!=null,mock=!pyq&&test?.test_category==="full_length";
  return {id:a.id,title:test?.title||"Completed practice",type:pyq?"Previous year paper":mock?"Full-length mock":"Practice test",mock,date:a.submitted_at,score:finiteNumber(a.score),maxScore:finiteNumber(a.max_score),accuracy:finiteNumber(a.accuracy),correct:finiteNumber(a.correct_count),incorrect:finiteNumber(a.incorrect_count),skipped:finiteNumber(a.unanswered_count)};
 }
-function practiceHistoryQuery(ctx:Context){
- return createSupabaseBrowserClient().from("test_attempts").select("id,submitted_at,score,max_score,accuracy,correct_count,incorrect_count,unanswered_count,tests!inner(title,mode,exam_id,test_category,pyq_year)").eq("student_id",ctx.studentId).eq("tests.mode","practice").eq("tests.exam_id",ctx.examId).in("status",["submitted","auto_submitted"]).not("submitted_at","is",null);
+// Narrow the untyped PostgREST builder at this boundary. Reassigning its
+// recursive relation-filter generics triggers TS2589 during the production build.
+type HistoryQuery={
+ not(column:string,operator:string,value:null):HistoryQuery;
+ is(column:string,value:null):HistoryQuery;
+ eq(column:string,value:string):HistoryQuery;
+ ilike(column:string,pattern:string):HistoryQuery;
+ gte(column:string,value:string):HistoryQuery;
+ order(column:string,options:{ascending:boolean}):HistoryQuery;
+ range(from:number,to:number):PromiseLike<{data:unknown[]|null;error:unknown}>;
+};
+function practiceHistoryQuery(ctx:Context):HistoryQuery{
+ const query=createSupabaseBrowserClient().from("test_attempts").select("id,submitted_at,score,max_score,accuracy,correct_count,incorrect_count,unanswered_count,tests!inner(title,mode,exam_id,test_category,pyq_year)").eq("student_id",ctx.studentId).eq("tests.mode","practice").eq("tests.exam_id",ctx.examId).in("status",["submitted","auto_submitted"]).not("submitted_at","is",null);
+ return query as unknown as HistoryQuery;
 }
 function PracticeHistory({ctx,onNavigate,onHistory}:{ctx:Context;onNavigate:(view:"mocks"|"pyq")=>void;onHistory:()=>void}){
  const [rows,setRows]=useState<PracticeHistoryItem[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(false),[retry,setRetry]=useState(0);
