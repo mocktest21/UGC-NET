@@ -5,7 +5,8 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useEffect,useRef,useState} from "react";
 import {ArrowLeft,ArrowRight,ArrowUpRight,BookOpen,CalendarDays,ChevronRight,ClipboardList,GraduationCap,History,SlidersHorizontal} from "lucide-react";
-import {readPrimaryPracticeContext,paperLabel,type WorkspaceExam,type WorkspacePaper} from "@/lib/student/exam-workspace";
+import {readNavigationPracticeContext,paperLabel,type WorkspaceExam,type WorkspacePaper} from "@/lib/student/exam-workspace";
+import {verifiedStudentForRead} from "@/lib/student/navigation-cache";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import PracticeShell from "./PracticeShell";
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
@@ -126,7 +127,7 @@ export default function PracticeCentre(){
  const router=useRouter();
  const [ctx,setCtx]=useState<Context|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[view,setView]=useState<"home"|"mocks"|"pyq">("home");
  useEffect(()=>{const change=()=>{const hash=window.location.hash;setView(hash==="#full-length-mocks"?"mocks":hash==="#pyqs"?"pyq":"home")};change();window.addEventListener("hashchange",change);return()=>window.removeEventListener("hashchange",change)},[]);
- useEffect(()=>{let active=true;void(async()=>{const db=createSupabaseBrowserClient();const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user){router.replace("/login");return}if(user.user_metadata?.onboarding_completed!==true){router.replace("/onboarding");return}const exam=await readPrimaryPracticeContext(db);const paperRows=exam.papers.map(p=>({...p,label:paperLabel(exam,p)})),subjectRows=paperRows.flatMap(p=>p.subjects.map(s=>({...s,paper_id:p.id})));const preferred=subjectRows.find(x=>x.id===exam.selected_subject_id)||null;if(active)setCtx({examId:exam.id,examName:exam.name,studentId:user.id,papers:paperRows,subjects:subjectRows,preferred});})().catch(()=>{if(active)setError("Practice Centre could not load your exam information. Refresh to try again.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[router]);
+ useEffect(()=>{let active=true;void(async()=>{const db=createSupabaseBrowserClient();const {data:{user},error:authError}=await verifiedStudentForRead(db);if(authError||!user){router.replace("/login");return}if(user.user_metadata?.onboarding_completed!==true){router.replace("/onboarding");return}const exam=await readNavigationPracticeContext(db,user.id);const paperRows=exam.papers.map(p=>({...p,label:paperLabel(exam,p)})),subjectRows=paperRows.flatMap(p=>p.subjects.map(s=>({...s,paper_id:p.id})));const preferred=subjectRows.find(x=>x.id===exam.selected_subject_id)||null;if(active)setCtx({examId:exam.id,examName:exam.name,studentId:user.id,papers:paperRows,subjects:subjectRows,preferred});})().catch(()=>{if(active)setError("Practice Centre could not load your exam information. Refresh to try again.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[router]);
  function back(){window.history.pushState(null,"",window.location.pathname);setView("home");window.scrollTo(0,0)}
  const mobileHome=view==="home"&&!!ctx&&!loading;
  const navigatePractice=(next:"mocks"|"pyq")=>{setView(next);window.scrollTo(0,0)};
