@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff, LockKeyhole, Mail, MailCheck, UserRound } from "lucide-react";
 import { AuthShell, AuthFeedback, AuthSubmit } from "./AuthShell";
+import {useSmartField,passwordGuide,PasswordGuide} from "@/components/ui/SmartFormFeedback";
 import s from "./auth-redesign.module.css";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -27,7 +28,11 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
   const [verificationEmail,setVerificationEmail]=useState("");
   const [cooldown,setCooldown]=useState(0);
-  const [passwordLength,setPasswordLength]=useState(0);
+  const [passwordSummary,setPasswordSummary]=useState({length:0,level:0});
+  const fullNameField=useSmartField({trimRequired:true,minTrim:2,requiredMessage:"Enter your full name.",invalidMessage:"Enter your full name.",validMessage:"Name entered"});
+  const emailField=useSmartField({requiredMessage:"Enter your email address.",invalidMessage:"Enter a valid email address.",validMessage:"Email format looks good"});
+  const mobileField=useSmartField({requiredMessage:"Enter your mobile number.",invalidMessage:"Enter a valid 10-digit Indian mobile number.",validMessage:"Mobile number format looks good"});
+  const passwordField=useSmartField({requiredMessage:"Enter your password.",invalidMessage:isSignup?"Use at least 8 characters.":"Check your password.",quietValid:true,describedBy:isSignup?"auth-password-help":undefined});
   const [googleLoading,setGoogleLoading]=useState(false);
   const busy=useRef(false);
   useEffect(()=>{
@@ -75,7 +80,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
       if (isSignup) {
         const fullName = String(formData.get("fullName") ?? "").trim();
-        if(fullName.length<2){setError("Please enter your full name.");return;}
+        if(fullName.length<2){setError("Please enter your full name.");document.getElementById("auth-name")?.focus();return;}
         const mobile = String(formData.get("mobile") ?? "").trim();
         if(!/^[6-9][0-9]{9}$/.test(mobile)){setError("Enter a valid 10-digit Indian mobile number.");return;}
         const { data, error: authError } = await supabase.auth.signUp({
@@ -93,7 +98,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         if (authError) throw authError;
 
         if (!data.session) {
-          setVerificationEmail(email);setCooldown(60);setPasswordLength(0);setShowPassword(false);
+          setVerificationEmail(email);setCooldown(60);setPasswordSummary({length:0,level:0});setShowPassword(false);fullNameField.reset();emailField.reset();mobileField.reset();passwordField.reset();
         } else {
           window.location.assign(data.user?.user_metadata?.onboarding_completed === true ? "/dashboard" : "/onboarding");
         }
@@ -133,24 +138,24 @@ export default function AuthForm({ mode }: AuthFormProps) {
       <form className={s.form} onSubmit={handleSubmit} aria-busy={isSubmitting||googleLoading}>
         {isSignup && <div className={s.field}>
           <label className={s.label} htmlFor="auth-name">Full name</label>
-          <div className={s.inputGroup}><UserRound size={19} aria-hidden="true"/><input id="auth-name" name="fullName" type="text" placeholder="Enter your full name" autoComplete="name" required minLength={2}/></div>
+          <div className={s.inputGroup}><UserRound size={19} aria-hidden="true"/><input id="auth-name" name="fullName" type="text" placeholder="Enter your full name" autoComplete="name" required minLength={2} {...fullNameField.props}/></div>{fullNameField.feedback}
         </div>}
         <div className={s.field}>
           <label className={s.label} htmlFor="auth-email">Email address</label>
-          <div className={s.inputGroup}><Mail size={19} aria-hidden="true"/><input id="auth-email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required/></div>
+          <div className={s.inputGroup}><Mail size={19} aria-hidden="true"/><input id="auth-email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required {...emailField.props}/></div>{emailField.feedback}
         </div>
         {isSignup && <div className={s.field}>
           <label className={s.label} htmlFor="auth-mobile">Mobile number</label>
-          <div className={s.inputGroup}><span className={s.country}>+91</span><input id="auth-mobile" name="mobile" type="tel" inputMode="numeric" placeholder="10-digit mobile number" autoComplete="tel-national" pattern="[6-9][0-9]{9}" maxLength={10} required/></div>
+          <div className={s.inputGroup}><span className={s.country}>+91</span><input id="auth-mobile" name="mobile" type="tel" inputMode="numeric" placeholder="10-digit mobile number" autoComplete="tel-national" pattern="[6-9][0-9]{9}" maxLength={10} required {...mobileField.props}/></div>{mobileField.feedback}
         </div>}
         <div className={s.field}>
           <label className={s.label} htmlFor="auth-password">Password</label>
           <div className={s.inputGroup}>
             <LockKeyhole size={19} aria-hidden="true"/>
-            <input id="auth-password" name="password" type={showPassword ? "text" : "password"} placeholder={isSignup ? "Create a strong password" : "Enter your password"} autoComplete={isSignup ? "new-password" : "current-password"} onChange={isSignup?e=>setPasswordLength(e.target.value.length):undefined} minLength={isSignup ? 8 : undefined} aria-describedby={isSignup ? "auth-password-help" : undefined} required/>
+            <input id="auth-password" name="password" type={showPassword ? "text" : "password"} placeholder={isSignup ? "Create a strong password" : "Enter your password"} autoComplete={isSignup ? "new-password" : "current-password"} onChange={isSignup?e=>setPasswordSummary(passwordGuide(e.target.value)):undefined} minLength={isSignup ? 8 : undefined} required {...passwordField.props}/>
             <button type="button" className={s.toggle} onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>{showPassword?<EyeOff size={20} aria-hidden="true"/>:<Eye size={20} aria-hidden="true"/>}</button>
           </div>
-          {isSignup && <div className={s.passwordGuide} id="auth-password-help"><div className={s.passwordMeter} data-level={passwordLength===0?0:passwordLength<8?1:passwordLength<12?2:3} aria-hidden="true"><span/><span/><span/></div><p className={s.help}>{passwordLength===0?"At least 8 characters; a longer unique password is better.":passwordLength<8?"Use at least 8 characters.":passwordLength<12?"Minimum length met. Consider a longer unique password.":"Longer password. Avoid common words and reused passwords."}</p></div>}
+          {passwordField.feedback}{isSignup&&<PasswordGuide summary={passwordSummary} id="auth-password-help"/>}
         </div>
         {!isSignup && <div className={s.forgot}><Link href="/forgot-password">Forgot password?</Link></div>}
         <AuthFeedback error={error} notice={notice}/>
