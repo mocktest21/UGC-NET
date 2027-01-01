@@ -1,4 +1,5 @@
 "use client";
+import {useSmartField} from "@/components/ui/SmartFormFeedback";
 import BrandLogo from "@/components/brand/BrandLogo";
 
 
@@ -36,6 +37,7 @@ export default function OnboardingPage() {
   const [qualificationGoal, setQualificationGoal] = useState("Both");
   const [step,setStep]=useState(0);
   const [mobile,setMobile]=useState("");
+  const mobileField=useSmartField({requiredMessage:"Enter your mobile number.",invalidMessage:"Enter a valid 10-digit Indian mobile number.",validMessage:"Mobile number format looks good"});
   const [needsMobile,setNeedsMobile]=useState(false);
   const [ready,setReady]=useState(false);
   const [completed,setCompleted]=useState(false);
@@ -130,7 +132,7 @@ export default function OnboardingPage() {
           <div key={step} className={s.scene}>
             <div className={s.icon}><Icon size={25} aria-hidden="true"/></div>
             <h1 ref={titleRef} tabIndex={-1} className={s.title} id="onboarding-title">{stepTitles[step]}</h1><p className={s.intro}>{stepIntros[step]}</p>
-            {step===0&&needsMobile&&<div className={s.field}><label className={s.label} htmlFor="onboarding-mobile">Mobile number (+91)</label><input id="onboarding-mobile" className={s.select} type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" maxLength={10} required value={mobile} onChange={e=>setMobile(e.target.value)} placeholder="10-digit mobile number"/></div>}
+            {step===0&&needsMobile&&<div className={s.field}><label className={s.label} htmlFor="onboarding-mobile">Mobile number (+91)</label><input id="onboarding-mobile" className={s.select} type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" maxLength={10} required value={mobile} onChange={e=>setMobile(e.target.value)} placeholder="10-digit mobile number" {...mobileField.props}/>{mobileField.feedback}</div>}
             {step===0&&workspace&&<ExamPicker workspace={workspace} rows={enrollments} primary={primary} disabled={saving} onChange={(rows,id)=>{setEnrollments(rows);setPrimary(id)}}/>}
             {step===1&&!net&&<p className={s.help}>Your preparation will follow the selected primary exam. No UGC NET qualification goal is required.</p>}{step===1&&net&&<><fieldset className={s.field}><legend className={s.label}>Qualification target</legend><div className={s.choices}>{qualificationGoals.map(goal=><label key={goal} className={s.choice}><input type="radio" name="goal" checked={qualificationGoal===goal} onChange={()=>setQualificationGoal(goal)} required/><span>{goal}</span></label>)}</div></fieldset><div className={s.field}><label htmlFor="attempt" className={s.label}>Target exam cycle</label><select id="attempt" className={s.select} value={targetAttempt} onChange={e=>setTargetAttempt(e.target.value)} required>{targetAttempts.map(attempt=><option key={attempt}>{attempt}</option>)}</select></div></>}
             {step===2&&!net&&<p className={s.help}>No additional eligibility details are required for this exam at this stage.</p>}{step===2&&net&&<><div className={s.field}><label htmlFor="category" className={s.label}>Your category</label><select id="category" className={s.select} value={category} onChange={e=>setCategory(e.target.value)} required><option value="">Select your category</option>{categories.map(value=><option key={value}>{value}</option>)}</select></div><fieldset className={s.field}><legend className={s.label}>Do you belong to the PwBD category?</legend><div className={s.choices}>{[false,true].map(value=><label className={s.choice} key={String(value)}><input type="radio" name="pwd" checked={isPwd===value} onChange={()=>setIsPwd(value)}/><span>{value?"Yes":"No"}</span></label>)}</div></fieldset><p className={s.help}>These details are used for relevant benchmark selection, not as a guarantee of qualification. See our <Link href="/privacy">Privacy Policy</Link>.</p></>}
