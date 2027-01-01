@@ -2,7 +2,7 @@
 import {recordFeature} from "@/lib/student/feature-usage";
 import PracticeShell from "../PracticeShell";
 import Link from "next/link";
-import {ArrowLeft,ArrowRight,Check,ChevronDown,ChevronUp,Layers,Minus,Plus} from "lucide-react";
+import {ArrowLeft,ArrowRight,Check,ChevronDown,Layers,Minus,Plus} from "lucide-react";
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 
 import { useEffect, useRef, useState } from "react";
@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import {readPrimaryPracticeContext,paperLabel,type WorkspacePaper} from "@/lib/student/exam-workspace";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import "./build-test.css";
+import {useExpandMotion} from "@/components/ui/useExpandMotion";
 
 type Row={id:string;name:string;code?:string|null;unit_number?:number|null};
 export default function StudentBuildTestPage(){
@@ -30,6 +31,7 @@ export default function StudentBuildTestPage(){
  const [manualTime,setManualTime]=useState<string|null>(null);
  const [allAvailable,setAllAvailable]=useState(false);
  const [unitsOpen,setUnitsOpen]=useState(false);
+ const captureUnits=useExpandMotion(".sbv2-units",unitsOpen,700);
  const [paper2Name,setPaper2Name]=useState("");
  const [unitsReadyFor,setUnitsReadyFor]=useState("");
  const [available,setAvailable]=useState(0);
@@ -137,12 +139,12 @@ useEffect(()=>{const paper=paperOptions.find(p=>p.id===paperId);const rows=paper
   {subjectReadyForPaper===paperId&&!subjectId&&<p className="sbv2-warning">Select your subject in <Link href="/profile">your profile</Link>.</p>}
   <div className="sbv2-columns">
    <section className="sbv2-panel sbv2-units" aria-label="Unit selection">
-    <button type="button" className="sbv2-unit-toggle" aria-expanded={unitsOpen} aria-controls="sbv2-unit-body" onClick={()=>setUnitsOpen(v=>!v)}><span className="sbv2-toggle-icon"><Layers size={19} aria-hidden="true"/></span><span className="sbv2-toggle-copy"><strong>Select units</strong><small>{unitsLoading||subjectReadyForPaper!==paperId?"Loading units…":unitsLabel}</small></span>{unitsOpen?<ChevronUp size={18}/>:<ChevronDown size={18}/>}</button>
+    <button type="button" className="sbv2-unit-toggle" aria-expanded={unitsOpen} aria-controls="sbv2-unit-body" onClick={()=>{captureUnits();setUnitsOpen(v=>!v)}}><span className="sbv2-toggle-icon"><Layers size={19} aria-hidden="true"/></span><span className="sbv2-toggle-copy"><strong>Select units</strong><small>{unitsLoading||subjectReadyForPaper!==paperId?"Loading units…":unitsLabel}</small></span><ChevronDown size={18} className="mb-m7-chevron" aria-hidden="true"/></button>
     <div id="sbv2-unit-body" className="sbv2-unit-body" data-open={unitsOpen}>
      <div className="sbv2-unit-heading"><h2>Select units</h2><button type="button" className="sbv2-textbtn" disabled={!units.length||unitsLoading||busy} onClick={()=>setUnitIds(unitIds.length===units.length?[]:units.map(u=>u.id))}>{units.length&&unitIds.length===units.length?"Reset to all":"Select all"}</button></div>
      <div className="sbv2-unit-grid" role="group" aria-label="Available syllabus units">{unitsLoading||subjectReadyForPaper!==paperId?<p className="sbv2-note" role="status">Loading units…</p>:units.length===0?<p className="sbv2-note">No units available for this selection.</p>:units.map(u=>{const selected=unitIds.includes(u.id);return <button type="button" key={u.id} disabled={busy} className="sbv2-unit" aria-pressed={selected} onClick={()=>setUnitIds(old=>old.includes(u.id)?old.filter(id=>id!==u.id):[...old,u.id])}><span className="sbv2-check" aria-hidden="true">{selected?<Check size={13}/>:null}</span><span className="sbv2-unit-name"><b>{u.name}</b><small>{unitCountsLoading?"Checking bank…":unitCounts[u.id]==null?"Count unavailable":unitCounts[u.id]!.toLocaleString("en-IN")+" questions"}</small></span></button>})}</div>
      <div className="sbv2-selection"><span>{unitsLabel}</span>{unitIds.length>0&&<button type="button" className="sbv2-textbtn" disabled={busy} onClick={()=>setUnitIds([])}>Reset to all</button>}</div>
-     <button type="button" className="sbv2-apply" onClick={()=>setUnitsOpen(false)}>Apply selection</button>
+     <button type="button" className="sbv2-apply" onClick={()=>{captureUnits();setUnitsOpen(false);requestAnimationFrame(()=>document.querySelector<HTMLElement>(".sbv2-unit-toggle")?.focus({preventScroll:true}))}}>Apply selection</button>
     </div>
    </section>
    <section className="sbv2-panel sbv2-settings" aria-label="Test settings">
