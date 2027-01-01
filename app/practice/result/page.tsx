@@ -10,6 +10,7 @@ import PracticeShell from "../PracticeShell";
 import {useBookmarkFeedback} from "@/components/ui/BookmarkFeedback";
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import "./result.css";
+import {useExpandMotion} from "@/components/ui/useExpandMotion";
 import QuestionReportButton from "@/components/question-report/QuestionReportButton";
 
 type Attempt={id:string;test_id:string;attempt_number:number;score:number|null;max_score:number|null;accuracy:number|null;correct_count:number;incorrect_count:number;unanswered_count:number;questions_attempted?:number;time_taken_seconds:number|null;submitted_at:string|null};
@@ -96,6 +97,7 @@ export default function PracticeResultPage(){
  const [liveRank,setLiveRank]=useState<{rank:number;total:number}|null>(null);
  const [activeTiming,setActiveTiming]=useState<string|null>(null),[primaryId,setPrimaryId]=useState<string|null>(null);
  const [mobileOpen,setMobileOpen]=useState<string|null>(null);
+ const captureExpand=useExpandMotion(".rs3-panel[data-mobile-card]",mobileOpen,700);
  const [fontSize,setFontSize]=useState(14),[image,setImage]=useState<{src:string;alt:string}|null>(null),[zoom,setZoom]=useState(100);
  const paletteDialog=useRef<HTMLDialogElement>(null),imageDialog=useRef<HTMLDialogElement>(null),lock=useRef(false),mainRef=useRef<HTMLElement>(null);
  useEffect(()=>{const id=new URLSearchParams(window.location.search).get("attempt")||"";setAttemptId(id);if(!id){setError("Attempt reference is missing. Open a completed test from Practice Centre or Analytics.");setLoading(false);}},[]);
@@ -138,7 +140,7 @@ export default function PracticeResultPage(){
  useEffect(()=>{if(attemptId)void load();},[attemptId,load]);
  const setView=(value:Tab)=>{setMobileOpen(null);setTab(value);requestAnimationFrame(()=>mainRef.current?.scrollIntoView({block:"start",behavior:"instant" as ScrollBehavior}));};
  const toggleMobileCard=(id:string)=>{
-  const closing=mobileOpen===id;setMobileOpen(closing?null:id);
+  captureExpand();const closing=mobileOpen===id;setMobileOpen(closing?null:id);
   requestAnimationFrame(()=>{
    if(!window.matchMedia("(max-width:700px)").matches)return;
    const root=mainRef.current,header=root?.querySelector<HTMLElement>('[data-mobile-card="'+id+'"] > .rs3-mobile-toggle');
