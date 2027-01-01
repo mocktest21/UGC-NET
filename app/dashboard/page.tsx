@@ -17,12 +17,12 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import theme from "@/app/styles/design-system.module.css";
 import s from "./dashboard-home.module.css";
 
-type Overall={completed_tests:number;unique_questions_attempted:number;answered_responses:number;accuracy:number|null};
+type Overall={completed_tests:number;unique_questions_attempted:number;answered_responses:number;accuracy:number|null;average_time_per_question?:number|null};
 type Unit={id:string;name:string;paper_name:string;attempted:number;incorrect:number;accuracy:number|null};
 type Attempt={id:string;title:string;started_at:string;submitted_at:string|null;score:number|null;max_score:number|null;correct_count?:number|null;incorrect_count?:number|null};
 type Analytics={overall:Overall;papers:{paper_code:string;paper_name:string;subject_name:string}[];units:Unit[];consistency:{activity_date:string;questions:number}[];attempts:Attempt[]};
 type QuickDistribution={selected:number;papers?:{name:string;count:number}[];units?:{name:string;count:number}[];sources?:{name:string;count:number}[]};
-type CoverageUnit={id:string;name:string;total_questions:number;attempted_questions:number};
+type CoverageUnit={id:string;name:string;total_questions:number;attempted_questions:number|null};
 type Coverage={papers:{paper_code:string;paper_name:string;units:CoverageUnit[]}[]};
 type LiveNotice={id:string;title:string;starts_at:string;ends_at:string;question_count:number};
 type Profile={subject:string|null;goal:string|null;cycle:string|null};
@@ -40,6 +40,34 @@ const dateLabel=(key:string)=>new Intl.DateTimeFormat("en-IN",{day:"numeric",mon
 const percent=(value:number,total:number)=>total>0?Math.max(0,Math.min(100,value/total*100)):0;
 function Track({value,total,label}:{value:number;total:number;label:string}){
  return <div className={s.track} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.min(total,Math.max(0,value))} aria-valuetext={value+" of "+total}><span data-done={value>=total} style={{width:percent(value,total)+"%"}}/></div>;
+}
+// Adaptive recommendations share one deterministic selection engine across layouts.
+type Suggestion={key:string;tone:"focus"|"smart"|"explore"|"speed"|"maintain"|"ready";label:string;title:string;detail:string;action:string;unit?:{id:string;paperCode:string};href?:string;revision?:boolean};
+function getRecommendations(analytics:Analytics|null,coverage:Coverage|null,revision:Revision|null,stage:string):Suggestion[]{
+ const suggestions:Suggestion[]=[],usedUnits=new Set<string>(),usedKeys=new Set<string>();
+ const bank=(coverage?.papers||[]).flatMap(p=>(Array.isArray(p.units)?p.units:[]).filter(u=>Number(u.total_questions)>0).map(u=>({...u,paperCode:p.paper_code})));
+ const available=new Map(bank.map(u=>[u.id,u]));
+ const units=Array.isArray(analytics?.units)?analytics.units:[];
+ const history=Number(analytics?.overall?.completed_tests)>0;
+ const add=(item:Suggestion)=>{if(suggestions.length>=3||usedKeys.has(item.key)||(item.unit&&usedUnits.has(item.unit.id)))return;usedKeys.add(item.key);if(item.unit)usedUnits.add(item.unit.id);suggestions.push(item)};
+ const number=(value:unknown)=>value!==null&&value!==undefined&&Number.isFinite(Number(value));
+ const weak=units.filter(u=>available.has(u.id)&&Number(u.attempted)>=5&&Number(u.incorrect)>0&&number(u.accuracy)&&Number(u.accuracy)<80&&Number(u.accuracy)>=0).sort((a,b)=>Number(a.accuracy)-Number(b.accuracy)||Number(b.attempted)-Number(a.attempted));
+ const coverageRank=bank.filter(u=>number(u.attempted_questions)&&Number(u.attempted_questions)>=0&&Number(u.attempted_questions)<Number(u.total_questions)).sort((a,b)=>Number(a.attempted_questions)/Number(a.total_questions)-Number(b.attempted_questions)/Number(b.total_questions)||Number(b.total_questions)-Number(a.total_questions));
+ const weakest=weak[0];if(weakest){const u=available.get(weakest.id)!;add({key:"accuracy",tone:"focus",label:"Improve accuracy",title:weakest.name,detail:fmt(weakest.accuracy)+"% accuracy · "+fmt(weakest.attempted)+" answers",action:"Practise",unit:{id:u.id,paperCode:u.paperCode}})}
+ if(revision&&Number(revision.eligible)>0){add({key:"revision",tone:"smart",label:"Revise & reinforce",title:"Your revision questions",detail:fmt(revision.eligible)+" eligible questions",action:stage?"Revise":"Review",...(stage?{revision:true}:{href:"/personal-notebook"})})}
+ const explore=coverageRank.find(u=>!usedUnits.has(u.id));if(explore)add({key:"coverage",tone:"explore",label:"Expand coverage",title:explore.name,detail:Number(explore.attempted_questions)===0?"Not practised yet":fmt(explore.attempted_questions)+" of "+fmt(explore.total_questions)+" questions explored",action:"Explore",unit:{id:explore.id,paperCode:explore.paperCode}});
+ const second=weak.find(u=>!usedUnits.has(u.id));if(second){const u=available.get(second.id)!;add({key:"concepts",tone:"focus",label:"Strengthen concepts",title:second.name,detail:fmt(second.accuracy)+"% accuracy · "+fmt(second.incorrect)+" incorrect",action:"Practise",unit:{id:u.id,paperCode:u.paperCode}})}
+ const timing=analytics?.overall?.average_time_per_question;
+ if(history&&number(timing)&&Number(timing)>0&&Number(analytics?.overall?.answered_responses)>=10)add({key:"speed",tone:"speed",label:"Review your pace",title:"Solving speed",detail:fmt(timing)+" sec average per question",action:"Review",href:"/analytics"});
+ const strong=units.filter(u=>available.has(u.id)&&!usedUnits.has(u.id)&&Number(u.attempted)>=10&&number(u.accuracy)&&Number(u.accuracy)>=80&&Number(u.accuracy)<=100).sort((a,b)=>Number(b.accuracy)-Number(a.accuracy)||Number(b.attempted)-Number(a.attempted))[0];
+ if(strong){const u=available.get(strong.id)!;add({key:"mastery",tone:"maintain",label:"Maintain mastery",title:strong.name,detail:fmt(strong.accuracy)+"% accuracy",action:"Reinforce",unit:{id:u.id,paperCode:u.paperCode}})}
+ // Catalogue and study-navigation fallbacks do not assert that an assessment exists.
+ if(history)add({key:"mock",tone:"ready",label:"Exam readiness",title:"Full-length mocks",detail:"Browse available exam-style tests",action:"Explore",href:"/practice#full-length-mocks"});
+ add({key:"builder",tone:"focus",label:history?"Practise with purpose":"Find your starting point",title:history?"Build your next test":"Take your first practice test",detail:"Choose available units and questions",action:"Start",href:"/practice/build-test"});
+ if(!history)add({key:"coverage-plan",tone:"explore",label:"Plan your preparation",title:"Explore your syllabus",detail:"See topics and available questions",action:"Explore",href:"/analytics"});
+ add({key:"notebook",tone:"smart",label:"Build a revision habit",title:"Your personal notebook",detail:"Review saved questions and mistakes",action:"Review",href:"/personal-notebook"});
+ add({key:"mock",tone:"ready",label:"Exam readiness",title:"Full-length mocks",detail:"Browse available exam-style tests",action:"Explore",href:"/practice#full-length-mocks"});
+ return suggestions;
 }
 function Brand(){return <Link href="/dashboard" className={s.brand}><span className={s.mark} aria-hidden="true">M</span>Mock Buddy</Link>;}
 
@@ -103,7 +131,7 @@ export default function StudyDesk(){
    setName(String(user.user_metadata?.full_name||user.user_metadata?.name||user.email?.split("@")[0]||"Student").trim()||"Student");
    const exam=await readNavigationPracticeContext(db,user.id,!initial);setExam(exam);const stages=exam.stages.filter(s=>exam.papers.some(p=>p.stage_id===s.id&&p.subjects.length));setStage(old=>stages.some(s=>s.id===old)?old:stages.length===1?stages[0].id:"");
    setRevisionLoading(true);setRevisionError("");
-   void Promise.resolve(db.rpc("student_workspace_revision_counts",{p_exam_id:exam.id})).then(({data,error})=>{setRevision(!error&&typeof data?.eligible==="number"?data as Revision:null)}).catch(()=>setRevision(null)).finally(()=>setRevisionLoading(false));
+   setRevision(null);void Promise.resolve(db.rpc("student_workspace_revision_counts",{p_exam_id:exam.id})).then(({data,error})=>{if(loadVersion.current===version)setRevision(!error&&typeof data?.eligible==="number"?data as Revision:null)}).catch(()=>{if(loadVersion.current===version)setRevision(null)}).finally(()=>{if(loadVersion.current===version)setRevisionLoading(false)});
    // Secondary information should not delay the daily goal and practice controls.
    setCoverage(null);setUpcoming(null);setNotices(null);setExamSchedule(null);
    void Promise.resolve(db.rpc("student_get_syllabus_tracker")).then(bank=>{if(loadVersion.current!==version)return;const b=bank.data as Coverage|null;setCoverage(!bank.error&&Array.isArray(b?.papers)?b:null)}).catch(()=>{});
@@ -189,8 +217,6 @@ export default function StudyDesk(){
  const initials=name.split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
  const overall=analytics?.overall;
  const hasHistory=Boolean(overall&&Number(overall.completed_tests)>0);
- const weak=(analytics?.units||[]).filter(u=>Number(u.attempted)>=5&&Number(u.incorrect)>0&&u.accuracy!=null&&Number.isFinite(Number(u.accuracy))&&Number(u.accuracy)<80).sort((a,b)=>Number(a.accuracy)-Number(b.accuracy)||Number(b.attempted)-Number(a.attempted))[0];
- const focusPaper=weak?analytics?.papers?.find(p=>p.paper_name===weak.paper_name)?.paper_code:undefined;
  const daily=new Map((analytics?.consistency||[]).map(row=>[row.activity_date,Number(row.questions)||0]));
  const questionsToday=analytics?daily.get(today)||0:null;
  const dailyPercent=goals&&goals.questions>0&&questionsToday!==null?percent(questionsToday,goals.questions):null;
@@ -214,13 +240,24 @@ export default function StudyDesk(){
  const countdown=examDate&&today&&/^\d{4}-\d{2}-\d{2}$/.test(examDate)?dayNum(examDate)-dayNum(today):null;
  const showCountdown=countdown!==null&&Number.isFinite(countdown)&&countdown>=0;
  const scheduleLabel=(()=>{if(!profile?.cycle)return null;if(!examSchedule)return "Exam date awaited";const s=examSchedule;if(s.status==="completed")return "Cycle completed";if(s.status==="postponed")return "Revised date awaited";if(s.status==="awaited"){return s.expected_month?"Expected "+new Date(s.expected_month+"T00:00:00Z").toLocaleDateString("en-IN",{month:"short",year:"numeric",timeZone:"UTC"}):"Exam date awaited";}if(s.start_date&&s.end_date&&s.end_date!==s.start_date){return (s.status==="tentative"?"Tentative: ":"Exam window: ")+dateLabel(s.start_date)+" – "+dateLabel(s.end_date);}if(showCountdown)return (s.status==="tentative"?"Tentative: ":"")+(countdown===0?"Exam today":countdown+" days to go");if(s.start_date)return (s.status==="tentative"?"Tentative date: ":"Exam date: ")+dateLabel(s.start_date);return "Exam date awaited";})();
- const unexplored=(coverage?.papers||[]).flatMap(p=>(Array.isArray(p.units)?p.units:[]).filter(u=>Number(u.total_questions)>0&&u.attempted_questions!==null&&Number(u.attempted_questions)===0).map(u=>({...u,paperCode:p.paper_code}))).find(u=>u.id!==weak?.id);
  const upcomingLabel=upcoming?new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"}).format(new Date(upcoming.starts_at)):null;
  const busy=starting||quickLoading||refreshing;
  const remaining=goals&&goals.questions>0&&questionsToday!==null?Math.max(0,goals.questions-questionsToday):null;
  const remainingLabel=!goals||questionsToday===null?"Progress unavailable":goals.questions===0?"Daily goal off":remaining===0?"Goal completed":"Questions remaining";
  const accuracy=!hasHistory||!overall||Number(overall.answered_responses)<=0||overall.accuracy==null?"—":fmt(overall.accuracy)+"%";
- const goalMetrics=<div className={s.finalMetrics}><div className={s.finalMetric}><Activity size={21} aria-hidden="true"/><span><strong>{accuracy}</strong><small>Overall accuracy</small></span></div><div className={s.finalMetric}><ClipboardList size={21} aria-hidden="true"/><span><strong>{fmt(overall?.completed_tests)}</strong><small>Tests completed</small></span></div></div>;
+ const goalMetrics=<div className={s.signatureMetrics}>{[{value:accuracy,label:"Accuracy",Icon:Target,tone:"accuracy"},{value:fmt(overall?.completed_tests),label:"Tests completed",Icon:ClipboardList,tone:"tests"}].map(({value,label,Icon,tone})=><div key={tone} className={s.signatureMetric} data-tone={tone}><span className={s.signatureMetricCopy}><strong>{value}</strong><small>{label}</small></span><span className={s.signatureMetricIcon}><Icon size={19} aria-hidden="true"/></span></div>)}</div>;
+ const goalEditor=editing&&<form className={s.goalEdit} onSubmit={saveGoal}><label>Questions per day<input type="number" min={0} max={1000} step={1} required value={Number.isNaN(draft)?"":draft} onChange={e=>setDraft(e.target.valueAsNumber)}/></label><p>Use 0 to switch off the goal.</p>{goalError&&<p className={s.inlineError} role="alert">{goalError}</p>}<button className={s.primary} type="submit" disabled={saving}>{saving?"Saving…":"Save goal"}</button></form>;
+ const compactGoal=<section className={s.signatureGoal} data-achieved={goalAchieved} aria-label="Today's goal"><div className={s.signatureGoalBody}>
+  <div className={s.signatureGoalHead}><h2>Today's goal</h2><button type="button" disabled={!goals||busy||saving} aria-expanded={editing} onClick={()=>{if(goals)setDraft(goals.questions);setGoalError("");setEditing(v=>!v)}}>{editing?"Close":"Edit goal"}</button></div>
+  {goals&&goals.questions>0&&questionsToday!==null?<><div className={s.signatureGoalAmount}><strong>{fmt(questionsToday)}<small> / {fmt(goals.questions)} questions</small></strong><span>{fmt(dailyPercent)}%</span></div><Track value={questionsToday} total={goals.questions} label="Today's question goal"/></>:<div className={s.signatureGoalAmount}><strong>{fmt(questionsToday)}<small> questions today</small></strong></div>}
+ </div><div className={s.signatureGoalFoot}>{goalAchieved?<span className={s.goalAchievedInline}><Check size={15} aria-hidden="true"/> Goal achieved!</span>:<><span>{remainingLabel}</span>{remaining!==null&&goals&&goals.questions>0&&<strong>{fmt(remaining)}</strong>}</>}</div>{goalEditor}</section>;
+ const suggestions=getRecommendations(analytics,coverage,revisionLoading?null:revision,stage);
+ const recommendationList=<div className={s.buddyRecList}>{suggestions.map(r=><div key={r.key} className={s.buddyRecRow} data-tone={r.tone}><div className={s.buddyRecCopy}><small>{r.label}</small><strong>{r.title}</strong><span>{r.detail}</span></div>{r.unit?<button type="button" className={s.buddyRecAction} disabled={busy} onClick={()=>void startFocus(r.unit!,r.unit!.paperCode)}>{r.action}<ArrowRight size={13} aria-hidden="true"/></button>:r.revision?<button type="button" className={s.buddyRecAction} disabled={busy||!stage} onClick={()=>void startRevision()}>{r.action}<ArrowRight size={13} aria-hidden="true"/></button>:<Link className={s.buddyRecAction} href={r.href||"/practice"}>{r.action}<ArrowRight size={13} aria-hidden="true"/></Link>}</div>)}{actionError&&<p className={s.inlineError} role="alert">{actionError}</p>}{revisionError&&<p className={s.inlineError} role="alert">{revisionError}</p>}</div>;
+ const smartReady=!revisionLoading&&!!revision&&revision.eligible>0;
+ const tileContent=(label:string,detail:string,action:string,Icon:typeof Target)=><><span className={s.signatureTileBody}><span className={s.signatureTileIcon} data-mb-card-icon><Icon size={21} aria-hidden="true"/></span><span className={s.signatureTileCopy}><strong>{label}</strong><small>{detail}</small></span></span><span className={s.signatureTileAction}><span>{action}</span><span className={s.signatureTileArrow} data-mb-card-arrow><ArrowRight size={15} aria-hidden="true"/></span></span></>;
+ const smartContent=tileContent("Smart Quiz",revisionLoading?"Checking questions…":smartReady?fmt(revision?.eligible)+" to revise":revision?"No questions to revise":"Open notebook",smartReady?"Start quiz":"Review notebook",Target);
+ const practiceTiles=<div className={s.signatureTiles}>{smartReady?<button type="button" className={s.signatureTile} data-tone="smart" data-mb-card data-mb-ripple="on" disabled={busy||!stage} onClick={()=>void startRevision()}>{smartContent}</button>:<Link href="/personal-notebook" className={s.signatureTile} data-tone="smart" data-mb-card data-mb-ripple="on">{smartContent}</Link>}
+ {[{href:"/practice/build-test",label:"Build a Test",desc:"Choose units and time",action:"Create test",Icon:SlidersHorizontal,tone:"build"},{href:"/practice#full-length-mocks",label:"Full mocks",desc:"Full-length tests",action:"Explore mocks",Icon:ClipboardList,tone:"mock"},{href:"/live-test",label:"Live tests",desc:upcoming&&upcomingLabel?upcomingLabel+" IST":"Test with others",action:"View live tests",Icon:Radio,tone:"live"}].map(({href,label,desc,action,Icon,tone})=><Link key={href} href={href} data-tone={tone} className={s.signatureTile} data-mb-card data-mb-ripple="on">{tileContent(label,desc,action,Icon)}</Link>)}</div>;
  const stageChoices=exam?.stages.filter(g=>exam.papers.some(p=>p.stage_id===g.id&&p.subjects.length))||[];
  const stagePicker=stageChoices.length>1?<label style={{display:"grid",gap:4,fontSize:12,marginBottom:8}}>Exam stage<select value={stage} disabled={busy} onChange={e=>{setStage(e.target.value);setDistribution(null);setQuickError("")}} style={{padding:7,borderRadius:7,color:"#172033",background:"#fff",border:"1px solid #dce3ef"}}><option value="">Choose stage</option>{stageChoices.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>:null;
  const quickCards=<>{stagePicker}<div className={s.finalQuickCards}>{[10,20].map(n=><button key={n} type="button" className={s.finalQuickCard} data-mb-card data-mb-ripple="on" data-primary={n===10} disabled={busy||!stage} aria-label={n+" questions"} onClick={()=>{if(n===10)void startQuick("ten");else void previewQuick();}}><span className={s.finalQuickCount} data-mb-card-icon>{n}</span><span className={s.finalQuickCopy}><strong>Questions</strong><small>{exam?.code==="UGC_NET"?n+" min":"Timed practice"}</small></span><ArrowRight size={19} aria-hidden="true" data-mb-card-arrow/></button>)}</div></>;
@@ -237,72 +274,33 @@ export default function StudyDesk(){
    </div></div>}
   {loading?<MockMasterLoading title="Preparing your dashboard…"/>:<main className={s.content}>
    <div className={s.mobileHome}>
-    <section className={`${s.mobileCard} ${s.mobileGoal}`} data-achieved={goalAchieved} aria-labelledby="mobile-goal-heading">
-     <div className={s.mobileGoalTitle}><h2 id="mobile-goal-heading">Today's goal</h2><button type="button" disabled={!goals||busy||saving} aria-expanded={editing} onClick={()=>{if(goals)setDraft(goals.questions);setGoalError("");setEditing(v=>!v)}}>{editing?"Close":"Edit goal"}</button></div>
-     <div className={s.mobileGoalCompact}>
-      <div className={s.mobileGoalProgress}><div className={s.mobileGoalAmount}>{goalAchieved?<span className={s.goalAchievedInline}><Check size={17} aria-hidden="true"/> Goal achieved!</span>:<><strong>{fmt(remaining)}</strong><small>{remainingLabel==="Questions remaining"?"remaining":remainingLabel}</small></>}</div>
-       {goals&&goals.questions>0&&questionsToday!==null?<><Track value={questionsToday} total={goals.questions} label="Today's question goal"/><small className={s.mobileGoalCompleted}>{fmt(questionsToday)} of {fmt(goals.questions)} completed</small></>:<small className={s.mobileGoalCompleted}>{questionsToday===null?"Progress unavailable":fmt(questionsToday)+" questions today"}</small>}
-      </div>
-      <div className={s.mobileGoalMetrics}><div><strong>{accuracy}</strong><small>Accuracy</small></div><div><strong>{fmt(overall?.completed_tests)}</strong><small>Tests completed</small></div></div>
-     </div>
-     {editing&&<form className={s.goalEdit} onSubmit={saveGoal}><label>Questions per day<input type="number" min={0} max={1000} step={1} required value={Number.isNaN(draft)?"":draft} onChange={e=>setDraft(e.target.valueAsNumber)}/></label><p>Use 0 to switch off the goal.</p>{goalError&&<p className={s.inlineError} role="alert">{goalError}</p>}<button className={s.primary} type="submit" disabled={saving}>{saving?"Saving…":"Save goal"}</button></form>}
-    </section>
+    {goalMetrics}{compactGoal}
     <section className={s.mobileQuickFinal} aria-labelledby="mobile-quick-heading"><h2 id="mobile-quick-heading"><Zap size={18} aria-hidden="true"/> Quick Practice</h2>{quickCards}{quickStatus}
     </section>
     {error&&<div className={s.error} role="alert">{error}<button className={s.secondary} type="button" disabled={busy||editing||saving} onClick={()=>void load()}>Retry</button></div>}
-    <section className={s.mobileSection} aria-labelledby="mobile-attention-heading">
-     <h2 id="mobile-attention-heading">Needs your attention</h2>
-     <div className={`${s.mobileCard} ${s.mobileAttention}`}>
-      <div className={s.mobileAttentionRow}><span className={s.mobileAttentionCopy}><strong>{weak&&focusPaper?weak.name:unexplored?unexplored.name:hasHistory?"Choose your next topic":"Take your first test"}</strong><span className={s.mobileSub}>{weak&&focusPaper?fmt(weak.accuracy)+"% accuracy · Focus area":unexplored?"Not practised yet":hasHistory?"Keep your preparation moving":"Start building your preparation"}</span></span>
-       {weak&&focusPaper?<button className={s.mobileFocusAction} type="button" disabled={busy} onClick={()=>void startFocus(weak,focusPaper)}>Practise</button>:unexplored?<button className={s.mobileFocusAction} type="button" disabled={busy} onClick={()=>void startFocus(unexplored,unexplored.paperCode)}>Explore</button>:<Link className={s.mobileFocusAction} href="/practice/build-test">Start</Link>}</div>
-      {weak&&focusPaper&&<div className={s.mobileFocusTrack} role="progressbar" aria-label="Focus area accuracy" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent(Number(weak.accuracy),100)}><span style={{width:percent(Number(weak.accuracy),100)+"%"}}/></div>}
-      {actionError&&<p className={s.inlineError} role="alert">{actionError}</p>}
-     </div>
-    </section>
-    <section className={s.mobileSection} aria-labelledby="mobile-practice-heading"><h2 id="mobile-practice-heading">Practice</h2>
-     <div className={s.mobileTiles}>
-      {!revisionLoading&&revision&&revision.eligible>0?<button type="button" className={`${s.mobileCard} ${s.mobileTile}`} data-mb-card data-mb-ripple="on" data-tone="smart" disabled={busy||!stage} onClick={()=>void startRevision()}><span className={s.mobileTileIcon} data-mb-card-icon><Target size={20} aria-hidden="true"/></span><span><strong>Smart Quiz</strong><small className={s.mobileSub}>{fmt(revision.eligible)} to revise</small></span></button>:<Link href="/personal-notebook" className={`${s.mobileCard} ${s.mobileTile}`} data-mb-card data-mb-ripple="on" data-tone="smart"><span className={s.mobileTileIcon} data-mb-card-icon><Target size={20} aria-hidden="true"/></span><span><strong>Smart Quiz</strong><small className={s.mobileSub}>{revisionLoading?"Checking questions…":revision?"No questions to revise":"Open notebook"}</small></span></Link>}
-      {[{href:"/practice/build-test",label:"Build a test",desc:"Choose units and time",Icon:SlidersHorizontal,tone:"build"},{href:"/practice#full-length-mocks",label:"Full mocks",desc:"Full-length tests",Icon:ClipboardList,tone:"mock"},{href:"/live-test",label:"Live tests",desc:upcoming&&upcomingLabel?upcomingLabel+" IST" :"Test with others",Icon:Radio,tone:"live"}].map(({href,label,desc,Icon,tone})=><Link key={href} href={href} data-tone={tone} className={`${s.mobileCard} ${s.mobileTile}`} data-mb-card data-mb-ripple="on"><span className={s.mobileTileIcon} data-mb-card-icon><Icon size={20} aria-hidden="true"/></span><span><strong>{label}</strong><small className={s.mobileSub}>{desc}</small></span></Link>)}
-     </div>{revisionError&&<p className={s.inlineError} role="alert">{revisionError}</p>}
-    </section>
+    <section className={s.mobileSection} aria-labelledby="mobile-attention-heading"><div className={s.buddyHeading}><h2 id="mobile-attention-heading">Let's Work on These</h2><p>Three small steps towards a better score.</p></div>{recommendationList}</section>
+    <section className={s.mobileSection} aria-labelledby="mobile-practice-heading"><h2 id="mobile-practice-heading">Practice</h2>{practiceTiles}{revisionError&&<p className={s.inlineError} role="alert">{revisionError}</p>}</section>
     <section className={s.mobileUpdatesFinal} aria-labelledby="mobile-updates-heading"><div className={s.dpPanelHead}><h2 id="mobile-updates-heading">Latest Updates</h2>{safeNotices.length>1&&<button type="button" aria-expanded={allUpdates} onClick={()=>setAllUpdates(v=>!v)}>{allUpdates?"Show less":"View all"} ›</button>}</div>
      <DashboardUpdates rowClass={s.mobileUpdateFinalRow} iconClass={s.dpUpdateIcon} copyClass={s.dpUpdateCopy} limit={allUpdates?6:1}/>{safeNotices.length?safeNotices.slice(0,allUpdates?safeNotices.length:1).map(n=><a key={n.id} href={n.source_url} target="_blank" rel="noopener noreferrer" className={s.mobileUpdateFinalRow}><span className={s.dpUpdateIcon}><Megaphone size={19} aria-hidden="true"/></span><span className={s.dpUpdateCopy}><strong>{n.title}</strong><small>Official NTA update</small></span><ChevronRight size={17} aria-hidden="true"/></a>):<div className={`${s.mobileCard} ${s.mobileNotice}`}>{notices===null?"Updates temporarily unavailable.":"No active official updates."}</div>}
     </section>
     <footer className={s.footer}><button className={s.textButton} type="button" disabled={busy||saving||editing} onClick={()=>void load()}><RefreshCw size={15} className={refreshing?s.spin:undefined}/>{refreshing?"Refreshing…":"Refresh dashboard"}</button></footer>
    </div>
    <div className={s.desktopHome}>
-    <section className={s.dpHero} aria-labelledby="dp-welcome">
-     <svg className={s.dpArt} viewBox="0 0 1440 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#bdc7ff" strokeWidth="1.2" opacity=".13">{Array.from({length:33},(_,i)=><ellipse key={i} cx="1440" cy="0" rx={35+i*32} ry={40+i*24} transform="rotate(-12 1440 0)"/>)}</g></svg>
+    <section className={`${s.dpHero} ${s.signatureDesktopHero}`} aria-labelledby="dp-welcome">
      <div className={s.dpIntro}>
       <h1 id="dp-welcome">Hello, {first}!</h1><p>Ready for today's practice?</p>
       <span className={s.dpExamLabel}>MY EXAM</span><Link href="/profile?exam=1" className={s.dpExam} aria-label="View or edit your exam and goal"><span className={s.dpExamIcon}><GraduationCap size={22} aria-hidden="true"/></span><span className={s.dpExamCopy}><strong>{exam?.name||"Choose exam"}</strong><span>{[profile?.subject,profile?.cycle].filter(Boolean).join(" · ")||"Set your exam goal"}</span>{(profile?.goal||scheduleLabel)&&<span>{[profile?.goal==="Both"?"JRF & Assistant Professor":profile?.goal,scheduleLabel].filter(Boolean).join(" · ")}</span>}</span><ChevronRight size={17} aria-hidden="true"/></Link>
      </div>
-     <div className={s.dpGoalFinal} data-achieved={goalAchieved}>
-      <div className={s.dpGoalHead}><h2>Today's goal</h2><button className={s.dpEdit} type="button" disabled={!goals||busy||saving} aria-expanded={editing} onClick={()=>{if(goals)setDraft(goals.questions);setGoalError("");setEditing(v=>!v)}}>{editing?"Close":"Edit goal"}</button></div>
-      <div className={s.dpGoalContentFinal}>
-      <div className={s.dpRing} role="img" aria-label={goals&&goals.questions>0&&questionsToday!==null?questionsToday+" of "+goals.questions+" questions today":"Questions today: "+fmt(questionsToday)}>
-       <svg viewBox="0 0 126 126" aria-hidden="true"><circle cx="63" cy="63" r="55" fill="none" stroke="#ffffff30" strokeWidth="12"/>{dailyPercent!==null&&dailyPercent>0&&<circle cx="63" cy="63" r="55" fill="none" stroke={goalAchieved?"#4ade80":"#ffd36b"} strokeWidth="12" strokeLinecap="round" strokeDasharray={`${dailyPercent/100*345.575} 345.575`} transform="rotate(-90 63 63)"/>}</svg>
-       <span className={s.dpRingText}><strong>{fmt(questionsToday)}</strong><small>{goals&&goals.questions>0?"of "+fmt(goals.questions):"today"}</small></span>
-      </div>
-       <div className={s.finalRemaining}>{goalAchieved?<span className={s.goalAchievedInline}><Check size={19} aria-hidden="true"/> Goal achieved!</span>:<><strong>{fmt(remaining)}</strong><small>{remainingLabel}</small></>}</div>{goalMetrics}
-      </div>
-       {editing&&<form className={s.goalEdit} onSubmit={saveGoal}><label>Questions per day<input type="number" min={0} max={1000} step={1} required value={Number.isNaN(draft)?"":draft} onChange={e=>setDraft(e.target.valueAsNumber)}/></label><p>Use 0 to switch off the goal.</p>{goalError&&<p className={s.inlineError} role="alert">{goalError}</p>}<button className={s.primary} type="submit" disabled={saving}>{saving?"Saving…":"Save goal"}</button></form>}
-     </div>
+     <div className={s.signatureDesktopProgress}>{goalMetrics}{compactGoal}</div>
      <section className={s.dpQuickFinal} aria-labelledby="dp-quick-heading"><h2 id="dp-quick-heading"><Zap size={20} aria-hidden="true"/> Quick Practice</h2>{quickCards}{quickStatus}</section>
     </section>
     {error&&<div className={s.error} role="alert">{error}<button className={s.secondary} type="button" disabled={busy||editing||saving} onClick={()=>void load()}>Retry</button></div>}
     <div className={s.dpGrid}>
      <section className={s.dpPanel} aria-labelledby="dp-practice-heading">
       <div className={s.dpPanelHead}><h2 id="dp-practice-heading">Practice</h2></div>
-      <div className={s.dpTiles}>{[{href:"/personal-notebook",label:"Notebook",desc:"Your saved questions",Icon:Bookmark,tone:"notebook"},{href:"/practice/build-test",label:"Build a test",desc:"Choose your units and time",Icon:SlidersHorizontal,tone:"build"},{href:"/practice#full-length-mocks",label:"Full mocks",desc:"Full-length tests",Icon:ClipboardList,tone:"mock"},{href:"/live-test",label:"Live tests",desc:upcoming&&upcomingLabel?upcomingLabel+" IST":"Test with others",Icon:Radio,tone:"live"}].map(({href,label,desc,Icon,tone})=><Link key={href} href={href} data-tone={tone} className={s.dpTile} data-mb-card data-mb-ripple="on"><span className={s.dpTileIcon} data-mb-card-icon><Icon size={21} aria-hidden="true"/></span><strong>{label}</strong><small>{desc}</small></Link>)}</div>
+      {practiceTiles}{revisionError&&<p className={s.inlineError} role="alert">{revisionError}</p>}
      </section>
-     <section className={s.dpPanel} aria-labelledby="dp-recommend-heading"><div className={s.dpPanelHead}><h2 id="dp-recommend-heading">Recommended for you</h2></div>
-      <div className={s.dpRecList}>
-       <div className={s.dpRec} data-tone="focus"><span className={s.dpRecIcon}><Activity size={22} aria-hidden="true"/></span><span className={s.dpRecCopy}><strong>{weak&&focusPaper?weak.name:hasHistory?"Choose your next topic":"Take your first test"}</strong><small>{weak&&focusPaper?fmt(weak.accuracy)+"% accuracy · Focus area":"Build your preparation"}</small></span>{weak&&focusPaper?<button className={s.dpRecAction} type="button" disabled={busy} onClick={()=>void startFocus(weak,focusPaper)}>Practise</button>:<Link className={s.dpRecAction} href="/practice/build-test">Start</Link>}</div>
-       <div className={s.dpRec} data-tone="smart"><span className={s.dpRecIcon}><Target size={23} aria-hidden="true"/></span><span className={s.dpRecCopy}><strong>Smart Quiz</strong><small>{revisionLoading?"Checking questions…":revision&&revision.eligible>0?fmt(revision.eligible)+" questions to revise":revision?"No questions to revise":"Open your notebook"}</small></span>{!revisionLoading&&revision&&revision.eligible>0?<button type="button" className={s.dpRecAction} disabled={busy||!stage} onClick={()=>void startRevision()}>Start</button>:<Link className={s.dpRecAction} href="/personal-notebook">Review</Link>}</div>
-       {unexplored&&<div className={s.dpRec} data-tone="explore"><span className={s.dpRecIcon}><Compass size={22} aria-hidden="true"/></span><span className={s.dpRecCopy}><strong>{unexplored.name}</strong><small>Not practised yet</small></span><button className={s.dpRecAction} type="button" disabled={busy} onClick={()=>void startFocus(unexplored,unexplored.paperCode)}>Explore</button></div>}
-      </div>{actionError&&<p className={s.inlineError} role="alert">{actionError}</p>}{revisionError&&<p className={s.inlineError} role="alert">{revisionError}</p>}
-     </section>
+     <section className={s.dpPanel} aria-labelledby="dp-recommend-heading"><div className={s.buddyHeading}><h2 id="dp-recommend-heading">Let's Work on These</h2><p>Three small steps towards a better score.</p></div>{recommendationList}</section>
      <section className={`${s.dpPanel} ${s.dpUpdates}`} aria-labelledby="dp-updates-heading"><div className={s.dpPanelHead}><h2 id="dp-updates-heading"><Megaphone size={21} aria-hidden="true"/> Latest Updates</h2><button type="button" aria-expanded={allUpdates} onClick={()=>setAllUpdates(v=>!v)}>{allUpdates?"Show less":"View all"} <span aria-hidden="true">›</span></button></div>
       <div className={s.dpUpdatesList}><DashboardUpdates rowClass={s.dpUpdateRow} iconClass={s.dpUpdateIcon} copyClass={s.dpUpdateCopy} limit={allUpdates?6:2}/>{safeNotices.length?safeNotices.slice(0,allUpdates?safeNotices.length:3).map(n=><a className={s.dpUpdateRow} key={n.id} href={n.source_url} target="_blank" rel="noopener noreferrer"><span className={s.dpUpdateIcon}><ClipboardList size={21} aria-hidden="true"/></span><span className={s.dpUpdateCopy}><small>Official NTA update</small><strong>{n.title}</strong></span><ChevronRight size={16} aria-hidden="true"/></a>):<p className={s.dpUpdatesEmpty}>{notices===null?"Updates are temporarily unavailable.":"No active official updates."}</p>}
       {exam?.code==="UGC_NET"&&(allUpdates||safeNotices.length===0)&&<a href="https://ugcnet.nta.nic.in/" className={s.link} target="_blank" rel="noopener noreferrer">Official NTA website <ExternalLink size={14} aria-hidden="true"/></a>}</div>
