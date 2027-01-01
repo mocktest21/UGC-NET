@@ -218,3 +218,69 @@
  .mobilePracticeMain .mobileTile,.mobilePracticeMain .mobileTileActionArrow{transition:none!important;transform:none!important}
  .mobilePracticeMain .mobileTile:hover .mobileTileAction::after{animation:none}
 }
+
+
+/* H1.6 — Premium Compact History: standalone date-grouped review view. */
+.historyViewMain .heading{margin-bottom:14px}
+.historyView{width:100%;max-width:1000px;margin:0 auto;display:grid;gap:16px;min-width:0}
+.historyControls{display:grid;gap:10px;min-width:0;scroll-margin-top:80px}
+.historyCategories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;gap:4px;background:#fff;border:1px solid #dedceb;border-radius:11px}
+.historyCategories button{min-width:0;min-height:42px;border:0;border-radius:8px;background:transparent;color:#64748b;font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background-color 180ms,color 180ms}
+.historyCategories button[aria-pressed=true]{background:#e7e2ff;color:#4f46e5}
+.historyFilters{display:flex;align-items:center;gap:8px;min-width:0}
+.historyFilters>:first-child{flex:1;min-width:0}
+.historyFilters :global(.mb-filter-desktop){display:flex;align-items:center;gap:8px}
+.historyFilters select{min-width:0;min-height:42px;max-width:100%;padding:7px 10px;font:inherit;font-size:12px;color:#34415a;background:#fff;border:1px solid #dbe1eb;border-radius:8px}
+.historyGroups{display:grid;gap:17px;min-width:0}
+.historyDay{display:grid;gap:7px;min-width:0}
+.historyDayHeading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px}
+.historyDayHeading h2{margin:0;color:#475569;font-size:12px;font-weight:650;line-height:1.4}
+.historyDayHeading small{font-size:11px;color:#64748b}
+.historyDayCard{border:1px solid #dedceb;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 6px #211b5006}
+.historyEliteRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(94px,auto) 44px;align-items:stretch;min-width:0;min-height:63px;text-decoration:none;color:#172033;transition:background-color 150ms}
+.historyEliteRow+.historyEliteRow{border-top:1px solid #e0ddf0}
+.historyEliteTitle{display:grid;align-content:center;gap:3px;min-width:0;padding:11px 16px}
+.historyEliteTitle strong{font-size:14px;line-height:1.35;font-weight:650;color:#172033;overflow-wrap:anywhere}
+.historyEliteTitle small{color:#64748b;font-size:11px;line-height:1.4}
+.historyEliteScore{background:#f0edff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:7px 9px;min-width:0;text-align:center}
+.historyEliteScore strong{font-size:18px;line-height:1.25;color:#4338ca;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.historyEliteScore strong small{font-size:12px;font-weight:500;color:#62569d}
+.historyEliteScore>small{font-size:10px;color:#62569d;line-height:1.3}
+.historyEliteAction{display:grid;place-items:center;background:#4f46e5;color:#fff;transition:background-color 180ms}
+.historyEliteAction svg{transition:transform 180ms}
+@media(hover:hover) and (pointer:fine){
+ .historyEliteRow:hover{background:#faf9ff}
+ .historyEliteRow:hover .historyEliteAction{background:#4338ca}
+ .historyEliteRow:hover .historyEliteAction svg{transform:translateX(2px)}
+}
+.historyEliteRow:active{background:#efedff}
+.historyEliteRow:focus-visible{outline:2px solid #4338ca;outline-offset:-3px;position:relative;z-index:1}
+.historyStatus{padding:22px 15px;text-align:center;background:#fff;border:1px solid #e0e4ed;border-radius:12px;color:#64748b;font-size:13px}
+.historyStatus strong{color:#172033;font-size:14px}
+.historyStatus p{margin:6px 0 0}
+.historyViewPager{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#475569}
+.historyViewPager button{min-height:44px;border:1px solid #dbe1eb;border-radius:8px;background:#fff;color:#4338ca;font:inherit;font-weight:600;padding:8px 13px;cursor:pointer}
+.historyViewPager button:disabled{opacity:.45;cursor:default}
+@media(max-width:760px){
+ .historyViewMain .heading{margin-bottom:10px}
+ .historyView{gap:12px}
+ .historyGroups{gap:14px}
+ .historyCategories button{font-size:12px;min-height:40px}
+ .historyFilters :global(.mb-filter-desktop){display:none}
+ .historyEliteRow{grid-template-columns:minmax(0,1fr) minmax(68px,auto) 34px;min-height:60px}
+ .historyEliteTitle{padding:10px 11px;gap:2px}
+ .historyEliteTitle strong{font-size:13px}
+ .historyEliteTitle small{font-size:11px}
+ .historyEliteScore{padding:5px 7px}
+ .historyEliteScore strong{font-size:17px}
+ .historyEliteScore strong small{font-size:11px}
+ .historyEliteAction svg{width:16px;height:16px}
+}
+@media(max-width:350px){
+ .historyEliteRow{grid-template-columns:minmax(0,1fr) minmax(63px,auto) 30px}
+ .historyEliteTitle{padding-inline:9px}
+ .historyEliteScore strong{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){
+ .historyCategories button,.historyEliteRow,.historyEliteAction,.historyEliteAction svg{transition:none!important;transform:none!important}
+}
