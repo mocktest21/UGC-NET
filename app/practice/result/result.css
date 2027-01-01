@@ -856,3 +856,62 @@
  .rs3 .rs3-question .rs3-qfooter .rs3-btn{min-height:44px}
  .rs3 .rs3-question .rs3-qtools .rs3-btn{min-height:44px;padding-inline:8px;font-size:12px!important}
 }
+
+
+/* T8 — Signature Hybrid: compact result tabs, rounded outcome filters and indigo review header. */
+.rs3 .rs3-tabs{background:#eae7f8;border-radius:11px;padding:4px;gap:4px}
+.rs3 .rs3-tabs button{background:transparent;border-color:transparent;color:#4338ca;min-height:42px;border-radius:8px;gap:5px;box-shadow:none;line-height:1.25}
+.rs3 .rs3-tabs button[aria-pressed=true]{background:#4f46e5;border-color:#4f46e5;color:#fff;box-shadow:none}
+.rs3 .rs3-tabs button:hover:not([aria-pressed=true]){background:#ded9f8;border-color:transparent}
+.rs3 .rs3-t8-solutions{gap:9px}
+.rs3 .rs3-t8-filters{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.rs3 .rs3-t8-filters button{flex:1 1 auto;min-height:38px;padding:7px 10px;border:1px solid #e2e5ef;border-radius:999px;background:white;color:#475569;font-size:12px;font-weight:600;white-space:nowrap;transition:background-color 180ms,color 180ms,border-color 180ms}
+.rs3 .rs3-t8-filters button[aria-pressed=true]{background:#e7e2ff;border-color:#ded7fa;color:#4f46e5}
+.rs3 .rs3-t8-filterbar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:0 1px}
+.rs3 .rs3-t8-filter-summary{font-size:11px;color:#64748b;line-height:1.45;min-width:0;overflow-wrap:anywhere}
+.rs3 .rs3-t8-filter-summary strong{display:block;font-size:12px;color:#4338ca;font-weight:600}
+.rs3 .rs3-t8-filterbar .rs3-btn{flex:none;min-height:38px;padding:7px 10px;color:#4f46e5;font-size:12px!important;gap:5px}
+.rs3 .rs3-question.rs3-t8-question{--t8-card-padding:14px}
+.rs3 .rs3-t8-head{margin:calc(-1 * var(--t8-card-padding)) calc(-1 * var(--t8-card-padding)) 0;padding:12px 14px 8px;background:#211b50;color:white;border-radius:11px 11px 0 0;display:grid;gap:3px;min-width:0}
+.rs3 .rs3-t8-head-top,.rs3 .rs3-t8-head-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.rs3 .rs3-t8-number{font-size:14px;font-weight:650;line-height:1.4;white-space:nowrap}
+.rs3 .rs3-t8-result{display:inline-flex;gap:5px;align-items:center;color:#cbd5e1;font-size:11px;font-weight:600;line-height:1.4;flex-wrap:wrap;justify-content:flex-end}
+.rs3 .rs3-t8-result[data-tone=correct]{color:#a7f3d0}
+.rs3 .rs3-t8-result[data-tone=incorrect]{color:#fecaca}
+.rs3 .rs3-t8-result[data-tone=skipped]{color:#fde68a}
+.rs3 .rs3-t8-result svg{flex:none}
+.rs3 .rs3-t8-time{display:flex;align-items:center;gap:5px;font-size:11px;color:#ded9f6;line-height:1.4;min-width:0}
+.rs3 .rs3-t8-head .rs3-t8-tools{display:flex;align-items:center;justify-content:flex-end;gap:1px;flex-wrap:nowrap;margin-left:auto}
+.rs3 .rs3-t8-head .rs3-t8-tools>button{display:grid;place-items:center;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border:0;border-radius:7px;background:transparent;color:white;box-shadow:none;cursor:pointer}
+.rs3 .rs3-t8-head .rs3-t8-tools>button svg{width:19px;height:19px;flex:none}
+.rs3 .rs3-t8-head .rs3-t8-tools>button[data-mb-bookmark] svg.lucide-bookmark{color:white;stroke:white;fill:none}
+.rs3 .rs3-t8-head .rs3-t8-tools>button[data-mb-bookmark][aria-pressed=true] svg.lucide-bookmark{color:#ffd36b;stroke:#ffd36b;fill:#ffd36b}
+.rs3 .rs3-t8-head .rs3-t8-tools>button[data-reported=true]{color:#ffd36b}
+.rs3 .rs3-t8-head .rs3-t8-tools>button:disabled{opacity:.4;cursor:not-allowed}
+.rs3 .rs3-t8-head .rs3-t8-tools>button:focus-visible{outline:2px solid #c4b5fd;outline-offset:-2px}
+.rs3 .rs3-t8-tool-divider{width:1px;height:20px;background:#625983;margin-inline:2px;flex:none}
+.rs3 .rs3-t8-unit{margin:0;font-size:11px;line-height:1.45;color:#64748b;overflow-wrap:anywhere}
+.rs3 .rs3-t8-filter-dialog{max-width:440px}
+.rs3 .rs3-t8-filter-dialog>header{background:#211b50;color:white}
+.rs3 .rs3-t8-filter-dialog>header h2{color:white;margin:0}
+.rs3 .rs3-t8-filter-dialog>header small{color:#ded9f6;font-size:11px;letter-spacing:0;font-weight:400}
+.rs3 .rs3-t8-filter-dialog>header .mb-filter-close{color:white}
+.rs3 .rs3-t8-filter-dialog .mb-filter-dialog-fields{gap:14px}
+.rs3 .rs3-t8-filter-dialog fieldset{min-width:0;margin:0;padding:0;border:0;display:grid;gap:5px}
+.rs3 .rs3-t8-filter-dialog legend{padding:0;margin-bottom:7px;color:#211b50;font-size:13px;font-weight:650}
+.rs3 .rs3-t8-filter-dialog fieldset label{display:flex;gap:9px;align-items:center;min-height:38px;padding:7px 9px;border:1px solid #e5e2ef;border-radius:8px;background:white;color:#172033;font-size:12px;cursor:pointer}
+.rs3 .rs3-t8-filter-dialog fieldset label:has(input:checked){background:#f2efff;border-color:#c4b5fd;color:#4338ca}
+.rs3 .rs3-t8-filter-dialog input[type=radio]{accent-color:#4f46e5;flex:none;margin:0}
+.rs3 .rs3-t8-filter-note{font-size:11px;line-height:1.45;color:#64748b;margin:0}
+@media(hover:hover) and (pointer:fine){.rs3 .rs3-t8-head .rs3-t8-tools>button:hover:not(:disabled){background:#ffffff15}}
+@media(max-width:700px){
+ .rs3 .rs3-question.rs3-t8-question{--t8-card-padding:9px;padding-top:9px}
+ .rs3 .rs3-t8-head{padding:10px 10px 4px}
+ .rs3 .rs3-t8-filters{gap:4px}
+ .rs3 .rs3-t8-filters button{font-size:11px;min-height:36px;padding:6px 7px}
+ .rs3 .rs3-t8-head .rs3-t8-tools>button{width:44px;height:44px;min-width:44px;min-height:44px}
+ .rs3 .rs3-tabs button{min-height:42px;font-size:11px;gap:3px;padding:5px 2px}
+ .rs3 .rs3-t8-filterbar .rs3-btn{min-height:40px}
+}
+@media(max-width:360px){.rs3 .rs3-t8-filters button{padding-inline:5px;font-size:10px}.rs3 .rs3-t8-head-top{gap:4px}.rs3 .rs3-t8-number{font-size:13px}.rs3 .rs3-t8-result{font-size:10px}.rs3 .rs3-t8-time{font-size:10px}.rs3 .rs3-t8-head .rs3-t8-tools{gap:0}.rs3 .rs3-t8-tool-divider{margin-inline:0}}
+@media(prefers-reduced-motion:reduce){.rs3 .rs3-t8-filters button{transition:none}}
