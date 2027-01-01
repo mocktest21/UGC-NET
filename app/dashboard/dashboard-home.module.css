@@ -766,3 +766,117 @@ a.prepTile:hover{box-shadow:0 4px 14px #17213b0b;border-color:currentColor}
 @keyframes goalAchievementPop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 @media(max-width:760px){.goalAchievementToast{right:12px;bottom:calc(82px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.goalAchievementToast,.goalAchievementIcon{animation:none}}
+
+
+/* D5.4 — Signature Compact Dashboard + Buddy recommendations */
+.signatureMetrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.signatureMetric{display:flex;justify-content:space-between;align-items:center;gap:5px;min-width:0;padding:10px 12px;border:1px solid #dad3f5;border-radius:11px;background:#efedff;color:#211b50}
+.signatureMetric[data-tone=tests]{background:#e8f6f1;border-color:#cbe5db}
+.signatureMetricCopy{display:grid;gap:2px;min-width:0}
+.signatureMetricCopy strong{font-size:24px;font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.03em;overflow-wrap:anywhere}
+.signatureMetricCopy small{color:#526079;font-size:11px;line-height:1.3}
+.signatureMetricIcon{display:grid;place-items:center;flex:0 0 32px;height:32px;background:#ffffffb0;border:1px solid #fff;border-radius:9px;color:#4f46e5}
+.signatureMetric[data-tone=tests] .signatureMetricIcon{color:#047857}
+.signatureGoal{min-width:0;overflow:hidden;background:#efedff;border:1px solid #dad3f5;border-radius:12px;color:#211b50}
+.signatureGoalBody{padding:6px 12px 9px;display:grid;gap:5px}
+.signatureGoalHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.signatureGoalHead h2,.mobileHome .signatureGoalHead h2{margin:0;font-size:14px;font-weight:700;color:#211b50;line-height:1.3}
+.signatureGoalHead button{border:0;background:transparent;color:#4338ca;padding:0 3px;min-height:38px;font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+.signatureGoalHead button:disabled{opacity:.5;cursor:not-allowed}
+.signatureGoalAmount{display:flex;justify-content:space-between;align-items:baseline;gap:5px;min-width:0}
+.signatureGoalAmount strong{font-size:19px;line-height:1.3;color:#4338ca;font-variant-numeric:tabular-nums;font-weight:750;overflow-wrap:anywhere}
+.signatureGoalAmount strong small,.signatureGoalAmount>span{font-size:11px;font-weight:500;color:#625a85}
+.signatureGoalBody .track{height:5px;background:#dcd6f4}
+.signatureGoalBody .track span{background:#4f46e5}
+.signatureGoalFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 12px;background:#e4defa;color:#514487;font-size:11px;line-height:1.35}
+.signatureGoalFoot strong{color:#4338ca;font-size:13px;font-variant-numeric:tabular-nums}
+.signatureGoal[data-achieved=true]{border-color:#bbdfc7}
+.signatureGoal[data-achieved=true] .track span{background:#16a34a}
+.signatureGoal[data-achieved=true] .signatureGoalFoot{background:#e6f5ea}
+.signatureGoal .goalEdit{padding:10px 12px;margin:0;border-color:#d9d2f2;color:#211b50}
+.signatureGoal .goalEdit p,.signatureGoal .goalEdit label{color:#475569}
+.buddyHeading{display:grid;gap:2px}
+.buddyHeading h2{margin:0;font-size:16px;line-height:1.35;font-weight:750;color:#211b50}
+.buddyHeading p{margin:0;font-size:11px;color:#64748b;line-height:1.4}
+.buddyRecList{display:grid;border:1px solid #e4e7f2;border-radius:12px;background:#fff;overflow:hidden;min-width:0}
+.buddyRecRow{--rec:#92400e;--rec-bg:#fff1db;display:flex;align-items:center;gap:8px;padding:9px 11px;min-width:0}
+.buddyRecRow+.buddyRecRow{border-top:1px solid #eceaf3}
+.buddyRecRow[data-tone=smart]{--rec:#7e22ce;--rec-bg:#f3eafe}
+.buddyRecRow[data-tone=explore],.buddyRecRow[data-tone=maintain]{--rec:#047857;--rec-bg:#e8f6f1}
+.buddyRecRow[data-tone=speed],.buddyRecRow[data-tone=ready]{--rec:#4338ca;--rec-bg:#efedff}
+.buddyRecCopy{flex:1;min-width:0;display:grid;gap:2px}
+.buddyRecCopy>small{font-size:10px;font-weight:650;color:var(--rec);line-height:1.3}
+.buddyRecCopy>strong{color:#172033;font-size:13px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.buddyRecCopy>span{font-size:11px;color:#64748b;line-height:1.35;overflow-wrap:anywhere}
+.buddyRecAction{display:flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;min-height:40px;padding:5px 9px;max-width:42%;border:1px solid transparent;border-radius:8px;background:var(--rec-bg);color:var(--rec);font:inherit;font-size:11px;font-weight:650;text-decoration:none;cursor:pointer;white-space:nowrap}
+.buddyRecAction svg{flex-shrink:0}
+.buddyRecAction:disabled{opacity:.5;cursor:not-allowed}
+.buddyRecAction:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
+.buddyRecList>.inlineError{margin:0;padding:9px 11px}
+.signatureTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;min-width:0}
+.signatureTile{--tile-accent:#6d28d9;--tile-deep:#5b21b6;--tile-bg:#f5edfc;--tile-line:#e4d7f6;position:relative;isolation:isolate;display:flex;flex-direction:column;text-align:left;width:100%;min-width:0;overflow:hidden;padding:0;border:1px solid var(--tile-line);border-radius:12px;background:var(--tile-bg);color:#172033;box-shadow:0 3px 0 var(--tile-line),0 5px 10px #211b5008;font:inherit;cursor:pointer;text-decoration:none}
+.signatureTile[data-tone=build]{--tile-accent:#047857;--tile-deep:#065f46;--tile-bg:#e8f6f1;--tile-line:#cbe5db}
+.signatureTile[data-tone=mock]{--tile-accent:#a16207;--tile-deep:#854d0e;--tile-bg:#fff5e5;--tile-line:#edddc2}
+.signatureTile[data-tone=live]{--tile-accent:#4f46e5;--tile-deep:#4338ca;--tile-bg:#efedff;--tile-line:#d9d2f5}
+.signatureTileBody{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;padding:11px 12px;flex:1;min-height:83px;width:100%;min-width:0}
+.signatureTileBody:after{content:"";position:absolute;z-index:-1;right:-37px;top:-33px;width:115px;height:115px;border:1px solid var(--tile-line);border-radius:50%;box-shadow:0 0 0 9px #ffffff35,0 0 0 18px #ffffff25,0 0 0 27px #ffffff20;pointer-events:none}
+.signatureTileIcon{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;background:#ffffffb8;border:1px solid #fff;border-radius:9px;color:var(--tile-accent);box-shadow:0 2px 5px #211b5009}
+.signatureTileCopy{display:grid;gap:2px;min-width:0}
+.signatureTileCopy strong{color:#172033;font-size:13px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.signatureTileCopy small{font-size:11px;color:#64748b;line-height:1.35;overflow-wrap:anywhere}
+.signatureTileAction{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:35px;width:100%;padding:5px 9px;background:linear-gradient(110deg,var(--tile-accent),var(--tile-deep));color:white;font-size:11px;line-height:1.25;font-weight:600}
+.signatureTileArrow{display:grid;place-items:center;flex:0 0 22px;height:22px;border-radius:7px;background:#ffffff25}
+.signatureTile:disabled{opacity:.5;cursor:not-allowed}
+.signatureTile:focus-visible{outline:2px solid var(--tile-accent);outline-offset:3px}
+.signatureTile:not(:disabled):active{transform:translateY(2px) scale(.99);box-shadow:0 1px 0 var(--tile-line)}
+@media(hover:hover) and (pointer:fine){.signatureTile:not(:disabled):hover{border-color:var(--tile-accent);box-shadow:0 3px 0 var(--tile-line),0 8px 14px #211b5012}.buddyRecAction:hover{border-color:var(--rec)}}
+@media(min-width:701px){
+ .mobilePremiumPage .signatureDesktopHero{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) minmax(0,.85fr);align-items:center;min-height:0;padding:15px 17px;gap:16px;background:#fff;color:#211b50;border:1px solid #e4e7f2;border-radius:15px;overflow:visible}
+ .signatureDesktopHero .dpIntro h1{color:#211b50;font-size:clamp(23px,2.1vw,30px);margin:0}
+ .signatureDesktopHero .dpIntro>p{color:#64748b;font-size:13px}
+ .signatureDesktopHero .dpExamLabel{color:#64748b;font-size:10px}
+ .signatureDesktopHero .dpIntro .dpExam{background:#f7f6ff;border:1px solid #e2def4;color:#211b50;max-width:none;min-height:50px}
+ .signatureDesktopHero .dpExamIcon{background:#efedff;color:#4338ca}
+ .signatureDesktopHero .dpExamCopy strong{color:#211b50;font-size:14px}
+ .signatureDesktopHero .dpExamCopy span,.signatureDesktopHero .dpExam>svg{color:#64748b;font-size:11px}
+ .signatureDesktopProgress{display:grid;gap:8px;min-width:0}
+ .signatureDesktopHero .dpQuickFinal h2{color:#211b50;font-size:16px}
+ .signatureDesktopHero .dpQuickFinal h2 svg{color:#4f46e5}
+ .signatureDesktopHero .dpQuickFinal .finalQuickCard{background:#efedff;color:#4338ca;border-color:#d8d0f4}
+ .signatureDesktopHero .dpQuickFinal .finalQuickCard[data-primary=true]{background:#fff5dc;color:#854d0e;border-color:#f3d181}
+ .signatureDesktopHero .finalQuickCopy small{color:#64748b}
+ .signatureDesktopHero .finalQuickCount{background:transparent}
+ .signatureDesktopHero .note,.signatureDesktopHero .inlineError{color:#64748b}
+ .signatureDesktopHero :is(a,button,input):focus-visible{outline-color:#4f46e5}
+ .signatureDesktopHero .signatureMetricCopy strong{font-size:22px}
+ .dpPanel .signatureTiles{flex:1;align-content:start}
+ .dpPanel .buddyRecList{border-radius:10px}
+ .dpPanel .buddyHeading h2{font-size:17px}
+}
+@media(min-width:701px) and (max-width:1100px){
+ .mobilePremiumPage .signatureDesktopHero{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .signatureDesktopHero .dpQuickFinal{grid-column:1/-1;display:grid;grid-template-columns:minmax(110px,145px) minmax(0,1fr);align-items:center}
+ .signatureDesktopHero .dpQuickFinal .finalQuickCards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ .mobileHome .signatureMetrics{gap:8px}
+ .mobileHome .signatureMetric{padding:9px 10px}
+ .mobileHome .signatureMetricCopy strong{font-size:23px}
+ .mobileHome .signatureGoalHead button{min-height:36px}
+ .mobileHome .signatureGoalBody{padding:4px 11px 8px;gap:4px}
+ .mobileHome .signatureGoalFoot{padding:5px 11px}
+ .mobileHome .signatureTileBody{padding:10px;min-height:78px;gap:6px}
+ .mobileHome .buddyRecRow{padding:8px 10px}
+ .mobileHome .buddyHeading h2{font-size:15px}
+ .mobileHome .buddyRecAction{min-height:40px}
+ .mobilePremiumPage .mobileExam .mobileExamCopy>strong{white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:350px){
+ .signatureMetric{padding-inline:8px}
+ .signatureMetricCopy strong,.mobileHome .signatureMetricCopy strong{font-size:20px}
+ .signatureMetricIcon{flex-basis:26px;height:26px}
+ .signatureMetricIcon svg{width:16px;height:16px}
+ .buddyRecAction{padding-inline:7px}
+ .signatureTileAction{padding-inline:7px}
+}
+@media(prefers-reduced-motion:reduce){.signatureTile,.signatureTile:active,.signatureTile [data-mb-card-icon],.signatureTile [data-mb-card-arrow]{transition:none!important;transform:none!important}}
