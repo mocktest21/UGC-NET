@@ -7,6 +7,8 @@ import {Activity,BarChart3,BookOpenCheck,CalendarDays,ChevronDown,ChevronLeft,Ch
 import StudentWorkspaceHeader from "@/components/navigation/StudentWorkspaceHeader";
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
+import {verifiedStudentForRead,navigationRead,getNavigationRead} from "@/lib/student/navigation-cache";
+import {readExamWorkspace,primaryExam} from "@/lib/student/exam-workspace";
 import "./analytics.css";
 
 type Range="today"|"week"|"month"|"quarter"|"all"|"custom";
@@ -80,7 +82,21 @@ export default function AnalyticsPage(){
  useEffect(()=>{
   if(invalid){setRefreshing(false);setLoading(false);return}
   const seq=++request.current;let active=true;setRefreshing(true);setError("");
-  void(async()=>{try{const db=createSupabaseBrowserClient();const {data:auth,error:authError}=await db.auth.getUser();if(authError)throw new Error("Could not verify your session.");if(!auth.user){router.replace("/login");return}const {data:payload,error:rpcError}=await db.rpc("student_get_preparation_analytics",{p_from:bounds.from,p_to:bounds.to});if(rpcError)throw new Error(rpcError.message);if(active&&seq===request.current)setData(payload as Data)}catch(e){if(active&&seq===request.current){setData(null);setError(e instanceof Error?e.message:"Analytics unavailable")}}finally{if(active&&seq===request.current){setLoading(false);setRefreshing(false)}}})();
+  void(async()=>{try{
+   const db=createSupabaseBrowserClient();const {data:auth,error:authError}=await verifiedStudentForRead(db);
+   if(authError)throw new Error("Could not verify your session.");if(!auth.user){router.replace("/login");return}
+   const workspace=await navigationRead(db,auth.user.id,"exam-workspace",()=>readExamWorkspace(db),15000);
+   const exam=primaryExam(workspace);if(!exam)throw Error("Primary exam unavailable.");
+   const key="analytics:"+exam.id+":"+(exam.selected_subject_id||"")+":"+(bounds.from||"all")+":"+bounds.to;
+   const cached=getNavigationRead<Data>(db,auth.user.id,key);
+   if(cached&&active&&seq===request.current){setData(cached);setLoading(false)}
+   const payload=await navigationRead<Data>(db,auth.user.id,key,async()=>{
+    const {data,error}=await db.rpc("student_get_preparation_analytics",{p_from:bounds.from,p_to:bounds.to});
+    if(error||!data)throw new Error(error?.message||"Analytics unavailable");
+    return data as Data;
+   },20000,true);
+   if(active&&seq===request.current)setData(payload)
+  }catch(e){if(active&&seq===request.current){setData(null);setError(e instanceof Error?e.message:"Analytics unavailable")}}finally{if(active&&seq===request.current){setLoading(false);setRefreshing(false)}}})();
   return()=>{active=false};
  },[bounds.from,bounds.to,invalid,retry,router]);
  const chooseTab=(t:Tab)=>{setTab(t);setOpen("");setCoverageFilter("all")};
