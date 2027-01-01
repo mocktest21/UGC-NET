@@ -6,6 +6,7 @@ import "./styles/persistent-mobile-header.css";
 import PersistentMobileHeader from "@/components/navigation/PersistentMobileHeader";
 import PwaProvider from "@/components/pwa/PwaProvider";
 import ButtonRipple from "@/components/ui/ButtonRipple";
+import ActionToastProvider from "@/components/ui/ActionToasts";
 import {Poppins} from "next/font/google";
 import StudentOnboardingGate from "@/components/auth/StudentOnboardingGate";
 import StudentMobileNav from "@/components/navigation/StudentMobileNav";
@@ -34,7 +35,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={poppins.variable}>
-      <body><ButtonRipple/><PwaProvider><NotificationProvider><PersistentMobileHeader><StudentOnboardingGate>{children}</StudentOnboardingGate></PersistentMobileHeader><StudentMobileNav /></NotificationProvider></PwaProvider></body>
+      <body><ButtonRipple/><ActionToastProvider><PwaProvider><NotificationProvider><PersistentMobileHeader><StudentOnboardingGate>{children}</StudentOnboardingGate></PersistentMobileHeader><StudentMobileNav /></NotificationProvider></PwaProvider></ActionToastProvider></body>
     </html>
   );
 }
