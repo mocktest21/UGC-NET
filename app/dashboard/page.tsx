@@ -8,7 +8,7 @@ import {DashboardUpdates} from "@/components/notifications/NotificationProvider"
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Activity, ArrowRight, Bell, BookOpen, Bookmark, Check, ChevronDown, ChevronRight, ClipboardList, Compass, ExternalLink, GraduationCap, House, LifeBuoy, LogOut, Megaphone, Minus, NotebookPen, Radio, RefreshCw, SlidersHorizontal, Target, TrendingUp, UserRound, X, Zap } from "lucide-react";
+import { Activity, ArrowRight, Bell, BookOpen, Bookmark, Check, ChevronDown, ChevronRight, ClipboardList, Compass, ExternalLink, GraduationCap, House, LifeBuoy, LogOut, Megaphone, Minus, NotebookPen, Radio, RefreshCw, SlidersHorizontal, Target, Trophy, TrendingUp, UserRound, X, Zap } from "lucide-react";
 import {readPrimaryPracticeContext,type WorkspaceExam} from "@/lib/student/exam-workspace";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import theme from "@/app/styles/design-system.module.css";
@@ -70,6 +70,9 @@ export default function StudyDesk(){
  const [signingOut,setSigningOut]=useState(false);
  const [accountError,setAccountError]=useState("");
  const [today,setToday]=useState("");
+ const [goalStudent,setGoalStudent]=useState(""),[celebrateGoal,setCelebrateGoal]=useState(false);
+ const goalSeen=useRef(new Set<string>()),goalCelebrationTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ useEffect(()=>()=>{if(goalCelebrationTimer.current)clearTimeout(goalCelebrationTimer.current)},[]);
  const loadBusy=useRef(false);
  const actionBusy=useRef(false);
  const goalBusy=useRef(false);
@@ -91,6 +94,7 @@ export default function StudyDesk(){
    const {data:{user},error:authError}=await db.auth.getUser();
    if(authError||!user){router.replace("/login");return;}
    if(user.user_metadata?.onboarding_completed!==true){router.replace("/onboarding");return;}
+   setGoalStudent(user.id);
    setName(String(user.user_metadata?.full_name||user.user_metadata?.name||user.email?.split("@")[0]||"Student").trim()||"Student");
    const exam=await readPrimaryPracticeContext(db);setExam(exam);const stages=exam.stages.filter(s=>exam.papers.some(p=>p.stage_id===s.id&&p.subjects.length));setStage(old=>stages.some(s=>s.id===old)?old:stages.length===1?stages[0].id:"");
    setRevisionLoading(true);setRevisionError("");
@@ -189,6 +193,21 @@ export default function StudyDesk(){
  const daily=new Map((analytics?.consistency||[]).map(row=>[row.activity_date,Number(row.questions)||0]));
  const questionsToday=analytics?daily.get(today)||0:null;
  const dailyPercent=goals&&goals.questions>0&&questionsToday!==null?percent(questionsToday,goals.questions):null;
+ const goalAchieved=!!goals&&goals.questions>0&&questionsToday!==null&&questionsToday>=goals.questions;
+ useEffect(()=>{
+  if(!goalAchieved){setCelebrateGoal(false);if(goalCelebrationTimer.current)clearTimeout(goalCelebrationTimer.current);return;}
+  if(loading||refreshing||saving||!goalStudent||!exam?.id||!today)return;
+  const storageKey="mb-daily-goal-achieved:"+goalStudent+":"+exam.id;
+  const dailyKey=storageKey+":"+today;
+  if(goalSeen.current.has(dailyKey))return;
+  try{if(localStorage.getItem(storageKey)===today){goalSeen.current.add(dailyKey);return}}catch{}
+  goalSeen.current.add(dailyKey);
+  try{localStorage.setItem(storageKey,today)}catch{}
+  setCelebrateGoal(true);
+  if(goalCelebrationTimer.current)clearTimeout(goalCelebrationTimer.current);
+  goalCelebrationTimer.current=setTimeout(()=>setCelebrateGoal(false),1500);
+  try{if(localStorage.getItem("mb-countdown-haptics")!=="off"&&navigator.maxTouchPoints>0&&typeof navigator.vibrate==="function"&&document.visibilityState==="visible")navigator.vibrate([25,45,35])}catch{}
+ },[goalAchieved,loading,refreshing,saving,goalStudent,exam?.id,today]);
  const safeNotices=(notices||[]).filter(n=>/^https?:\/\//i.test(n.source_url));
  const examDate=examSchedule?.start_date||null;
  const countdown=examDate&&today&&/^\d{4}-\d{2}-\d{2}$/.test(examDate)?dayNum(examDate)-dayNum(today):null;
@@ -207,6 +226,7 @@ export default function StudyDesk(){
  const quickStatus=<>{quickLoading&&<p className={s.note} role="status">Preparing practice options…</p>}{starting&&<p className={s.note} role="status">Preparing your test…</p>}{quickError&&!distribution&&<p className={s.inlineError} role="alert">{quickError}</p>}</>;
  return <div className={`${theme.theme} ${s.page} ${s.mobilePremiumPage}`}>
   <StudentWorkspaceHeader name={name}/>
+  {celebrateGoal&&goalAchieved&&<div className={s.goalAchievementToast} role="status"><span className={s.goalAchievementIcon}><Trophy size={22} aria-hidden="true"/></span><div><strong>Daily goal achieved!</strong><small>Every attempt brings you closer.</small></div></div>}
   {!loading&&<div className={s.mobileHeroShell}><div className={s.mobileHero}>
     <div className={s.mobileGreeting}><span>Welcome back</span><h1>{first}!</h1></div>
     <Link href="/profile?exam=1" className={s.mobileExam} aria-label="View or edit your exam and goal">
@@ -215,10 +235,10 @@ export default function StudyDesk(){
    </div></div>}
   {loading?<MockMasterLoading title="Preparing your dashboard…"/>:<main className={s.content}>
    <div className={s.mobileHome}>
-    <section className={`${s.mobileCard} ${s.mobileGoal}`} aria-labelledby="mobile-goal-heading">
+    <section className={`${s.mobileCard} ${s.mobileGoal}`} data-achieved={goalAchieved} aria-labelledby="mobile-goal-heading">
      <div className={s.mobileGoalTitle}><h2 id="mobile-goal-heading">Today's goal</h2><button type="button" disabled={!goals||busy||saving} aria-expanded={editing} onClick={()=>{if(goals)setDraft(goals.questions);setGoalError("");setEditing(v=>!v)}}>{editing?"Close":"Edit goal"}</button></div>
      <div className={s.mobileGoalCompact}>
-      <div className={s.mobileGoalProgress}><div className={s.mobileGoalAmount}><strong>{fmt(remaining)}</strong><small>{remainingLabel==="Questions remaining"?"remaining":remainingLabel}</small></div>
+      <div className={s.mobileGoalProgress}><div className={s.mobileGoalAmount}>{goalAchieved?<span className={s.goalAchievedInline}><Check size={17} aria-hidden="true"/> Goal achieved!</span>:<><strong>{fmt(remaining)}</strong><small>{remainingLabel==="Questions remaining"?"remaining":remainingLabel}</small></>}</div>
        {goals&&goals.questions>0&&questionsToday!==null?<><Track value={questionsToday} total={goals.questions} label="Today's question goal"/><small className={s.mobileGoalCompleted}>{fmt(questionsToday)} of {fmt(goals.questions)} completed</small></>:<small className={s.mobileGoalCompleted}>{questionsToday===null?"Progress unavailable":fmt(questionsToday)+" questions today"}</small>}
       </div>
       <div className={s.mobileGoalMetrics}><div><strong>{accuracy}</strong><small>Accuracy</small></div><div><strong>{fmt(overall?.completed_tests)}</strong><small>Tests completed</small></div></div>
@@ -255,14 +275,14 @@ export default function StudyDesk(){
       <h1 id="dp-welcome">Hello, {first}!</h1><p>Ready for today's practice?</p>
       <span className={s.dpExamLabel}>MY EXAM</span><Link href="/profile?exam=1" className={s.dpExam} aria-label="View or edit your exam and goal"><span className={s.dpExamIcon}><GraduationCap size={22} aria-hidden="true"/></span><span className={s.dpExamCopy}><strong>{exam?.name||"Choose exam"}</strong><span>{[profile?.subject,profile?.cycle].filter(Boolean).join(" · ")||"Set your exam goal"}</span>{(profile?.goal||scheduleLabel)&&<span>{[profile?.goal==="Both"?"JRF & Assistant Professor":profile?.goal,scheduleLabel].filter(Boolean).join(" · ")}</span>}</span><ChevronRight size={17} aria-hidden="true"/></Link>
      </div>
-     <div className={s.dpGoalFinal}>
+     <div className={s.dpGoalFinal} data-achieved={goalAchieved}>
       <div className={s.dpGoalHead}><h2>Today's goal</h2><button className={s.dpEdit} type="button" disabled={!goals||busy||saving} aria-expanded={editing} onClick={()=>{if(goals)setDraft(goals.questions);setGoalError("");setEditing(v=>!v)}}>{editing?"Close":"Edit goal"}</button></div>
       <div className={s.dpGoalContentFinal}>
       <div className={s.dpRing} role="img" aria-label={goals&&goals.questions>0&&questionsToday!==null?questionsToday+" of "+goals.questions+" questions today":"Questions today: "+fmt(questionsToday)}>
-       <svg viewBox="0 0 126 126" aria-hidden="true"><circle cx="63" cy="63" r="55" fill="none" stroke="#ffffff30" strokeWidth="12"/>{dailyPercent!==null&&dailyPercent>0&&<circle cx="63" cy="63" r="55" fill="none" stroke="#ffd36b" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${dailyPercent/100*345.575} 345.575`} transform="rotate(-90 63 63)"/>}</svg>
+       <svg viewBox="0 0 126 126" aria-hidden="true"><circle cx="63" cy="63" r="55" fill="none" stroke="#ffffff30" strokeWidth="12"/>{dailyPercent!==null&&dailyPercent>0&&<circle cx="63" cy="63" r="55" fill="none" stroke={goalAchieved?"#4ade80":"#ffd36b"} strokeWidth="12" strokeLinecap="round" strokeDasharray={`${dailyPercent/100*345.575} 345.575`} transform="rotate(-90 63 63)"/>}</svg>
        <span className={s.dpRingText}><strong>{fmt(questionsToday)}</strong><small>{goals&&goals.questions>0?"of "+fmt(goals.questions):"today"}</small></span>
       </div>
-       <div className={s.finalRemaining}><strong>{fmt(remaining)}</strong><small>{remainingLabel}</small></div>{goalMetrics}
+       <div className={s.finalRemaining}>{goalAchieved?<span className={s.goalAchievedInline}><Check size={19} aria-hidden="true"/> Goal achieved!</span>:<><strong>{fmt(remaining)}</strong><small>{remainingLabel}</small></>}</div>{goalMetrics}
       </div>
        {editing&&<form className={s.goalEdit} onSubmit={saveGoal}><label>Questions per day<input type="number" min={0} max={1000} step={1} required value={Number.isNaN(draft)?"":draft} onChange={e=>setDraft(e.target.valueAsNumber)}/></label><p>Use 0 to switch off the goal.</p>{goalError&&<p className={s.inlineError} role="alert">{goalError}</p>}<button className={s.primary} type="submit" disabled={saving}>{saving?"Saving…":"Save goal"}</button></form>}
      </div>
