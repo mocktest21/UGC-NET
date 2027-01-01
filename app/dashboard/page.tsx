@@ -9,7 +9,8 @@ import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Activity, ArrowRight, Bell, BookOpen, Bookmark, Check, ChevronDown, ChevronRight, ClipboardList, Compass, ExternalLink, GraduationCap, House, LifeBuoy, LogOut, Megaphone, Minus, NotebookPen, Radio, RefreshCw, SlidersHorizontal, Target, Trophy, TrendingUp, UserRound, X, Zap } from "lucide-react";
-import {readPrimaryPracticeContext,type WorkspaceExam} from "@/lib/student/exam-workspace";
+import {readNavigationPracticeContext,type WorkspaceExam} from "@/lib/student/exam-workspace";
+import {verifiedStudentForRead,invalidateStudentNavigation} from "@/lib/student/navigation-cache";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import theme from "@/app/styles/design-system.module.css";
 import s from "./dashboard-home.module.css";
@@ -73,7 +74,7 @@ export default function StudyDesk(){
  const [goalStudent,setGoalStudent]=useState(""),[celebrateGoal,setCelebrateGoal]=useState(false);
  const goalSeen=useRef(new Set<string>()),goalCelebrationTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  useEffect(()=>()=>{if(goalCelebrationTimer.current)clearTimeout(goalCelebrationTimer.current)},[]);
- const loadBusy=useRef(false);
+ const loadBusy=useRef(false),loadVersion=useRef(0);
  const actionBusy=useRef(false);
  const goalBusy=useRef(false);
  const account=useRef<HTMLDetailsElement>(null);
@@ -86,35 +87,37 @@ export default function StudyDesk(){
   return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape);};
  },[]);
  async function load(initial=false){
-  if(loadBusy.current)return;loadBusy.current=true;
+  if(loadBusy.current)return;loadBusy.current=true;const version=++loadVersion.current;
   if(initial)setLoading(true);else setRefreshing(true);
   setError("");setActionError("");setToday(istDate(new Date()));
   try{
    const db=createSupabaseBrowserClient();
-   const {data:{user},error:authError}=await db.auth.getUser();
+   if(!initial)invalidateStudentNavigation(db);
+   const {data:{user},error:authError}=await verifiedStudentForRead(db);
    if(authError||!user){router.replace("/login");return;}
    if(user.user_metadata?.onboarding_completed!==true){router.replace("/onboarding");return;}
    setGoalStudent(user.id);
    setName(String(user.user_metadata?.full_name||user.user_metadata?.name||user.email?.split("@")[0]||"Student").trim()||"Student");
-   const exam=await readPrimaryPracticeContext(db);setExam(exam);const stages=exam.stages.filter(s=>exam.papers.some(p=>p.stage_id===s.id&&p.subjects.length));setStage(old=>stages.some(s=>s.id===old)?old:stages.length===1?stages[0].id:"");
+   const exam=await readNavigationPracticeContext(db,user.id,!initial);setExam(exam);const stages=exam.stages.filter(s=>exam.papers.some(p=>p.stage_id===s.id&&p.subjects.length));setStage(old=>stages.some(s=>s.id===old)?old:stages.length===1?stages[0].id:"");
    setRevisionLoading(true);setRevisionError("");
    void Promise.resolve(db.rpc("student_workspace_revision_counts",{p_exam_id:exam.id})).then(({data,error})=>{setRevision(!error&&typeof data?.eligible==="number"?data as Revision:null)}).catch(()=>setRevision(null)).finally(()=>setRevisionLoading(false));
-   const [pref,stats,targets,news,bank,live]=await Promise.all([
-    db.from("student_exam_preferences").select("selected_subject_id,qualification_goal,target_exam_cycle,subjects(name)").eq("student_id",user.id).eq("exam_id",exam?.id||"").maybeSingle(),
-    db.rpc("student_get_analytics_v2",{p_from:null,p_to:null}),
-    db.rpc("student_workspace_goal",{p_exam_id:exam.id}),
-    exam.code==="UGC_NET"?db.from("nta_ugcnet_notices").select("id,title,source_url").eq("is_active",true).order("source_order",{ascending:true}).limit(6):Promise.resolve({data:[],error:null}),
-    db.rpc("student_get_syllabus_tracker"),
-    exam?.id?db.from("tests").select("id,title,starts_at,ends_at").eq("exam_id",exam.id).eq("mode","live").eq("status","published").gt("starts_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(10):Promise.resolve({data:[],error:null})
-   ]);
-   const b=bank.data as Coverage|null;
-   setCoverage(!bank.error&&Array.isArray(b?.papers)?b:null);
-   setUpcoming(null);
-   const candidates=(live.error?[]:live.data||[]).filter(t=>t.starts_at&&t.ends_at&&Date.parse(t.ends_at)>Date.parse(t.starts_at)&&Date.parse(t.starts_at)>Date.now());
-   if(candidates.length){
+   // Secondary information should not delay the daily goal and practice controls.
+   setCoverage(null);setUpcoming(null);setNotices(null);setExamSchedule(null);
+   void Promise.resolve(db.rpc("student_get_syllabus_tracker")).then(bank=>{if(loadVersion.current!==version)return;const b=bank.data as Coverage|null;setCoverage(!bank.error&&Array.isArray(b?.papers)?b:null)}).catch(()=>{});
+   const newsRequest=exam.code==="UGC_NET"?db.from("nta_ugcnet_notices").select("id,title,source_url").eq("is_active",true).order("source_order",{ascending:true}).limit(6):Promise.resolve({data:[],error:null});
+   void Promise.resolve(newsRequest).then(news=>{if(loadVersion.current===version)setNotices(news.error?null:(news.data||[]) as Notice[])}).catch(()=>{});
+   if(exam.id)void (async()=>{
+    const live=await db.from("tests").select("id,title,starts_at,ends_at").eq("exam_id",exam.id).eq("mode","live").eq("status","published").gt("starts_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(10);
+    const candidates=(live.error?[]:live.data||[]).filter(t=>t.starts_at&&t.ends_at&&Date.parse(t.ends_at)>Date.parse(t.starts_at)&&Date.parse(t.starts_at)>Date.now());
+    if(!candidates.length||loadVersion.current!==version)return;
     const {data:counts,error:countError}=await db.rpc("student_get_live_test_question_counts",{p_test_ids:candidates.map(t=>t.id)});
-    if(!countError){const match=candidates.find(t=>(counts||[]).some((row:any)=>row.test_id===t.id&&Number(row.question_count)>0));if(match){const count=(counts||[]).find((row:any)=>row.test_id===match.id);setUpcoming({...match,question_count:Number(count.question_count)});}}
-   }
+    if(!countError&&loadVersion.current===version){const match=candidates.find(t=>(counts||[]).some((row:any)=>row.test_id===t.id&&Number(row.question_count)>0));if(match){const count=(counts||[]).find((row:any)=>row.test_id===match.id);setUpcoming({...match,question_count:Number(count.question_count)});}}
+   })().catch(()=>{});
+   const [pref,stats,targets]=await Promise.all([
+    db.from("student_exam_preferences").select("selected_subject_id,qualification_goal,target_exam_cycle,subjects(name)").eq("student_id",user.id).eq("exam_id",exam.id).maybeSingle(),
+    db.rpc("student_get_analytics_v2",{p_from:null,p_to:null}),
+    db.rpc("student_workspace_goal",{p_exam_id:exam.id})
+   ]);
    const p=pref.data as any;
    const meta=user.user_metadata||{};
    const validGoal=(value:unknown)=>{if(typeof value!=="string")return null;const normalized=value.trim().toLowerCase();return ["JRF","Assistant Professor","Both"].find(item=>item.toLowerCase()===normalized)||null;};
@@ -123,13 +126,8 @@ export default function StudyDesk(){
    setAnalytics(!stats.error&&a?.overall&&Array.isArray(a.consistency)?{...a,attempts:Array.isArray(a.attempts)?a.attempts:[]}:null);
    const g=targets.error?null:{questions:Number(targets.data?.daily_question_target??50),mocks:Number(targets.data?.daily_mock_target??1)};
    setGoals(g);if(g)setDraft(g.questions);
-   setNotices(news.error?null:(news.data||[]) as Notice[]);
-   if(pref.error||stats.error||targets.error||news.error)setError("Some information is unavailable. You can still practise or refresh your desk.");
-   setExamSchedule(null);
-   if(!pref.error&&exam?.id&&p?.target_exam_cycle){
-    const schedule=await db.rpc("student_get_exam_schedule",{p_exam_id:exam.id});
-    if(!schedule.error)setExamSchedule(schedule.data as ExamSchedule|null);
-   }
+   if(pref.error||stats.error||targets.error)setError("Some information is unavailable. You can still practise or refresh your desk.");
+   if(!pref.error&&exam?.id&&p?.target_exam_cycle)void Promise.resolve(db.rpc("student_get_exam_schedule",{p_exam_id:exam.id})).then(schedule=>{if(!schedule.error&&loadVersion.current===version)setExamSchedule(schedule.data as ExamSchedule|null)}).catch(()=>{});
   }catch{setError("Your study desk could not be loaded. Refresh to try again.");}
   finally{loadBusy.current=false;setLoading(false);setRefreshing(false);}
  }
