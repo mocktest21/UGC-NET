@@ -1,5 +1,6 @@
 "use client";
 import {useActionToast} from "@/components/ui/ActionToasts";
+import AchievementCelebration from "@/components/ui/AchievementCelebration";
 import {recordFeature} from "@/lib/student/feature-usage";
 
 import Link from "next/link";
@@ -226,6 +227,7 @@ export default function StudyDesk(){
  const quickStatus=<>{quickLoading&&<p className={s.note} role="status">Preparing practice options…</p>}{starting&&<p className={s.note} role="status">Preparing your test…</p>}{quickError&&!distribution&&<p className={s.inlineError} role="alert">{quickError}</p>}</>;
  return <div className={`${theme.theme} ${s.page} ${s.mobilePremiumPage}`}>
   <StudentWorkspaceHeader name={name}/>
+  {!loading&&!refreshing&&!error&&!starting&&!quickLoading&&!distribution&&!editing&&!saving&&!signingOut&&goalStudent&&exam?.id&&overall&&<AchievementCelebration key={goalStudent+":"+exam.id} scope={goalStudent+":"+exam.id} completed={overall.completed_tests} unique={overall.unique_questions_attempted}/>}
   {celebrateGoal&&goalAchieved&&<div className={s.goalAchievementToast} data-mb-goal-toast role="status"><span className={s.goalAchievementIcon}><Trophy size={22} aria-hidden="true"/></span><div><strong>Daily goal achieved!</strong><small>Every attempt brings you closer.</small></div></div>}
   {!loading&&<div className={s.mobileHeroShell}><div className={s.mobileHero}>
     <div className={s.mobileGreeting}><span>Welcome back</span><h1>{first}!</h1></div>
