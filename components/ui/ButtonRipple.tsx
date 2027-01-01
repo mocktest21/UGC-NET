@@ -46,6 +46,7 @@ export default function ButtonRipple(){
    effects.get(control)?.dispose();
    const exam=!!control.closest(".ps2-shell, .ps2-ready, [data-exam-window]");
    const duration=exam?240:450;
+   const card=control.hasAttribute("data-mb-card");
    const keyboard=event.type==="click"&&event.detail===0;
    const x=keyboard?rect.width/2:Math.max(0,Math.min(rect.width,event.clientX-rect.left));
    const y=keyboard?rect.height/2:Math.max(0,Math.min(rect.height,event.clientY-rect.top));
@@ -70,11 +71,11 @@ export default function ButtonRipple(){
    effects.set(control,{dispose,pointer});
    try{
     ripple=wave.animate([
-     {transform:"translate(-50%,-50%) scale(0)",opacity:exam ? .12 : .2},
+     {transform:"translate(-50%,-50%) scale(0)",opacity:exam ? .12 : card ? .15 : .2},
      {transform:"translate(-50%,-50%) scale(1)",opacity:0}
     ],{duration,easing:"cubic-bezier(.15,.55,.3,1)",fill:"both"});
     // Avoid overriding transforms already used by other widgets or exam controls.
-    if(!exam&&control.tagName==="BUTTON"&&style.transform==="none"&&(!style.scale||style.scale==="none")){
+    if(!exam&&!card&&control.tagName==="BUTTON"&&style.transform==="none"&&(!style.scale||style.scale==="none")){
      const frames=[{scale:"1"},{scale:".98",offset:.3},{scale:"1"}];
      const options={duration:180,easing:"ease-out"};
      press=control.animate(frames,options);
