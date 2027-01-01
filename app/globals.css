@@ -2889,3 +2889,24 @@ div:has(>input[data-mb-field-state=valid]){border-color:#16a34a!important}
  :is(input,textarea,select)[data-mb-field-state],.mb-smart-password-meter>span{transition:none!important}
  .mb-smart-field-feedback svg,.mb-smart-spinner,.mb-smart-success{animation:none!important}
 }
+
+
+/* M10: one action toast at a time, separate from announcements and bookmark Undo. */
+.mb-action-toast{--toast-bg:#e9f8ef;--toast-ink:#166534;--toast-edge:#bbdfc7;--toast-accent:#16a34a;position:fixed;right:24px;bottom:24px;z-index:89;display:flex;align-items:center;gap:9px;width:max-content;max-width:min(355px,calc(100vw - 24px));box-sizing:border-box;padding:8px 10px 10px;border:1px solid var(--toast-edge);border-radius:10px;background:var(--toast-bg);color:var(--toast-ink);box-shadow:0 4px 18px #17203315;overflow:hidden;font-family:var(--font-poppins),Arial,sans-serif;animation:mb-action-toast-enter 180ms ease-out both}
+.mb-action-toast[data-tone=warning]{--toast-bg:#fff4e5;--toast-ink:#92400e;--toast-edge:#efd6ac;--toast-accent:#d97706}
+.mb-action-toast[data-tone=error]{--toast-bg:#fef2f2;--toast-ink:#991b1b;--toast-edge:#fecaca;--toast-accent:#dc2626}
+.mb-action-toast[data-tone=info]{--toast-bg:#eeedff;--toast-ink:#3730a3;--toast-edge:#d6d1f5;--toast-accent:#4f46e5}
+.mb-action-toast-icon{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;color:var(--toast-accent)}
+.mb-action-toast-copy{display:grid;gap:2px;min-width:0;line-height:1.4;overflow-wrap:anywhere}
+.mb-action-toast-copy strong{font-size:12px;font-weight:650;color:inherit}
+.mb-action-toast-copy small{font-size:11px;color:inherit}
+.mb-action-toast>button{display:grid;place-items:center;width:44px;min-height:44px;flex:0 0 44px;background:transparent;border:0;color:inherit;padding:0;border-radius:6px;cursor:pointer}
+.mb-action-toast>button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.mb-action-toast-progress{position:absolute;bottom:0;left:0;height:3px;width:100%;background:var(--toast-accent);transform-origin:left;animation:mb-action-toast-progress 1500ms linear forwards;pointer-events:none}
+.mb-action-toast[data-paused=true] .mb-action-toast-progress{animation-play-state:paused}
+.mb-action-toast[data-closing=true]{animation:mb-action-toast-exit 150ms ease-in forwards}
+@media(max-width:760px){.mb-action-toast{right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}.mb-action-toast[data-student=true]{bottom:calc(82px + env(safe-area-inset-bottom))}}
+@keyframes mb-action-toast-enter{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes mb-action-toast-exit{to{transform:translateY(4px);opacity:0}}
+@keyframes mb-action-toast-progress{to{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.mb-action-toast,.mb-action-toast-progress{animation:none!important}}
