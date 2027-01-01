@@ -12,6 +12,7 @@ import {readExamWorkspace,primaryExam} from "@/lib/student/exam-workspace";
 import "./analytics.css";
 import {useExpandMotion} from "@/components/ui/useExpandMotion";
 import {useChartMotion} from "@/components/ui/useChartMotion";
+import {useFilterMotion} from "@/components/ui/FilterInteractions";
 import AchievementCelebration,{activeStudyStreak} from "@/components/ui/AchievementCelebration";
 
 type Range="today"|"week"|"month"|"quarter"|"all"|"custom";
@@ -136,6 +137,7 @@ export default function AnalyticsPage(){
  const allUnits=data?.units||[];
  const weak=allUnits.filter(u=>u.unique_questions>=20&&u.accuracy!=null&&u.accuracy<60&&u.incorrect>0&&u.total>0).sort((a,b)=>b.incorrect-a.incorrect||(a.accuracy??100)-(b.accuracy??100))[0];
  const expand=allUnits.filter(u=>u.id!==weak?.id&&u.total>0&&u.covered<u.total&&cap(cov(u.covered,u.total))<50).sort((a,b)=>cap(cov(a.covered,a.total))-cap(cov(b.covered,b.total))||b.total-a.total)[0];
+ useFilterMotion(".mban-syllabus-grid",JSON.stringify([code,coverageFilter,coverageSort]),tab==="syllabus"&&!loading&&!refreshing&&!invalid&&!error&&!!data);
  const panelProps={open,toggle};
  if(loading)return <MockMasterLoading variant="workspace" mascot="thinking-buddy" title="Finding your insights" message="Good practice deserves a closer look."/>;
  return <main className="an-page mban-shell" data-analytics-tab={tab}><StudentWorkspaceHeader/><div className="mban-wrap" aria-busy={refreshing}>
@@ -196,6 +198,7 @@ export default function AnalyticsPage(){
  <div className="mban-coverage-controls"><div className="mban-coverage-filters" role="group" aria-label="Filter units by question coverage">
  {([{id:"all",label:"All"},{id:"not-started",label:"Not Started"},{id:"in-progress",label:"In Progress"},{id:"completed",label:"Completed"}] as const).map(f=><button type="button" key={f.id} aria-pressed={coverageFilter===f.id} onClick={()=>{setCoverageFilter(f.id);setOpen("")}}>{f.label}</button>)}
  </div><select className="mban-coverage-sort" aria-label="Sort units by coverage" value={coverageSort} onChange={e=>{setCoverageSort(e.target.value as "syllabus"|"weakest");setOpen("")}}><option value="syllabus">Syllabus order</option><option value="weakest">Lowest coverage first</option></select></div>
+ <p className="mb-filter-count" aria-live="polite">{visibleCoverage.length} matching units{coverageFilter!=="all"||coverageSort!=="syllabus"?<> · <button type="button" className="mb-filter-inline-reset" onClick={()=>{setCoverageFilter("all");setCoverageSort("syllabus");setOpen("")}}>Reset filters</button></>:null}</p>
  <div className="mban-syllabus-grid" data-m8-group="syllabus-coverage">
  {visibleCoverage.map(u=>{const id="coverage-"+u.id,expanded=open===id,p=cov(u.covered,u.total),unitTopics=(data.topics||[]).filter(t=>t.unit_id===u.id&&t.total>0);return <article key={u.id} className="mban-card mban-coverage mban-locked-unit" data-status={u.status} data-expanded={expanded} id={"mban-"+id}>
  <div className="mban-locked-unit-top"><span className="mban-unit-number">{String(u.displayNumber).padStart(2,"0")}</span>{u.total>0?<b>{coveragePct(p)}</b>:<LockKeyhole size={15} aria-label="Coming soon"/>}{unitTopics.length>0&&<button type="button" className="mban-coverage-expand-btn" aria-label={(expanded?"Collapse":"Expand")+" topics for "+u.name} aria-expanded={expanded} aria-controls={"mban-topics-"+u.id} onClick={()=>toggle(id)}><ChevronDown size={16} className={expanded?"mban-turned":""}/></button>}</div>
