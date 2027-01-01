@@ -9,16 +9,17 @@ type Input={title:string;detail?:string;tone?:Tone;key?:string;targetPath?:strin
 type Toast=Input&{id:number;path:string;tone:Tone;duration:number};
 type Push=(input:Input)=>void;
 const Context=createContext<Push>(()=>{});
-export function useActionToast(){return useContext(Context)}
+export function useActionToast(){const push=useContext(Context),path=usePathname();return useCallback<Push>(input=>push({...input,targetPath:input.targetPath||path}),[push,path])}
 const isExam=(path:string)=>path==="/practice/session"||path.startsWith("/practice/session/");
 export default function ActionToastProvider({children}:{children:ReactNode}){
  const path=usePathname(),pathRef=useRef(path),sequence=useRef(0);
  pathRef.current=path;
  const [queue,setQueue]=useState<Toast[]>([]),[mounted,setMounted]=useState(false),[blocked,setBlocked]=useState(false);
- const [paused,setPaused]=useState(false),[closing,setClosing]=useState(false);
+ const [paused,setPaused]=useState(false),[closing,setClosing]=useState(false),[progressRun,setProgressRun]=useState(0);
  const [hidden,setHidden]=useState(false);
  const push=useCallback<Push>(input=>{
   if(isExam(pathRef.current))return;
+  if(input.targetPath&&input.targetPath!==pathRef.current&&input.key!=="sign-in-required")return;
   const tone=input.tone||"success",id=++sequence.current;
   const item:Toast={...input,id,path:input.targetPath||pathRef.current,tone,duration:tone==="success"?1500:tone==="info"?3500:0};
   setQueue(old=>{
@@ -31,14 +32,15 @@ export default function ActionToastProvider({children}:{children:ReactNode}){
  },[]);
  useEffect(()=>{setMounted(true)},[]);
  useEffect(()=>{setQueue(old=>old.filter(t=>t.path===path));setPaused(false);setClosing(false)},[path]);
+ const hasQueue=queue.length>0;
  useEffect(()=>{
   const visibility=()=>setHidden(document.visibilityState==="hidden");
   const refresh=()=>setBlocked(!!document.querySelector("dialog[open],.mb-bookmark-toast,[data-mb-goal-toast]"));
-  const observer=new MutationObserver(refresh);
-  observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["open"]});refresh();visibility();
+  const observer=hasQueue?new MutationObserver(refresh):null;
+  observer?.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["open"]});refresh();visibility();
   document.addEventListener("visibilitychange",visibility);
-  return()=>{observer.disconnect();document.removeEventListener("visibilitychange",visibility)};
- },[]);
+  return()=>{observer?.disconnect();document.removeEventListener("visibilitychange",visibility)};
+ },[hasQueue]);
  useEffect(()=>{
   const offline=()=>{if(!isExam(pathRef.current))push({key:"offline",tone:"warning",title:"Connection lost",detail:"Reconnect before trying again."})};
   const online=()=>setQueue(old=>old.filter(t=>t.key!=="offline"));
@@ -50,6 +52,7 @@ export default function ActionToastProvider({children}:{children:ReactNode}){
  useEffect(()=>{setClosing(false);setPaused(false)},[id]);
  useEffect(()=>{
   if(!current?.duration||paused||blocked||hidden||isExam(path))return;
+  setProgressRun(n=>n+1);
   const timer=window.setTimeout(()=>setClosing(true),Math.max(0,current.duration-150));
   const end=window.setTimeout(()=>setQueue(old=>old.filter(t=>t.id!==current.id)),current.duration);
   return()=>{window.clearTimeout(timer);window.clearTimeout(end);setClosing(false)};
@@ -61,6 +64,6 @@ export default function ActionToastProvider({children}:{children:ReactNode}){
    <span className="mb-action-toast-icon"><Icon size={19} aria-hidden="true"/></span>
    <div className="mb-action-toast-copy" role={current.tone==="error"||current.tone==="warning"?"alert":"status"}><strong>{current.title}</strong>{current.detail&&<small>{current.detail}</small>}</div>
    <button type="button" aria-label="Dismiss notification" onClick={dismiss}><X size={16} aria-hidden="true"/></button>
-   {current.duration>0&&<span className="mb-action-toast-progress" aria-hidden="true" style={{animationDuration:current.duration+"ms"}}/>}
+   {current.duration>0&&<span key={progressRun} className="mb-action-toast-progress" aria-hidden="true" style={{animationDuration:current.duration+"ms"}}/>}
   </div>,document.body)}</Context.Provider>
 }
