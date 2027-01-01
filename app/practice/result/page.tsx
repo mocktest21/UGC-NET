@@ -7,6 +7,7 @@ import {Activity,AlertCircle,ArrowLeft,ArrowRight,Bookmark,BookOpen,Check,CheckC
 import {LiveRankings} from "@/app/live-test/leaderboard/LeaderboardClient";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import PracticeShell from "../PracticeShell";
+import {useBookmarkFeedback} from "@/components/ui/BookmarkFeedback";
 import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import "./result.css";
 import QuestionReportButton from "@/components/question-report/QuestionReportButton";
@@ -91,11 +92,12 @@ export default function PracticeResultPage(){
  const [data,setData]=useState<ResultData|null>(null),[diagnostics,setDiagnostics]=useState<Diagnostics|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
  const [tab,setTab]=useState<Tab>("performance"),[filter,setFilter]=useState<Filter>("all"),[sort,setSort]=useState<Sort>("number"),[scope,setScope]=useState<string[]|null>(null),[scopeLabel,setScopeLabel]=useState(""),[selected,setSelected]=useState<string|null>(null);
  const [studentId,setStudentId]=useState(""),[bookmarked,setBookmarked]=useState<string[]>([]),[assetUrls,setAssetUrls]=useState<Record<string,string>>({});
+ const bookmarkFeedback=useBookmarkFeedback(studentId&&attemptId?studentId+":"+attemptId:"");
  const [liveRank,setLiveRank]=useState<{rank:number;total:number}|null>(null);
  const [activeTiming,setActiveTiming]=useState<string|null>(null),[primaryId,setPrimaryId]=useState<string|null>(null);
  const [mobileOpen,setMobileOpen]=useState<string|null>(null);
  const [fontSize,setFontSize]=useState(14),[image,setImage]=useState<{src:string;alt:string}|null>(null),[zoom,setZoom]=useState(100);
- const paletteDialog=useRef<HTMLDialogElement>(null),imageDialog=useRef<HTMLDialogElement>(null),lock=useRef(false),bookmarkLock=useRef(new Set<string>()),mainRef=useRef<HTMLElement>(null);
+ const paletteDialog=useRef<HTMLDialogElement>(null),imageDialog=useRef<HTMLDialogElement>(null),lock=useRef(false),mainRef=useRef<HTMLElement>(null);
  useEffect(()=>{const id=new URLSearchParams(window.location.search).get("attempt")||"";setAttemptId(id);if(!id){setError("Attempt reference is missing. Open a completed test from Practice Centre or Analytics.");setLoading(false);}},[]);
  const load=useCallback(async()=>{
   if(!attemptId||lock.current)return;lock.current=true;setLoading(true);setError("");setNotice("");
@@ -168,7 +170,13 @@ export default function PracticeResultPage(){
   return()=>{window.removeEventListener("scroll",schedule);window.removeEventListener("resize",schedule);media.removeEventListener("change",schedule);if(frame)cancelAnimationFrame(frame)};
  },[mobileOpen]);
  const reattempt=async()=>{if(!data||busy||data.test.mode!=="practice")return;setBusy(true);setNotice("");try{const {data:next,error}=await createSupabaseBrowserClient().rpc("student_reattempt_test",{p_attempt_id:data.attempt.id});if(error||!next)throw new Error(error?.message||"Could not create a new test.");const n=next as {test_id:string;attempt_id:string;duration_seconds:number};if(!n.test_id||!n.attempt_id)throw new Error("New attempt unavailable.");router.push("/practice/session?"+new URLSearchParams({test:n.test_id,attempt:n.attempt_id,minutes:String(Math.ceil(n.duration_seconds/60))}));}catch(e){setNotice(e instanceof Error?e.message:"Could not start a new attempt.");setBusy(false);}};
- const toggleBookmark=async(id:string)=>{if(!studentId||bookmarkLock.current.has(id))return;bookmarkLock.current.add(id);const exists=bookmarked.includes(id);setBookmarked(old=>exists?old.filter(x=>x!==id):[...old,id]);try{const db=createSupabaseBrowserClient();const response=exists?await db.from("bookmarks").delete().eq("student_id",studentId).eq("question_id",id):await db.from("bookmarks").insert({student_id:studentId,question_id:id});if(response.error)throw response.error;}catch{setBookmarked(old=>exists?[...new Set([...old,id])]:old.filter(x=>x!==id));setNotice("Bookmark could not be saved. Please retry.");}finally{bookmarkLock.current.delete(id);}};
+ const toggleBookmark=async(id:string)=>{
+  if(!studentId)return;
+  await bookmarkFeedback.run({id,next:!bookmarked.includes(id),persist:async(saved)=>{
+   const db=createSupabaseBrowserClient();const response=saved?await db.from("bookmarks").insert({student_id:studentId,question_id:id}):await db.from("bookmarks").delete().eq("student_id",studentId).eq("question_id",id);
+   if(response.error)throw response.error;
+  },commit:(saved)=>setBookmarked(old=>saved?[...new Set([...old,id])]:old.filter(x=>x!==id))});
+ };
  const {items,segments,threshold,tracked}=useMemo(()=>{
   const qs=data?.questions||[],metadata=new Map((diagnostics?.metadata||[]).map(x=>[x.question_id,x])),ids=new Set(qs.map(q=>q.question_id));
   const valid=(diagnostics?.segments||[]).filter(s=>ids.has(s.question_id)&&Number.isFinite(Number(s.start_ms))&&Number.isFinite(Number(s.end_ms))&&Number(s.end_ms)>Number(s.start_ms)).map(s=>({...s,start_ms:Number(s.start_ms),end_ms:Number(s.end_ms)})).sort((a,b)=>a.start_ms-b.start_ms);
@@ -257,6 +265,7 @@ export default function PracticeResultPage(){
   </div>;
  };
  return <PracticeShell><main className="rs3" ref={mainRef}>
+  {bookmarkFeedback.view}
   <div className="rs3-heading rs3-branded-heading">{heroArt()}<Link className="rs3-back rs3-back-icon" href={data.test.mode==="live"?"/live-test":"/practice"} aria-label={data.test.mode==="live"?"Back to Live Tests":"Back to Practice Centre"} title={data.test.mode==="live"?"Live Tests":"Practice Centre"}><ArrowLeft size={18}/></Link><div className="rs3-heading-copy"><h1>{displayTitle(data.test.title||"")}</h1></div><span className="rs3-completed"><Check size={15}/> Completed</span></div>
   {data.test.mode==="live"&&<div className="rs3-live-rank"><Trophy size={24}/><div><small>Your rank</small><strong>{liveRank?"#"+liveRank.rank:"Rankings awaited"}{liveRank&&<small> / {liveRank.total} ranked</small>}</strong></div><button type="button" onClick={()=>setView("leaderboard")}>Rankings <ChevronRight size={15}/></button></div>}
   <div className="rs3-tabs" data-live={data.test.mode==="live"} role="group" aria-label="Result sections">{([{id:"performance",label:"Performance",Icon:Activity},{id:"time",label:"Time Analysis",Icon:Clock3},{id:"solutions",label:"Solutions",Icon:BookOpen},{id:"leaderboard",label:"Leaderboard",Icon:Trophy}] as const).filter(t=>t.id!=="leaderboard"||data.test.mode==="live").map(t=><button key={t.id} type="button" aria-pressed={tab===t.id} onClick={()=>setView(t.id)}><t.Icon size={18} aria-hidden="true"/><span>{t.label}{t.id==="solutions"&&total>0&&data.test.mode!=="live"?" ("+total+")":""}</span></button>)}</div>
@@ -377,7 +386,7 @@ export default function PracticeResultPage(){
     {scope&&<div className="rs3-row"><div><b>{scopeLabel}</b><small>{visible.length} matching questions</small></div><button className="rs3-btn" onClick={()=>{setScope(null);setScopeLabel("");setSelected(null)}}>Clear unit filter <X size={15}/></button></div>}
     {current?(()=>{const q=current.q,opts=Array.isArray(q.options)?q.options:[],answer=answerOf(q.answer_key),chosenIds=Array.isArray(q.response)?q.response.map(String):[String(q.response)],keyIds=Array.isArray(answer)?answer.map(String):[String(answer)],explanation=textOf(q.explanation),hasKey=hasResponse(answer);return <div className="rs3-solution-grid">
       <section className="rs3-panel rs3-question" style={{"--question-size":fontSize+"px"} as CSSProperties}>
-       <div className="rs3-qhead"><div><b>Question {q.position} of {total}</b><span data-tone={current.status} className="rs3-status">{q.evaluation_status==="dropped_award_all"?"Dropped · bonus":statusLabel[current.status]}</span><small>{fmt(q.awarded_marks,2)} / {fmt(q.marks,2)} marks</small></div><div className="rs3-qtools"><button className="rs3-btn" aria-label="Change question text size" onClick={()=>setFontSize(v=>v===14?16:v===16?18:v===18?20:14)}>Aa {fontSize}</button>{q.bank_question_id&&<button className="rs3-btn" aria-pressed={bookmarked.includes(q.bank_question_id)} onClick={()=>void toggleBookmark(q.bank_question_id!)}><Bookmark size={17} fill={bookmarked.includes(q.bank_question_id)?"currentColor":"none"}/>{bookmarked.includes(q.bank_question_id)?"Saved":"Save"}</button>}<QuestionReportButton key={q.question_id} attemptId={a.id} questionId={q.question_id} position={q.position} className="rs3-btn"/></div></div>
+       <div className="rs3-qhead"><div><b>Question {q.position} of {total}</b><span data-tone={current.status} className="rs3-status">{q.evaluation_status==="dropped_award_all"?"Dropped · bonus":statusLabel[current.status]}</span><small>{fmt(q.awarded_marks,2)} / {fmt(q.marks,2)} marks</small></div><div className="rs3-qtools"><button className="rs3-btn" aria-label="Change question text size" onClick={()=>setFontSize(v=>v===14?16:v===16?18:v===18?20:14)}>Aa {fontSize}</button>{q.bank_question_id&&<button className="rs3-btn" data-mb-bookmark data-mb-pop={bookmarkFeedback.pop===q.bank_question_id} aria-busy={bookmarkFeedback.pending===q.bank_question_id} disabled={!!bookmarkFeedback.pending} aria-pressed={bookmarked.includes(q.bank_question_id)} onClick={()=>void toggleBookmark(q.bank_question_id!)}><Bookmark size={17} fill={bookmarked.includes(q.bank_question_id)?"currentColor":"none"}/>{bookmarked.includes(q.bank_question_id)?"Saved":"Save"}</button>}<QuestionReportButton key={q.question_id} attemptId={a.id} questionId={q.question_id} position={q.position} className="rs3-btn"/></div></div>
        <div className="rs3-timing-strip"><span><Clock3 size={16}/> <b>{current.seconds===null?"Time not recorded":clock(current.seconds)+" spent"}</b></span>{current.meta?.unit&&<small>{current.meta.unit}</small>}</div>
        {q.stimulus&&(textOf(q.stimulus)||q.stimulus?.assets?.length>0)&&<div className="rs3-stimulus">{textOf(q.stimulus)}{renderAssets(q.stimulus?.assets)}</div>}
        <h2 className="rs3-stem">{textOf(q.prompt)||"Question text unavailable"}</h2>{renderAssets(q.prompt?.assets)}
