@@ -1,4 +1,5 @@
 "use client";
+import {useActionToast} from "@/components/ui/ActionToasts";
 import {recordFeature} from "@/lib/student/feature-usage";
 
 import Link from "next/link";
@@ -43,6 +44,7 @@ function Brand(){return <Link href="/dashboard" className={s.brand}><span classN
 
 export default function StudyDesk(){
  const router=useRouter();
+ const toast=useActionToast();
  const [name,setName]=useState("Student");
  const [exam,setExam]=useState<WorkspaceExam|null>(null),[stage,setStage]=useState("");
  const [profile,setProfile]=useState<Profile|null>(null);
@@ -138,7 +140,7 @@ export default function StudyDesk(){
   try{
    const db=createSupabaseBrowserClient();const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user)throw new Error("Sign-in required");
    if(!exam)throw Error("Primary exam unavailable.");const {error}=await db.rpc("student_workspace_goal",{p_exam_id:exam.id,p_questions:draft});
-   if(error)throw error;setGoals({...goals,questions:draft});setEditing(false);
+   if(error)throw error;setGoals({...goals,questions:draft});setEditing(false);toast({title:draft===0?"Daily goal turned off":"Daily goal updated",detail:draft===0?undefined:draft+" questions per day",key:"goal-save"});
   }catch{setGoalError("Could not save your goal. Please try again.");}
   finally{goalBusy.current=false;setSaving(false);}
  }
@@ -224,7 +226,7 @@ export default function StudyDesk(){
  const quickStatus=<>{quickLoading&&<p className={s.note} role="status">Preparing practice options…</p>}{starting&&<p className={s.note} role="status">Preparing your test…</p>}{quickError&&!distribution&&<p className={s.inlineError} role="alert">{quickError}</p>}</>;
  return <div className={`${theme.theme} ${s.page} ${s.mobilePremiumPage}`}>
   <StudentWorkspaceHeader name={name}/>
-  {celebrateGoal&&goalAchieved&&<div className={s.goalAchievementToast} role="status"><span className={s.goalAchievementIcon}><Trophy size={22} aria-hidden="true"/></span><div><strong>Daily goal achieved!</strong><small>Every attempt brings you closer.</small></div></div>}
+  {celebrateGoal&&goalAchieved&&<div className={s.goalAchievementToast} data-mb-goal-toast role="status"><span className={s.goalAchievementIcon}><Trophy size={22} aria-hidden="true"/></span><div><strong>Daily goal achieved!</strong><small>Every attempt brings you closer.</small></div></div>}
   {!loading&&<div className={s.mobileHeroShell}><div className={s.mobileHero}>
     <div className={s.mobileGreeting}><span>Welcome back</span><h1>{first}!</h1></div>
     <Link href="/profile?exam=1" className={s.mobileExam} aria-label="View or edit your exam and goal">
