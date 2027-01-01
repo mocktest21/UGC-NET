@@ -1,4 +1,5 @@
 "use client";
+import {useActionToast} from "@/components/ui/ActionToasts";
 import {useSmartField,FormSpinner} from "@/components/ui/SmartFormFeedback";
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
@@ -14,6 +15,7 @@ import {Suspense} from "react";
 type Kind="ticket"|"feedback";
 async function rpc(name:string,args:Record<string,unknown>={}){const r=await createSupabaseBrowserClient().rpc(name,args);if(r.error)throw Error(r.error.message);return r.data}
 function SupportWorkspace(){
+ const toast=useActionToast();
  const params=useSearchParams(),[mode,setMode]=useState<Kind|null>(params.get("feedback")==="1"?"feedback":null),[rows,setRows]=useState<Ticket[]>([]),[filter,setFilter]=useState("all"),[page,setPage]=useState(1),[rev,setRev]=useState(0),[loading,setLoading]=useState(true),[listError,setListError]=useState(""),[selected,setSelected]=useState<Ticket|null>(null),[notice,setNotice]=useState(""),[category,setCategory]=useState(params.get("feedback")==="1"?"general":"technical"),[subject,setSubject]=useState(""),[body,setBody]=useState(""),[rating,setRating]=useState(0),[file,setFile]=useState<File|null>(null),[preview,setPreview]=useState(""),[busy,setBusy]=useState(false),[stage,setStage]=useState(""),[error,setError]=useState("");
  const subjectField=useSmartField({trimRequired:mode==="ticket",requiredMessage:"Enter a subject.",quietValid:true});
  const bodyField=useSmartField({trimRequired:mode==="ticket",requiredMessage:"Describe the problem.",quietValid:true});
@@ -32,7 +34,7 @@ function SupportWorkspace(){
  if(file&&!a.attachment){setStage("Uploading screenshot…");const prepared=await prepareAnnouncementImage(file);const response=await fetch("/api/support/screenshot?kind="+mode,{method:"POST",credentials:"same-origin",headers:{"Content-Type":prepared.type},body:prepared,cache:"no-store"});const result=await response.json().catch(()=>null);if(!response.ok||typeof result?.id!=="string")throw Error(result?.message||"Screenshot upload failed. Retry or remove the image.");a.attachment=result.id;a.uploadedAt=Date.now()}
  setStage("Submitting…");const payload={p_request_id:a.id,p_category:category,p_attachment_id:a.attachment};
  if(mode==="ticket"){const r=await rpc("student_support_ticket_create",{...payload,p_subject:subject.trim(),p_description:body.trim()});if(typeof r?.ticket_number!=="string")throw Error("Ticket not confirmed.");setNotice((r.duplicate?"Existing ticket: ":"Ticket submitted: ")+r.ticket_number);setPage(1);setFilter("all");setRev(v=>v+1)}
- else{const r=await rpc("student_feedback_submit",{...payload,p_rating:rating,p_body:body.trim()||null});if(typeof r!=="string")throw Error("Feedback not confirmed.");setNotice("Thank you! Your feedback has been received.")}
+ else{const r=await rpc("student_feedback_submit",{...payload,p_rating:rating,p_body:body.trim()||null});if(typeof r!=="string")throw Error("Feedback not confirmed.");setNotice("");toast({title:"Feedback received",detail:"Thank you for helping us improve.",key:"feedback-submit"})}
  setMode(null);attempt.current=null;setFile(null);
  }catch(e){setError((e instanceof Error?e.message:"Submission not confirmed. Please retry.")+(attempt.current?.attachment?" You can retry the same submission or remove the screenshot.":""))}finally{setStage("");setBusy(false);lock.current=false}}
  const visible=rows.filter(x=>filter==="all"||x.status===filter);
