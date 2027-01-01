@@ -3016,3 +3016,13 @@ dialog:is([aria-labelledby="quick-dialog-title"],.rs3-dialog,.mb-su-dialog,.na-d
 @keyframes mb-filter-tick{from{opacity:.4;scale:.75}to{opacity:1;scale:1}}
 @media(max-width:760px){.mb-filter-desktop{display:none!important}.mb-filter-mobile-trigger{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;min-height:40px;border:1px solid #dcd7f5;border-radius:9px;background:#f5f3ff;color:#4338ca;font-size:12px;font-weight:600;padding:7px 10px;cursor:pointer}.mb-filter-mobile-trigger span{display:grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:#4f46e5;color:white;font-size:10px}}
 @media(prefers-reduced-motion:reduce){.mb-filter-search,.mb-filter-reset,.mb-filter-done,:is(.sbv2-papers,.sbv2-unit-grid,.sbv2-source,.sbv2-counts,.mn-categories,.mban-coverage-filters,.mban-paper-tabs,.mban-paper-switch,.mb-mentor-tabs) button{transition:none!important}.mb-filter-glass-dialog[open],.mb-filter-glass-dialog::backdrop,.sbv2-unit[aria-pressed=true] .sbv2-check svg{animation:none!important}}
+
+
+.mb-filter-pyq-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.mb-filter-pyq-toolbar>.mb-filter-search{flex:1 1 200px}
+.mb-filter-pyq-fields{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mb-filter-pyq-fields label{display:flex;align-items:center;gap:6px;font-size:12px;color:#64748b}
+.mb-filter-pyq-fields select{min-height:40px;border:1px solid #dce1ee;border-radius:8px;padding:6px 10px;color:#172033;background:white;max-width:160px}
+.mb-filter-inline-reset{padding:3px 5px;border:0;background:transparent;color:#4f46e5;font-size:11px;font-weight:600;cursor:pointer;text-decoration:underline}
+.mn-toolbar .mb-filter-search,.mb-mentor-toolbar .mb-filter-search{min-width:0}
+@media(max-width:760px){.mb-filter-pyq-toolbar{flex-wrap:nowrap}.mb-filter-pyq-toolbar>.mb-filter-search{flex:1 1 0;min-width:0}.mb-filter-search>button{width:36px;height:40px}.mb-filter-glass-dialog .mb-filter-close{width:44px;height:44px}.mn-toolbar>.mb-filter-search{flex:1 1 0}.mb-filter-glass-dialog .mb-filter-dialog-fields{padding:14px 18px}}
