@@ -2857,3 +2857,35 @@ nav.mb-signature-bottom{display:none!important}
 @media(prefers-reduced-motion:reduce){
  .mban-unit-row,.mban-difficulty-row,.mban-mock-chart .mban-stack,.rs3-timing-plot .rs3-timing-fill,.rs3-history-chart .rs3-history-track i,.rs3 .mb-m8-breakdown circle[data-m8-arc],.rs3-unit-row,.rs3-eff-mobile-row,.rs3-eff-compare,.rs3-slow-compare,.mb-m8-metric-pick,.mb-m8-history-pick{transition:none!important}
 }
+
+
+/* F5: scoped, touched-field feedback; no validation styling on untouched inputs. */
+:is(input,textarea,select)[data-mb-field-state]{transition:border-color 180ms ease,box-shadow 180ms ease}
+:is(input,textarea,select)[data-mb-field-state]:focus-visible{outline:2px solid #4f46e5;outline-offset:2px}
+:is(input,textarea,select)[data-mb-field-state=invalid]{border-color:#dc2626!important;box-shadow:0 0 0 1px #dc262622}
+:is(input,textarea,select)[data-mb-field-state=valid]{border-color:#16a34a!important}
+div:has(>input[data-mb-field-state=invalid]){border-color:#dc2626!important}
+div:has(>input[data-mb-field-state=valid]){border-color:#16a34a!important}
+.mb-smart-field-feedback{display:flex;align-items:flex-start;gap:5px;min-width:0;font-size:11px;line-height:1.45;font-weight:500;overflow-wrap:anywhere}
+.mb-smart-field-feedback[data-state=idle]{display:none}
+.mb-smart-field-feedback[data-state=invalid]{color:#b91c1c}
+.mb-smart-field-feedback[data-state=valid]{color:#15803d}
+.mb-smart-field-feedback svg{flex-shrink:0;margin-top:1px;animation:mb-smart-check 180ms ease-out}
+.mb-smart-password{display:grid;gap:5px;min-width:0}
+.mb-smart-password-meter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.mb-smart-password-meter>span{height:4px;border-radius:4px;background:#e1e5ef;transition:background-color 180ms ease}
+.mb-smart-password-meter[data-level="1"]>span[data-active=true]{background:#dc2626}
+.mb-smart-password-meter[data-level="2"]>span[data-active=true]{background:#d97706}
+.mb-smart-password-meter[data-level="3"]>span[data-active=true]{background:#4f46e5}
+.mb-smart-password-meter[data-level="4"]>span[data-active=true]{background:#16a34a}
+.mb-smart-password p{font-size:11px;line-height:1.45;color:#475569;margin:0}
+.mb-smart-spinner{flex-shrink:0;vertical-align:middle;animation:mb-smart-spin 800ms linear infinite}
+.mb-smart-success{animation:mb-smart-confirm 1.5s ease-out}
+[data-mb-duration-error=true]{color:#b91c1c!important}
+@keyframes mb-smart-check{from{transform:scale(.75);opacity:.65}to{transform:scale(1);opacity:1}}
+@keyframes mb-smart-spin{to{transform:rotate(360deg)}}
+@keyframes mb-smart-confirm{0%{box-shadow:0 0 0 3px #16a34a28}100%{box-shadow:0 0 0 0 #16a34a00}}
+@media(prefers-reduced-motion:reduce){
+ :is(input,textarea,select)[data-mb-field-state],.mb-smart-password-meter>span{transition:none!important}
+ .mb-smart-field-feedback svg,.mb-smart-spinner,.mb-smart-success{animation:none!important}
+}
