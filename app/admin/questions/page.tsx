@@ -1,4 +1,5 @@
 "use client";
+import {useActionToast} from "@/components/ui/ActionToasts";
 import BrandLogo from "@/components/brand/BrandLogo";
 
 
@@ -21,6 +22,7 @@ const EMPTY_JSON = "{}";
 
 export default function AdminQuestionsPage() {
   const router = useRouter();
+  const toast=useActionToast();
   const [supabase] = useState(() => (typeof window === "undefined" ? null : createSupabaseBrowserClient()) as ReturnType<typeof createSupabaseBrowserClient>);
   const [checking, setChecking] = useState(true);
   const [admin, setAdmin] = useState(false);
@@ -162,7 +164,7 @@ export default function AdminQuestionsPage() {
     setMessage("");
     const { error } = await supabase.rpc("admin_set_question_status", { p_question_id: questionId, p_status: nextStatus });
     if (error) setMessage(error.message);
-    else { setMessage(`Question moved to ${nextStatus.replaceAll("_", " ")}.`); await loadQuestions(); }
+    else { toast({title:"Question status updated",detail:`Moved to ${nextStatus.replaceAll("_", " ")}.`,key:"question-status:"+questionId}); await loadQuestions(); }
   }
 
   async function bulkApproveSelected() {
