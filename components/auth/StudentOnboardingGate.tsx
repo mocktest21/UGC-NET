@@ -1,4 +1,5 @@
 "use client";
+import {useActionToast} from "@/components/ui/ActionToasts";
 import {useEffect,useState,type ReactNode} from "react";
 import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
@@ -13,9 +14,10 @@ const legacyPaths=["/dashboard","/practice","/practice/build-test","/analytics",
 const pendingUniversalPaths:string[]=[];
 export default function StudentOnboardingGate({children}:{children:ReactNode}){
  const path=usePathname(),router=useRouter(),[state,setState]=useState<{path:string;kind:"checking"|"ready"|"blocked"|"error";name?:string}>({path:"",kind:"checking"}),[rev,setRev]=useState(0);
+ const toast=useActionToast();
  const isPublic=publicPaths.includes(path)||path==="/exams"||path.startsWith("/exams/")||path.startsWith("/admin")||path.startsWith("/auth");
  const legacy=legacyPaths.includes(path);
- useEffect(()=>{if(isPublic)return;let active=true;setState({path,kind:"checking"});async function check(){try{const db=createSupabaseBrowserClient();const {data,error}=await verifiedStudentForRead(db);if(!active)return;if(error||!data.user){router.replace("/login");return}if(data.user.app_metadata?.role==="admin"){setState({path,kind:"ready"});return}if(data.user.user_metadata?.onboarding_completed!==true){router.replace("/onboarding");return}if(legacy){const w=await navigationRead(db,data.user.id,"exam-workspace",()=>readExamWorkspace(db),15000);if(!active)return;const e=primaryExam(w);if(!e||(pendingUniversalPaths.includes(path)&&e.code!=="UGC_NET")){setState({path,kind:"blocked",name:e?.name});return}}setState({path,kind:"ready"})}catch{if(active)setState({path,kind:"error"})}}void check();return()=>{active=false}},[path,isPublic,legacy,router,rev]);
+ useEffect(()=>{if(isPublic)return;let active=true;setState({path,kind:"checking"});async function check(){try{const db=createSupabaseBrowserClient();const {data,error}=await verifiedStudentForRead(db);if(!active)return;if(error||!data.user){if(!data.user&&!error)toast({title:"Sign in to continue",detail:"Please log in to access your workspace.",tone:"info",key:"sign-in-required",targetPath:"/login"});router.replace("/login");return}if(data.user.app_metadata?.role==="admin"){setState({path,kind:"ready"});return}if(data.user.user_metadata?.onboarding_completed!==true){router.replace("/onboarding");return}if(legacy){const w=await navigationRead(db,data.user.id,"exam-workspace",()=>readExamWorkspace(db),15000);if(!active)return;const e=primaryExam(w);if(!e||(pendingUniversalPaths.includes(path)&&e.code!=="UGC_NET")){setState({path,kind:"blocked",name:e?.name});return}}setState({path,kind:"ready"})}catch{if(active)setState({path,kind:"error"})}}void check();return()=>{active=false}},[path,isPublic,legacy,router,rev,toast]);
  if(isPublic||!legacy)return <>{children}</>;
  if(state.path!==path||state.kind==="checking")return <><StudentWorkspaceHeader/><MockMasterLoading variant="workspace" title="Preparing your exam workspace…"/></>;
  if(state.kind==="ready")return <>{children}</>;
