@@ -148,3 +148,73 @@
  .mobileLatestTop{gap:7px}
 }
 @media(prefers-reduced-motion:reduce){.mobileTile,.mobileLatest{transition:none;transform:none!important}}
+
+
+/* P2.9 — Signature Elite Glass: mobile home action tiles only. */
+@media(max-width:700px){
+ .mobilePracticeMain .mobileBento{gap:12px 10px;align-items:stretch}
+ .mobilePracticeMain .mobileBento .mobileTile[data-mb-card][data-mb-ripple="on"]{
+  --elite-accent:#4f46e5;--elite-dark:#3730a3;--elite-tint:#efedff;--elite-edge:#d5cef2;
+  padding:0;gap:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;
+  border:1px solid var(--elite-edge);border-radius:15px;background:var(--elite-tint);color:#172033;
+  box-shadow:0 3px 0 var(--elite-edge),0 5px 12px #211b500a,inset 0 1px 0 #fff;
+  transition:transform 180ms ease,box-shadow 180ms ease,border-color 180ms ease;
+ }
+ .mobilePracticeMain .mobileBento .mobileTile[data-tone=mocks][data-mb-card][data-mb-ripple="on"]{--elite-accent:#985d10;--elite-dark:#79450a;--elite-tint:#fff5e5;--elite-edge:#ead8b6}
+ .mobilePracticeMain .mobileBento .mobileTile[data-tone=pyq][data-mb-card][data-mb-ripple="on"]{--elite-accent:#08785e;--elite-dark:#065f46;--elite-tint:#e8f6f1;--elite-edge:#c2dfd5}
+ .mobilePracticeMain .mobileBento .mobileTile[data-tone=history][data-mb-card][data-mb-ripple="on"]{--elite-accent:#8030b6;--elite-dark:#6b21a8;--elite-tint:#f5edfc;--elite-edge:#ddccec}
+ .mobilePracticeMain .mobileTileBody{
+  position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:7px;
+  min-width:0;min-height:108px;padding:11px 12px;
+  background:radial-gradient(ellipse at 95% 5%,var(--elite-edge),transparent 65%),linear-gradient(145deg,#ffffffd9,transparent 95%);
+ }
+ .mobilePracticeMain .mobileTileBody::before,.mobilePracticeMain .mobileTileBody::after{
+  content:"";position:absolute;pointer-events:none;z-index:-1;border:1px solid var(--elite-accent);opacity:.07;border-radius:50%;width:106px;height:106px;right:-56px;top:-50px;
+ }
+ .mobilePracticeMain .mobileTileBody::after{width:130px;height:130px;right:-65px;top:-59px}
+ .mobilePracticeMain .mobileTileIcon{
+  width:37px;height:37px;border:1px solid white;border-radius:11px;
+  color:var(--elite-accent);background:linear-gradient(145deg,#fff,#ffffff70);
+  box-shadow:0 3px 7px #211b5010,inset 0 1px 0 #fff;
+ }
+ .mobilePracticeMain .mobileTileCopy{gap:3px}
+ .mobilePracticeMain .mobileTileCopy strong{color:#172033;font-size:15px;line-height:1.3;font-weight:700;letter-spacing:-.02em}
+ .mobilePracticeMain .mobileTileCopy small{color:#526079;font-size:11px;line-height:1.4;font-weight:500}
+ .mobilePracticeMain .mobileTileAction{
+  position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:37px;box-sizing:border-box;
+  padding:6px 10px 6px 12px;color:#fff;background:linear-gradient(110deg,var(--elite-accent),var(--elite-dark));font-size:11px;font-weight:650;line-height:1.35;
+  box-shadow:inset 0 1px 0 #ffffff30;
+ }
+ .mobilePracticeMain .mobileTileAction>span:first-child{min-width:0;overflow-wrap:anywhere}
+ .mobilePracticeMain .mobileTileActionArrow{
+  display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;border-radius:7px;background:#ffffff20;border:1px solid #ffffff20;
+  transition:transform 180ms ease,background-color 180ms ease;box-sizing:border-box;
+ }
+ .mobilePracticeMain .mobileTileAction::after{
+  content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,transparent,#ffffff25,transparent);transform:skewX(-18deg);pointer-events:none;
+ }
+ @media(hover:hover) and (pointer:fine){
+  .mobilePracticeMain .mobileBento .mobileTile[data-mb-card][data-mb-ripple="on"]:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):hover{
+   transform:translateY(-2px);border-color:var(--elite-edge);box-shadow:0 5px 0 var(--elite-edge),0 9px 20px #211b5014;
+  }
+  .mobilePracticeMain .mobileTile:hover .mobileTileActionArrow{background:#ffffff35}
+  .mobilePracticeMain .mobileTile:hover .mobileTileAction::after{animation:eliteTileSheen 650ms ease-out}
+ }
+ .mobilePracticeMain .mobileBento .mobileTile[data-mb-card][data-mb-ripple="on"]:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):active{
+  transform:translateY(3px) scale(.98);border-color:var(--elite-edge);box-shadow:0 0 0 var(--elite-edge);
+ }
+ .mobilePracticeMain .mobileBento .mobileTile:focus-visible{outline:2px solid var(--elite-accent);outline-offset:3px}
+}
+@keyframes eliteTileSheen{to{left:135%}}
+@media(max-width:350px){
+ .mobilePracticeMain .mobileBento{gap:11px 8px}
+ .mobilePracticeMain .mobileTileBody{padding:10px 9px;min-height:105px}
+ .mobilePracticeMain .mobileTileCopy strong{font-size:14px}
+ .mobilePracticeMain .mobileTileCopy small{font-size:10px}
+ .mobilePracticeMain .mobileTileAction{padding:6px 8px;font-size:10px}
+ .mobilePracticeMain .mobileTileActionArrow{width:22px;height:22px;flex-basis:22px}
+}
+@media(prefers-reduced-motion:reduce){
+ .mobilePracticeMain .mobileTile,.mobilePracticeMain .mobileTileActionArrow{transition:none!important;transform:none!important}
+ .mobilePracticeMain .mobileTile:hover .mobileTileAction::after{animation:none}
+}
