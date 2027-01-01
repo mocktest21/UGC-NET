@@ -17,8 +17,9 @@ export function useChartMotion(rootSelector:string,scope:string,ready:boolean){
     if(!entry.isIntersecting||!entry.target.getClientRects().length)continue;
     const group=entry.target as HTMLElement,key=group.dataset.m8Group;
     if(!key)continue;
-    const fills=Array.from(group.querySelectorAll<HTMLElement>(".mban-bar>span,.rs3-bar>span,.mban-stack>span,.rs3-history-track>i,.rs3-timing-fill"));
-    if(!fills.length)continue;
+    const fills=Array.from(group.querySelectorAll<HTMLElement>(".mban-bar>span,.rs3-bar>span,.mban-stack>span,.rs3-history-track>i,.rs3-timing-fill,.mban-metric-track>i")).filter(el=>el.closest("[data-m8-group]")===group&&el.getClientRects().length>0);
+    const arcs=Array.from(group.querySelectorAll<SVGCircleElement>("[data-m8-arc]")).filter(el=>el.closest("[data-m8-group]")===group&&el.getClientRects().length>0);
+    if(!fills.length&&!arcs.length)continue;
     observer.unobserve(group);
     if(seen.current.has(key))continue;
     seen.current.add(key);
@@ -31,6 +32,11 @@ export function useChartMotion(rootSelector:string,scope:string,ready:boolean){
      if(fill.closest(".mban-stack"))continue;
      const origin=vertical?"center bottom":"left center";
      const animation=fill.animate([{transform:vertical?"scaleY(0)":"scaleX(0)",transformOrigin:origin},{transform:vertical?"scaleY(1)":"scaleX(1)",transformOrigin:origin}],{duration:550,easing:"cubic-bezier(.2,.7,.3,1)"});
+     running.add(animation);animation.onfinish=animation.oncancel=()=>{running.delete(animation)};
+    }
+    for(const arc of arcs){
+     const dash=arc.getAttribute("stroke-dasharray");if(!dash||typeof arc.animate!=="function")continue;
+     const animation=arc.animate([{strokeDasharray:"0 100"},{strokeDasharray:dash}],{duration:550,easing:"cubic-bezier(.2,.7,.3,1)"});
      running.add(animation);animation.onfinish=animation.oncancel=()=>{running.delete(animation)};
     }
     group.querySelectorAll<HTMLElement>(".mban-stack").forEach(stack=>{
