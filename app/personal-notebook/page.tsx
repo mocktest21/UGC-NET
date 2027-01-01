@@ -1,4 +1,5 @@
 "use client";
+import {useActionToast} from "@/components/ui/ActionToasts";
 import {recordFeature} from "@/lib/student/feature-usage";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
@@ -29,9 +30,10 @@ const dateOf=(v?:string)=>timeOf(v)?new Intl.DateTimeFormat("en-IN",{day:"numeri
 const labels:Record<Tab,string>={all:"All",correct:"Correct",incorrect:"Incorrect",bookmarks:"Saved"};
 const revisionLabels:Record<RevisionStatus,string>={pending:"Pending",revised:"Revised",mastered:"Mastered"};
 function NoteEditor({value,onSave,available}:{value?:Revision;onSave:(note:string,status:RevisionStatus)=>Promise<boolean>;available:boolean}){
+ const toast=useActionToast();
  const [note,setNote]=useState(value?.note||""),[status,setStatus]=useState<RevisionStatus>(value?.revision_status||"pending"),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
  const dirty=note!==(value?.note||"")||status!==(value?.revision_status||"pending");
- return <section className="mn-note"><div className="mn-note-head"><h3><NotebookPen size={16}/> Personal note</h3><select aria-label="Revision status" value={status} onChange={e=>{setStatus(e.target.value as RevisionStatus);setMessage("")}} disabled={!available||busy}>{Object.entries(revisionLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></div><textarea aria-label="Personal revision note" maxLength={4000} placeholder="Add a shortcut, concept or reminder…" value={note} onChange={e=>{setNote(e.target.value);setMessage("")}} disabled={!available||busy}/><div className="mn-note-actions"><small role="status">{!available?"Notes temporarily unavailable":message||"Private to your account"}</small><button className="mn-btn" disabled={!available||busy||!dirty} onClick={async()=>{setBusy(true);setMessage("");const ok=await onSave(note,status);setBusy(false);setMessage(ok?"Saved":"Could not save. Retry.")}}>{busy?"Saving…":"Save note"}</button></div></section>
+ return <section className="mn-note"><div className="mn-note-head"><h3><NotebookPen size={16}/> Personal note</h3><select aria-label="Revision status" value={status} onChange={e=>{setStatus(e.target.value as RevisionStatus);setMessage("")}} disabled={!available||busy}>{Object.entries(revisionLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></div><textarea aria-label="Personal revision note" maxLength={4000} placeholder="Add a shortcut, concept or reminder…" value={note} onChange={e=>{setNote(e.target.value);setMessage("")}} disabled={!available||busy}/><div className="mn-note-actions"><small role="status">{!available?"Notes temporarily unavailable":message||"Private to your account"}</small><button className="mn-btn" disabled={!available||busy||!dirty} onClick={async()=>{setBusy(true);setMessage("");const ok=await onSave(note,status);setBusy(false);if(ok)toast({title:"Revision note saved",detail:"Your note and revision status are up to date.",key:"revision-note"});else setMessage("Could not save. Retry.")}}>{busy?"Saving…":"Save note"}</button></div></section>
 }
 export default function PersonalNotebookPage(){
  const router=useRouter();
