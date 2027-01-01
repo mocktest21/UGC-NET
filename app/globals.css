@@ -2910,3 +2910,75 @@ div:has(>input[data-mb-field-state=valid]){border-color:#16a34a!important}
 @keyframes mb-action-toast-exit{to{transform:translateY(4px);opacity:0}}
 @keyframes mb-action-toast-progress{to{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.mb-action-toast,.mb-action-toast-progress{animation:none!important}}
+
+
+/* M14 — P4 Signature Glass. Only existing, explicitly identified dialogs.
+   Native close/focus, busy guards, submission and database operations remain unchanged. */
+@keyframes mb-p4-glass-in{from{opacity:.15;scale:.97;translate:0 10px}to{opacity:1;scale:1;translate:0 0}}
+@keyframes mb-p4-drawer-in{from{opacity:.2;translate:12px 0}to{opacity:1;translate:0 0}}
+@keyframes mb-p4-fade-in{from{opacity:.2}to{opacity:1}}
+@keyframes mb-p4-backdrop-in{from{opacity:0}to{opacity:1}}
+
+/* P4 for explicitly user-opened, non-exam modals. No achievement or announcement override. */
+dialog:is([aria-labelledby="quick-dialog-title"],.rs3-dialog,.mb-su-dialog,.na-dialog,.st-drawer):open,
+.rs3 dialog.mb-question-report:open{
+ animation:mb-p4-glass-in 220ms cubic-bezier(.2,.8,.2,1) both;
+}
+dialog.st-drawer:open{animation:mb-p4-drawer-in 220ms cubic-bezier(.2,.8,.2,1) both}
+dialog:is([aria-labelledby="quick-dialog-title"],.rs3-dialog,.mb-su-dialog,.na-dialog,.st-drawer):open::backdrop,
+.rs3 dialog.mb-question-report:open::backdrop{
+ background:rgba(33,27,80,.48);
+ backdrop-filter:blur(4px);
+ -webkit-backdrop-filter:blur(4px);
+ animation:mb-p4-backdrop-in 180ms ease-out both;
+}
+/* :open fallback for browsers that support native dialog but not the newer pseudo-class. */
+@supports not selector(dialog:open){
+ dialog:is([aria-labelledby="quick-dialog-title"],.rs3-dialog,.mb-su-dialog,.na-dialog,.st-drawer)[open],
+ .rs3 dialog.mb-question-report[open]{animation:mb-p4-glass-in 220ms cubic-bezier(.2,.8,.2,1) both}
+ dialog.st-drawer[open]{animation:mb-p4-drawer-in 220ms cubic-bezier(.2,.8,.2,1) both}
+ dialog:is([aria-labelledby="quick-dialog-title"],.rs3-dialog,.mb-su-dialog,.na-dialog,.st-drawer)[open]::backdrop,
+ .rs3 dialog.mb-question-report[open]::backdrop{background:rgba(33,27,80,.48);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:mb-p4-backdrop-in 180ms ease-out both}
+}
+.na-confirm-backdrop{background:rgba(33,27,80,.48);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:mb-p4-backdrop-in 180ms ease-out both}
+.na-confirm-backdrop>section{animation:mb-p4-glass-in 220ms cubic-bezier(.2,.8,.2,1) both}
+
+/* Native CSS exit only for the stable result navigator; never delay close or retain stale form contents.
+   Other state-driven dialogs close immediately to preserve existing form and focus handling. */
+@supports (transition-behavior:allow-discrete) and (overlay:auto){
+ dialog.rs3-dialog[aria-label="Question navigator"]{
+  opacity:0;scale:.97;translate:0 6px;pointer-events:none;
+  transition:opacity 150ms ease-in,scale 150ms ease-in,translate 150ms ease-in,display 150ms allow-discrete,overlay 150ms allow-discrete;
+ }
+ dialog.rs3-dialog[aria-label="Question navigator"][open]{
+  opacity:1;scale:1;translate:0 0;pointer-events:auto;animation:none;
+  transition:opacity 220ms ease-out,scale 220ms cubic-bezier(.2,.8,.2,1),translate 220ms cubic-bezier(.2,.8,.2,1),display 220ms allow-discrete,overlay 220ms allow-discrete;
+ }
+ @starting-style{dialog.rs3-dialog[aria-label="Question navigator"][open]{opacity:0;scale:.97;translate:0 10px}}
+ dialog.rs3-dialog[aria-label="Question navigator"]::backdrop{pointer-events:none;opacity:0;transition:opacity 150ms ease-in,display 150ms allow-discrete,overlay 150ms allow-discrete}
+ dialog.rs3-dialog[aria-label="Question navigator"][open]::backdrop{pointer-events:auto;opacity:1;animation:none;transition:opacity 180ms ease-out,display 180ms allow-discrete,overlay 180ms allow-discrete}
+ @starting-style{dialog.rs3-dialog[aria-label="Question navigator"][open]::backdrop{opacity:0}}
+}
+
+/* Active exam: only fast, opacity-only entrances on user-requested dialogs.
+   M11 finish dialog and M13 achievement controller are untouched. */
+.ps2-shell .ps2-overlay>.ps2-dialog:not(.ps2-finish-dialog),
+.ps2-shell .ps2-overlay>.ps2-image-modal,
+.ps2-shell dialog.mb-question-report[open]{animation:mb-p4-fade-in 120ms ease-out both}
+.ps2-shell dialog.mb-question-report[open]::backdrop{animation:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+@media(max-width:900px) and (orientation:portrait),(max-width:760px){
+ .ps2-shell .ps2-palette[data-open=true],.ps2-shell .ps2-shade[data-open=true]{animation:mb-p4-fade-in 120ms ease-out both}
+}
+@media(prefers-reduced-motion:reduce){
+ dialog:is([aria-labelledby="quick-dialog-title"],.rs3-dialog,.mb-su-dialog,.na-dialog,.st-drawer)[open],
+ .rs3 dialog.mb-question-report[open],
+ dialog:is([aria-labelledby="quick-dialog-title"],.rs3-dialog,.mb-su-dialog,.na-dialog,.st-drawer)[open]::backdrop,
+ .rs3 dialog.mb-question-report[open]::backdrop,
+ .na-confirm-backdrop,.na-confirm-backdrop>section,
+ .ps2-shell .ps2-overlay>.ps2-dialog:not(.ps2-finish-dialog),
+ .ps2-shell .ps2-overlay>.ps2-image-modal,
+ .ps2-shell dialog.mb-question-report[open],.ps2-shell .ps2-palette[data-open=true],.ps2-shell .ps2-shade[data-open=true]{
+  animation:none!important;
+ }
+ dialog.rs3-dialog[aria-label="Question navigator"],dialog.rs3-dialog[aria-label="Question navigator"]::backdrop{transition:none!important}
+}
