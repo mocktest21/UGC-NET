@@ -2763,3 +2763,29 @@ nav.mb-signature-bottom{display:none!important}
 :where(.mm-workspace-page,.mn-shell,.mban-shell,.mb-mentor-page,.mb-profile-page){background:var(--bg-page);font-family:var(--mb-ui-font)}
 :where(.mm-workspace-page,.mn-shell,.mban-shell,.mb-mentor-page,.mb-profile-page) :where(button,input,select,textarea){font-family:var(--mb-ui-font)}
 :where(.mm-workspace-page,.mn-shell,.mban-shell,.mb-mentor-page,.mb-profile-page) :where(button,a):focus-visible{outline-color:var(--primary)}
+
+
+/* M6 C4 — opt-in motion for actionable feature cards only.
+   Preserve existing card dimensions, colours, native navigation and button behavior. */
+:is(a,button)[data-mb-card][data-mb-ripple="on"]{
+ transition:transform 200ms ease,box-shadow 200ms ease,border-color 200ms ease,background-color 200ms ease;
+}
+[data-mb-card] [data-mb-card-icon]{transition:transform 220ms ease}
+[data-mb-card] [data-mb-card-arrow]{transition:transform 200ms ease}
+@media(hover:hover) and (pointer:fine){
+ :is(a,button)[data-mb-card][data-mb-ripple="on"]:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):hover{
+  transform:translateY(-2px);border-color:#b9b0f7;box-shadow:0 0 0 2px #4f46e50d,0 7px 16px #4f46e518;
+ }
+ :is(a,button)[data-mb-card]:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):hover [data-mb-card-icon]{transform:scale(1.07)}
+ :is(a,button)[data-mb-card]:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):hover [data-mb-card-arrow]{transform:translateX(3px)}
+}
+:is(a,button)[data-mb-card][data-mb-ripple="on"]:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):active{
+ transform:scale(.98);border-color:#a5a0ef;box-shadow:0 2px 5px #312e8110;
+}
+:is(a,button)[data-mb-card][data-mb-ripple="on"]:focus-visible{outline:2px solid #6366f1;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){
+ :is(a,button)[data-mb-card][data-mb-ripple="on"],
+ :is(a,button)[data-mb-card][data-mb-ripple="on"]:hover,
+ :is(a,button)[data-mb-card][data-mb-ripple="on"]:active,
+ [data-mb-card] [data-mb-card-icon],[data-mb-card] [data-mb-card-arrow]{transition:none!important;transform:none!important}
+}
