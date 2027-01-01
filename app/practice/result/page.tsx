@@ -12,6 +12,7 @@ import MockMasterLoading from "@/app/components/ui/MockMasterLoading";
 import "./result.css";
 import {useExpandMotion} from "@/components/ui/useExpandMotion";
 import {useChartMotion} from "@/components/ui/useChartMotion";
+import AchievementCelebration from "@/components/ui/AchievementCelebration";
 import QuestionReportButton from "@/components/question-report/QuestionReportButton";
 
 type Attempt={id:string;test_id:string;attempt_number:number;score:number|null;max_score:number|null;accuracy:number|null;correct_count:number;incorrect_count:number;unanswered_count:number;questions_attempted?:number;time_taken_seconds:number|null;submitted_at:string|null};
@@ -111,6 +112,7 @@ export default function PracticeResultPage(){
  const [studentId,setStudentId]=useState(""),[bookmarked,setBookmarked]=useState<string[]>([]),[assetUrls,setAssetUrls]=useState<Record<string,string>>({});
  const bookmarkFeedback=useBookmarkFeedback(studentId&&attemptId?studentId+":"+attemptId:"");
  const [liveRank,setLiveRank]=useState<{rank:number;total:number}|null>(null);
+ const [achievementProgress,setAchievementProgress]=useState<{scope:string;attempt:string;completed:number;unique:number}|null>(null);
  const [activeTiming,setActiveTiming]=useState<string|null>(null),[primaryId,setPrimaryId]=useState<string|null>(null);
  const [mobileOpen,setMobileOpen]=useState<string|null>(null);
  const [breakdownTone,setBreakdownTone]=useState<BreakdownTone|null>(null),[historyPick,setHistoryPick]=useState("");
@@ -121,7 +123,7 @@ export default function PracticeResultPage(){
  const paletteDialog=useRef<HTMLDialogElement>(null),imageDialog=useRef<HTMLDialogElement>(null),lock=useRef(false),mainRef=useRef<HTMLElement>(null);
  useEffect(()=>{const id=new URLSearchParams(window.location.search).get("attempt")||"";setAttemptId(id);if(!id){setError("Attempt reference is missing. Open a completed test from Practice Centre or Analytics.");setLoading(false);}},[]);
  const load=useCallback(async()=>{
-  if(!attemptId||lock.current)return;lock.current=true;setLoading(true);setError("");setNotice("");
+  if(!attemptId||lock.current)return;lock.current=true;setLoading(true);setError("");setNotice("");setAchievementProgress(null);
   try{
    const db=createSupabaseBrowserClient();const {data:auth,error:authError}=await db.auth.getUser();if(authError)throw new Error("Unable to verify your session.");if(!auth.user){router.replace("/login");return;}setStudentId(auth.user.id);
    const {data:raw,error:resultError}=await db.rpc("student_get_attempt_result",{p_attempt_id:attemptId});if(resultError||!raw)throw new Error(resultError?.message||"Result unavailable.");
@@ -144,6 +146,9 @@ export default function PracticeResultPage(){
    for(const x of diag?.metadata||[])if(x.bank_question_id)bank.set(x.question_id,x.bank_question_id);
    result.questions=result.questions.map(q=>({...q,bank_question_id:q.bank_question_id||bank.get(q.question_id)}));
    setDiagnostics(diag);setData(result);setLoading(false);
+   // Optional milestone snapshot; never blocks result rendering or the submission RPC.
+   const primary=workspace.error?null:workspace.data?.primary_exam_id;
+   if(result.attempt.submitted_at&&primary&&result.test.exam_id===primary){const scope=auth.user.id+":"+primary;void Promise.resolve(db.rpc("student_get_analytics_v2",{p_from:null,p_to:null})).then(({data:progress,error})=>{const o=progress?.overall;if(!error&&Array.isArray(progress?.attempts)&&progress.attempts.some((h:{id:string})=>h.id===result.attempt.id)&&Number.isSafeInteger(o?.completed_tests)&&Number.isSafeInteger(o?.unique_questions_attempted))setAchievementProgress({scope,attempt:result.attempt.id,completed:o.completed_tests,unique:o.unique_questions_attempted})}).catch(()=>{});}
    if(result.test.mode==="live"){const {data:rankData}=await db.rpc("student_get_live_rankings",{p_test_id:result.test.id,p_filter:"top",p_search:"",p_page:0});if(rankData?.status==="ready"&&rankData.mine)setLiveRank({rank:Number(rankData.mine.rank),total:Number(rankData.total)});else setLiveRank(null);}
    // Secondary assets/bookmarks must never block the scorecard.
    const ids=[...new Set([...bank.values()])];
@@ -253,6 +258,12 @@ export default function PracticeResultPage(){
  const previous=history.filter(h=>h.id!==a.id&&h.attempt_number<a.attempt_number).at(-1);
  const comparable=previous&&score!==null&&maximum!==null&&maximum>0&&finite(previous.score)!==null&&finite(previous.max_score)===maximum;
  const scoreChange=comparable?score!-Number(previous!.score):null;
+ // Only call a score a personal best when all prior released attempts in this test series are available and comparable.
+ const priorScores=history.filter(h=>h.id!==a.id&&h.attempt_number<a.attempt_number&&h.submitted_at);
+ const fullComparableHistory=priorScores.length===a.attempt_number-1&&new Set(priorScores.map(h=>h.attempt_number)).size===priorScores.length&&priorScores.every(h=>finite(h.max_score)===maximum&&finite(h.score)!==null);
+ const priorBest=fullComparableHistory&&priorScores.length&&maximum!==null&&maximum>0?Math.max(...priorScores.map(h=>Number(h.score))):null;
+ const newBest=score!==null&&priorBest!==null&&score>priorBest;
+ const improvement=scoreChange!==null&&scoreChange>0&&previous?.attempt_number===a.attempt_number-1;
  const palette=()=> <><div className="rs3-chart-legend">{(["correct","incorrect","skipped","ungraded"] as const).map(s=><span key={s} data-tone={s}><i/>{statusLabel[s]}</span>)}</div><div className="rs3-palette-grid">{items.map(x=><button key={x.q.question_id} type="button" data-tone={x.status} disabled={!visible.some(v=>v.q.question_id===x.q.question_id)} aria-current={current?.q.question_id===x.q.question_id} aria-label={"Question "+x.q.position+", "+statusLabel[x.status]} onClick={()=>pick(x.q.question_id)}>{x.q.position}</button>)}</div></>;
  const unitList=(time=false)=>{
   const papers=Array.from(new Set(units.map(paperOf))).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
@@ -291,6 +302,7 @@ export default function PracticeResultPage(){
  };
  return <PracticeShell><main className="rs3" ref={mainRef}>
   {bookmarkFeedback.view}
+  {!busy&&!image&&tab==="performance"&&achievementProgress?.attempt===a.id&&achievementProgress.scope===studentId+":"+primaryId&&<AchievementCelebration key={achievementProgress.scope} scope={achievementProgress.scope} completed={achievementProgress.completed} unique={achievementProgress.unique}/>}
   <div className="rs3-heading rs3-branded-heading">{heroArt()}<Link className="rs3-back rs3-back-icon" href={data.test.mode==="live"?"/live-test":"/practice"} aria-label={data.test.mode==="live"?"Back to Live Tests":"Back to Practice Centre"} title={data.test.mode==="live"?"Live Tests":"Practice Centre"}><ArrowLeft size={18}/></Link><div className="rs3-heading-copy"><h1>{displayTitle(data.test.title||"")}</h1></div><span className="rs3-completed"><Check size={15}/> Completed</span></div>
   {data.test.mode==="live"&&<div className="rs3-live-rank"><Trophy size={24}/><div><small>Your rank</small><strong>{liveRank?"#"+liveRank.rank:"Rankings awaited"}{liveRank&&<small> / {liveRank.total} ranked</small>}</strong></div><button type="button" onClick={()=>setView("leaderboard")}>Rankings <ChevronRight size={15}/></button></div>}
   <div className="rs3-tabs" data-live={data.test.mode==="live"} role="group" aria-label="Result sections">{([{id:"performance",label:"Performance",Icon:Activity},{id:"time",label:"Time Analysis",Icon:Clock3},{id:"solutions",label:"Solutions",Icon:BookOpen},{id:"leaderboard",label:"Leaderboard",Icon:Trophy}] as const).filter(t=>t.id!=="leaderboard"||data.test.mode==="live").map(t=><button key={t.id} type="button" aria-pressed={tab===t.id} onClick={()=>setView(t.id)}><t.Icon size={18} aria-hidden="true"/><span>{t.label}{t.id==="solutions"&&total>0&&data.test.mode!=="live"?" ("+total+")":""}</span></button>)}</div>
@@ -303,6 +315,7 @@ export default function PracticeResultPage(){
   `}</style>
   {(notice||error)&&<p className="rs3-error" role="alert">{notice||error}</p>}
   {tab==="performance"&&<div className="rs3-stack rs3-accordion-view">
+   {a.submitted_at&&(newBest||improvement)&&<div className="mb-achievement-score"><span><Trophy size={22} aria-hidden="true"/></span><div><strong>{newBest?"New personal best":"Score improved"}</strong><small>{newBest?"Best score in this test series":"Compared with your previous attempt of this test"} · {fmt(newBest?priorBest:previous?.score,2)} → {fmt(score,2)}</small></div><b>+{fmt(newBest?score!-priorBest!:scoreChange,2)}</b></div>}
    <section className="rs3-hero rs3-summary-hero" data-m8-group="result-summary">{heroArt()}
     <div className="rs3-summary-cell rs3-hero-score"><small>Your score</small><div><strong>{fmt(score,2)}</strong><span>/ {fmt(maximum,2)}</span></div><div className="rs3-summary-progress"><Bar value={pct(score,maximum)} label={ptext(pct(score,maximum))+" of maximum score"}/><small>{ptext(pct(score,maximum))}</small></div></div>
     <div className="rs3-summary-cell"><small>Accuracy</small><div className="mb-m8-accuracy-line"><strong>{ptext(accuracy)}</strong>{showAnswerMix&&<AnswerBreakdown counts={answerCounts} selected={breakdownTone}/>}</div><Bar value={accuracy} label={ptext(accuracy)+" accuracy"}/></div>
