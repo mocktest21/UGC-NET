@@ -1,5 +1,6 @@
 "use client";
 import BrandLogo from "@/components/brand/BrandLogo";
+import {useBookmarkFeedback} from "@/components/ui/BookmarkFeedback";
 
 import {Check,Bookmark,ArrowLeft,ArrowRight,X,Clock,Flag,Grid3X3,ZoomIn,LogOut} from "lucide-react";
 
@@ -70,6 +71,7 @@ export default function PracticeSessionPage(){
  const pendingSaves=useRef(new Map<string,{value:any;flag:boolean}>());
  const saveTimers=useRef(new Map<string,ReturnType<typeof setTimeout>>());
  const testId=params?.get("test")||"",attemptId=params?.get("attempt")||"";
+ const bookmarkFeedback=useBookmarkFeedback(studentId&&attemptId?studentId+":"+attemptId:"",true);
  // Observed foreground question visits; kept separate from answer saving and the exam clock.
  const timingQueue=useRef<TimingSegment[]>([]);
  const timingFlight=useRef<Promise<void>|null>(null);
@@ -202,13 +204,11 @@ export default function PracticeSessionPage(){
   queueSave(id,answers[id]??null,next);
  };
  const toggleBookmark=async(questionId:string)=>{
-  if(!db||!studentId)return;
-  const exists=bookmarked.includes(questionId);
-  setBookmarked(old=>exists?old.filter(x=>x!==questionId):[...old,questionId]);
-  const result=exists
-   ?await db.from("bookmarks").delete().eq("student_id",studentId).eq("question_id",questionId)
-   :await db.from("bookmarks").insert({student_id:studentId,question_id:questionId});
-  if(result.error){setBookmarked(old=>exists?[...old,questionId]:old.filter(x=>x!==questionId));setError("Bookmark could not be saved: "+result.error.message);}
+  if(!db||!studentId||finishLock.current||exitLock.current)return;
+  await bookmarkFeedback.run({id:questionId,next:!bookmarked.includes(questionId),persist:async(saved)=>{
+   const result=saved?await db.from("bookmarks").insert({student_id:studentId,question_id:questionId}):await db.from("bookmarks").delete().eq("student_id",studentId).eq("question_id",questionId);
+   if(result.error)throw result.error;
+  },commit:(saved)=>setBookmarked(old=>saved?[...new Set([...old,questionId])]:old.filter(x=>x!==questionId)),haptic:()=>countdownHaptic(15)});
  };
  const exitAttempt=async()=>{
   if(exitLock.current||finishLock.current)return;
@@ -354,10 +354,11 @@ export default function PracticeSessionPage(){
  if(submitted)return <main className="ps2-ready"><div className="ps2-ready-card" role="status"><BrandLogo tone="dark" size="wide"/><h1>Test submitted</h1><p>Opening your result…</p><button className="ps2-primary" onClick={()=>router.replace("/practice/result?"+new URLSearchParams({attempt:attemptId}))}>View result</button></div></main>;
  if(!q)return null;
  return <main className="ps2-shell" data-font={font}>
+  {bookmarkFeedback.view}
   <header className="ps2-header"><div className="ps2-brand"><BrandLogo size="nav" responsiveCompact/></div><div className="ps2-title"><strong>{testTitle}</strong>{testTitle.toLowerCase()!=="practice test"&&<small>Practice test</small>}</div><div className="ps2-head-actions"><div className="ps2-timer" data-tone={untimed?"normal":seconds<=60?"danger":seconds<=300?"warn":"normal"} aria-label={"Time remaining "+fmt(seconds)}><Clock size={19} aria-hidden="true"/><div><small>{untimed?"UNTIMED":sectional?"SECTION TIME":"TIME LEFT"}</small><strong>{untimed?"No timer":fmt(seconds)}</strong></div></div><button type="button" className="ps2-outline ps2-exit" disabled={locked} aria-label="Exit test" onClick={()=>setShowExitConfirm(true)}><LogOut size={17}/><span className="ps2-exit-text">Exit test</span></button></div></header>
   <div className="ps2-progress" role="progressbar" aria-label="Questions answered" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={answered}><span style={{width:(answered/questions.length*100)+"%"}}/></div>
   <div className="ps2-body"><section className="ps2-main" aria-label="Current question">
-   <div className="ps2-meta"><div className="ps2-meta-copy"><strong>{sectional?"Section question":"Question"} {current+1} of {questions.length}</strong>{(isMulti||q.groupOrder||(!isChoice&&q.type!=="true_false"))&&<small>{isMulti?"Select all applicable options":isChoice?"Passage question "+q.groupOrder:q.type.replaceAll("_"," ")}</small>}</div><div className="ps2-meta-tools"><button type="button" className="ps2-icon" data-active={bookmarked.includes(q.questionId)} aria-label={bookmarked.includes(q.questionId)?"Remove bookmark":"Bookmark question"} aria-pressed={bookmarked.includes(q.questionId)} disabled={locked} onClick={()=>void toggleBookmark(q.questionId)}><Bookmark size={19}/></button><button type="button" className="ps2-icon" aria-label={"Change font size, current "+font} title="Change font size" onClick={()=>setFont(v=>v==="normal"?"large":v==="large"?"small":"normal")}>A{font==="large"?"+":font==="small"?"−":""}</button><QuestionReportButton key={q.id} attemptId={attemptId} questionId={q.id} position={current+1} disabled={locked||!online} className="ps2-icon" compact duringTest/></div></div>
+   <div className="ps2-meta"><div className="ps2-meta-copy"><strong>{sectional?"Section question":"Question"} {current+1} of {questions.length}</strong>{(isMulti||q.groupOrder||(!isChoice&&q.type!=="true_false"))&&<small>{isMulti?"Select all applicable options":isChoice?"Passage question "+q.groupOrder:q.type.replaceAll("_"," ")}</small>}</div><div className="ps2-meta-tools"><button type="button" className="ps2-icon" data-mb-bookmark data-mb-pop={bookmarkFeedback.pop===q.questionId} aria-busy={bookmarkFeedback.pending===q.questionId} data-active={bookmarked.includes(q.questionId)} aria-label={bookmarked.includes(q.questionId)?"Remove bookmark":"Bookmark question"} aria-pressed={bookmarked.includes(q.questionId)} disabled={locked||!!bookmarkFeedback.pending} onClick={()=>void toggleBookmark(q.questionId)}><Bookmark size={19}/></button><button type="button" className="ps2-icon" aria-label={"Change font size, current "+font} title="Change font size" onClick={()=>setFont(v=>v==="normal"?"large":v==="large"?"small":"normal")}>A{font==="large"?"+":font==="small"?"−":""}</button><QuestionReportButton key={q.id} attemptId={attemptId} questionId={q.id} position={current+1} disabled={locked||!online} className="ps2-icon" compact duringTest/></div></div>
    <div className="ps2-content" ref={contentRef}>
     {!online&&<div className="ps2-alert" role="status">You are offline. Your timer continues. Reconnect to save pending answers.</div>}
     {(saveError||error)&&<div className="ps2-alert" role="alert">{saveError||error}{saveError&&<div><button type="button" className="ps2-outline" disabled={saving||submitting} onClick={()=>void flushPending()}>Retry save</button></div>}</div>}
