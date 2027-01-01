@@ -32,6 +32,7 @@ export default function PracticeSessionPage(){
  const [testStarted,setTestStarted]=useState(false);
  const [launchCountdown,setLaunchCountdown]=useState<number|null>(null);
  const [hapticSupported,setHapticSupported]=useState(false),[hapticEnabled,setHapticEnabled]=useState(true);
+ const [selectionPulse,setSelectionPulse]=useState<{question:string;option:string}|null>(null);
  const lastHapticCount=useRef<number|null>(null);
  const hapticPreference=useRef(true);
  useEffect(()=>{
@@ -191,9 +192,9 @@ export default function PracticeSessionPage(){
   saveTimers.current.set(id,setTimeout(()=>{void flushPending();},400));
  };
  const updateAnswer=(id:string,value:any)=>{
-  if(finishLock.current||exitLock.current||(!untimed&&seconds<=0)||boundary)return;
+  if(finishLock.current||exitLock.current||(!untimed&&seconds<=0)||boundary)return false;
   const normalized=Array.isArray(value)&&!value.length?null:value;
-  setAnswers(old=>({...old,[id]:normalized}));queueSave(id,normalized,review.includes(id));
+  setAnswers(old=>({...old,[id]:normalized}));queueSave(id,normalized,review.includes(id));return true;
  };
  const toggleReview=(id:string)=>{
   if(finishLock.current||exitLock.current||(!untimed&&seconds<=0)||boundary)return;
@@ -296,10 +297,19 @@ export default function PracticeSessionPage(){
  const isMulti=q?.type==="multiple_choice";
  const locked=submitting||boundary||(!untimed&&seconds<=0);
  const value=q?answers[q.id]:null;
+ useEffect(()=>{setSelectionPulse(null)},[q?.id]);
+ const selectAnswer=(id:string,next:any,option:string,selected:boolean)=>{
+  const previous=answers[id]??null;
+  if(!updateAnswer(id,next))return;
+  const normalized=Array.isArray(next)&&next.length===0?null:next;
+  if(JSON.stringify(previous)===JSON.stringify(normalized))return;
+  setSelectionPulse(selected?{question:id,option}:null);
+  countdownHaptic(15);
+ };
  const choose=(o:Option,i:number)=>{
   if(!q||locked)return;
   const id=optionId(o,i);
-  if(isMulti){const next=Array.isArray(value)?value.slice():[];updateAnswer(q.id,next.includes(id)?next.filter(x=>x!==id):[...next,id]);}else updateAnswer(q.id,id);
+  if(isMulti){const next=Array.isArray(value)?value.slice():[];const selected=!next.includes(id);selectAnswer(q.id,selected?[...next,id]:next.filter(x=>x!==id),id,selected);}else selectAnswer(q.id,id,id,true);
  };
  useEffect(()=>{
   const onKey=(event:KeyboardEvent)=>{
@@ -336,7 +346,7 @@ export default function PracticeSessionPage(){
   <div className="ps2-ready-end"><strong>Ready when it counts.</strong><p className="ps2-ready-note">Your timer begins after the countdown. Answers are saved as you progress.</p></div>
   {error&&<p role="alert">{error}</p>}
   {launchCountdown===null&&!launching&&<>
-   {hapticSupported&&<button type="button" className="ps2-haptic-toggle" aria-pressed={hapticEnabled} aria-label="Countdown haptic feedback" onClick={toggleCountdownHaptics}>Haptic feedback: {hapticEnabled?"On":"Off"}</button>}
+   {hapticSupported&&<button type="button" className="ps2-haptic-toggle" aria-pressed={hapticEnabled} aria-label="Countdown and answer selection haptic feedback" onClick={toggleCountdownHaptics}>Haptic feedback: {hapticEnabled?"On":"Off"}</button>}
    <div className="ps2-launch-actions"><button type="button" className="ps2-primary" disabled={submitting} onClick={()=>{setError("");lastHapticCount.current=null;setLaunchCountdown(5)}}>Start test <ArrowRight size={17}/></button><button className="ps2-outline" type="button" disabled={submitting} onClick={()=>void backToPrevious()}><ArrowLeft size={16}/> Go back</button></div>
   </>}
  </div></main>;
@@ -354,9 +364,9 @@ export default function PracticeSessionPage(){
     {!untimed&&seconds<=0&&<div className="ps2-alert" role="status">{sectional&&overallSeconds>0?"Section ended. Loading the next section…":"Time is up."} {submitting?"Submitting your test…":"No further answers can be changed."}{!submitting&&(!sectional||overallSeconds<=0)&&<div><button type="button" className="ps2-primary" onClick={()=>void finish()}>Retry submission</button></div>}</div>}
     {q.stimulus&&<details className="ps2-stimulus" key={q.id+"-passage"} open><summary>Passage / case</summary>{String(q.stimulus?.text||q.stimulus?.content||"")}{renderAssets(q.stimulus?.assets)}</details>}
     {renderAssets(q.prompt?.assets)}<h1>{stem}</h1>
-    {isChoice||isMulti?<div className="ps2-options" role="group" aria-label="Answer choices">{options.map((o,i)=>{const id=optionId(o,i),active=isMulti?Array.isArray(value)&&value.includes(id):value===id;const assets=Array.isArray(o.assets)?o.assets:[];return <div key={id}><button type="button" className="ps2-option" disabled={locked} aria-pressed={active} onClick={()=>choose(o,i)}><span className="ps2-letter">{String.fromCharCode(65+i)}</span><span className="ps2-option-copy">{optionText(o)}{renderAssets(assets,false)}</span>{active&&<Check className="ps2-option-check" size={18}/>}</button>{assets.map((asset:any,n:number)=>{const src=asset?.storage_path?assetUrls[asset.storage_path]:"";return src?<button type="button" key={n} className="ps2-image-action" onClick={()=>{setImage({src,alt:asset.alt_text||"Option image"});setZoom(100)}}><ZoomIn size={15}/> View option image</button>:null})}</div>})}</div>:q.type==="true_false"?<div className="ps2-options">{[true,false].map(v=><button key={String(v)} type="button" className="ps2-option" disabled={locked} aria-pressed={value===v} onClick={()=>updateAnswer(q.id,v)}><span className="ps2-letter">{v?"T":"F"}</span><span className="ps2-option-copy">{v?"True":"False"}</span>{value===v&&<Check className="ps2-option-check" size={18}/>}</button>)}</div>:q.type==="numerical"||q.type==="short_answer"?<label className="ps2-answer-field">{q.type==="numerical"?"Enter your numerical answer":"Enter your answer"}<input disabled={locked} value={String(value??"")} inputMode={q.type==="numerical"?"decimal":"text"} onChange={e=>updateAnswer(q.id,e.target.value)} placeholder="Type your answer here"/></label>:<label className="ps2-answer-field">{q.type==="matching"?'Enter matching pairs as JSON, e.g. {"A":"1","B":"2"}.':q.type==="ordering"?'Enter the sequence as a JSON array, e.g. ["A","C","B"].':"Enter your structured response."}<textarea rows={5} disabled={locked} value={typeof value==="string"?value:value?JSON.stringify(value,null,2):""} onChange={e=>updateAnswer(q.id,e.target.value)}/></label>}
+    {isChoice||isMulti?<div className="ps2-options" role="group" aria-label="Answer choices">{options.map((o,i)=>{const id=optionId(o,i),active=isMulti?Array.isArray(value)&&value.includes(id):value===id;const assets=Array.isArray(o.assets)?o.assets:[];return <div key={id}><button type="button" className="ps2-option" disabled={locked} aria-pressed={active} onClick={()=>choose(o,i)}><span className="ps2-letter">{String.fromCharCode(65+i)}</span><span className="ps2-option-copy">{optionText(o)}{renderAssets(assets,false)}</span><span className="ps2-selection-indicator" aria-hidden="true" data-pop={active&&selectionPulse?.question===q.id&&selectionPulse?.option===id}>{active&&<Check className="ps2-option-check" size={13} strokeWidth={2.7}/>}</span></button>{assets.map((asset:any,n:number)=>{const src=asset?.storage_path?assetUrls[asset.storage_path]:"";return src?<button type="button" key={n} className="ps2-image-action" onClick={()=>{setImage({src,alt:asset.alt_text||"Option image"});setZoom(100)}}><ZoomIn size={15}/> View option image</button>:null})}</div>})}</div>:q.type==="true_false"?<div className="ps2-options">{[true,false].map(v=><button key={String(v)} type="button" className="ps2-option" disabled={locked} aria-pressed={value===v} onClick={()=>selectAnswer(q.id,v,String(v),true)}><span className="ps2-letter">{v?"T":"F"}</span><span className="ps2-option-copy">{v?"True":"False"}</span><span className="ps2-selection-indicator" aria-hidden="true" data-pop={value===v&&selectionPulse?.question===q.id&&selectionPulse?.option===String(v)}>{value===v&&<Check className="ps2-option-check" size={13} strokeWidth={2.7}/>}</span></button>)}</div>:q.type==="numerical"||q.type==="short_answer"?<label className="ps2-answer-field">{q.type==="numerical"?"Enter your numerical answer":"Enter your answer"}<input disabled={locked} value={String(value??"")} inputMode={q.type==="numerical"?"decimal":"text"} onChange={e=>updateAnswer(q.id,e.target.value)} placeholder="Type your answer here"/></label>:<label className="ps2-answer-field">{q.type==="matching"?'Enter matching pairs as JSON, e.g. {"A":"1","B":"2"}.':q.type==="ordering"?'Enter the sequence as a JSON array, e.g. ["A","C","B"].':"Enter your structured response."}<textarea rows={5} disabled={locked} value={typeof value==="string"?value:value?JSON.stringify(value,null,2):""} onChange={e=>updateAnswer(q.id,e.target.value)}/></label>}
    </div>
-    <div className="ps2-tools"><div className="ps2-tools-left"><button type="button" className="ps2-clear" disabled={locked||!hasResponse(value)} onClick={()=>updateAnswer(q.id,null)}>Clear</button><button type="button" className="ps2-review" disabled={locked} aria-pressed={review.includes(q.id)} onClick={()=>toggleReview(q.id)}><Flag size={16}/>{review.includes(q.id)?"Marked":"Review"}</button></div><span className="ps2-save" role="status" data-state={saveError?"error":saveStatus}>{saveError?"Save failed":saving||saveStatus==="pending"?"Saving…":saveStatus==="saved"?"✓ Saved":""}</span></div>
+    <div className="ps2-tools"><div className="ps2-tools-left"><button type="button" className="ps2-clear" disabled={locked||!hasResponse(value)} onClick={()=>{if(updateAnswer(q.id,null))setSelectionPulse(null)}}>Clear</button><button type="button" className="ps2-review" disabled={locked} aria-pressed={review.includes(q.id)} onClick={()=>toggleReview(q.id)}><Flag size={16}/>{review.includes(q.id)?"Marked":"Review"}</button></div><span className="ps2-save" role="status" data-state={saveError?"error":saveStatus}>{saveError?"Save failed":saving||saveStatus==="pending"?"Saving…":saveStatus==="saved"?"✓ Saved":""}</span></div>
   </section>
   <button className="ps2-shade" type="button" data-open={showPalette} aria-label="Close question palette" onClick={()=>setShowPalette(false)}/>
   <aside className="ps2-palette" data-open={showPalette} aria-label="Question palette"><div className="ps2-palette-head"><h2>Question palette</h2><button type="button" className="ps2-outline ps2-palette-close" aria-label="Close palette" onClick={()=>setShowPalette(false)}><X size={20}/></button></div><div className="ps2-legend">{([{state:"answered",label:"Answered"},{state:"unanswered",label:"Not answered"},{state:"review",label:"For review"},{state:"unvisited",label:"Not visited"}] as const).map(item=><span key={item.state}><i className="ps2-dot" data-state={item.state}/>{item.label}<b>{paletteCounts[item.state]}</b></span>)}</div><div className="ps2-grid">{questions.map((item,i)=><button type="button" key={item.id} disabled={locked} data-state={statusFor(item,i)} aria-current={current===i} aria-label={"Question "+(i+1)+", "+statusFor(item,i)+(review.includes(item.id)&&hasResponse(answers[item.id])?", answered":"")} onClick={()=>void goTo(i)}>{i+1}{review.includes(item.id)&&hasResponse(answers[item.id])&&<span className="ps2-review-dot"/>}</button>)}</div><div className="ps2-palette-foot"><button type="button" className="ps2-submit" disabled={locked} onClick={openSubmit}>Submit test</button></div></aside></div>
