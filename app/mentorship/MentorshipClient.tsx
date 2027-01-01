@@ -1,5 +1,6 @@
 "use client";
 import {useExpandMotion} from "@/components/ui/useExpandMotion";
+import {SearchField,useFilterMotion} from "@/components/ui/FilterInteractions";
 import {recordFeature} from "@/lib/student/feature-usage";
 import Link from "next/link";
 import {useSearchParams} from "next/navigation";
@@ -59,6 +60,7 @@ export default function MentorshipClient(){
  useEffect(()=>{setTab(requestedTab==="sessions"?"sessions":"explore")},[requestedTab]);
  const subjects=useMemo(()=>Array.from(new Set(mentors.flatMap(m=>m.subjects))).sort(),[mentors]);
  const visible=mentors.filter(m=>(subject==="all"||m.subjects.length===0||m.subjects.includes(subject))&&[m.name,m.headline,...m.subjects,...m.expertise,...(m.qualifications||[])].filter(Boolean).join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+ useFilterMotion(".mb-mentor-grid",JSON.stringify([query,subject]),!catalogLoading&&!catalogError&&!id&&tab==="explore");
  const mentor=mentors.find(m=>m.id===id),session=mentor?.sessions.find(s=>s.id===sessionId);
  const [reviewRows,setReviewRows]=useState<Mentor["reviews"]>([]);useEffect(()=>{setReviewRows([]);if(preview||!id)return;let alive=true;void mentorRpc("student_mentor_reviews",{p_mentor_id:id,p_page:1}).then(rows=>{if(alive&&Array.isArray(rows))setReviewRows(rows.map(r=>({...r,text:r.text||""})));}).catch(()=>{});return()=>{alive=false}},[preview,id]);
  if(!preview&&catalogLoading&&requestedTab!=="sessions")return <section className="mb-mentor-wrap"><div className="mb-mentor-card mb-mentor-empty"><h2>Loading mentors…</h2></div></section>;
@@ -69,7 +71,8 @@ export default function MentorshipClient(){
  <h1 className="mb-mentor-title">Mentorship</h1>
  {tab==="explore"&&<section className="mb-mentor-hero"><div><small>YOUR PREPARATION PARTNER</small><h2>The right guidance changes everything.</h2><p>Connect with experienced mentors for personalised 1-to-1 guidance.</p></div><span aria-hidden="true"><GraduationCap size={58} strokeWidth={1.4}/></span></section>}
  <div className="mb-mentor-tabs" role="group" aria-label="Mentorship sections"><button type="button" aria-pressed={tab==="explore"} onClick={()=>setTab("explore")}>Explore Mentors</button><button type="button" aria-pressed={tab==="sessions"} onClick={()=>setTab("sessions")}>My Sessions</button></div>
- {tab==="explore"?<><div className="mb-mentor-toolbar"><label className="mb-mentor-search"><Search size={17}/><input aria-label="Search mentors" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search mentors or expertise…"/></label><select aria-label="Filter by subject" value={subject} onChange={e=>setSubject(e.target.value)}><option value="all">All subjects</option>{subjects.map(s=><option key={s} value={s}>{s}</option>)}</select></div>
+ {tab==="explore"?<><div className="mb-mentor-toolbar"><SearchField className="mb-mentor-search" label="Search mentors" value={query} onChange={setQuery} placeholder="Search mentors or expertise…"/><select aria-label="Filter by subject" value={subject} onChange={e=>setSubject(e.target.value)}><option value="all">All subjects</option>{subjects.map(s=><option key={s} value={s}>{s}</option>)}</select></div>
+ {(query||subject!=="all")&&<p className="mb-filter-count" aria-live="polite">{visible.length} matching mentors · <button type="button" className="mb-mentor-text-button" onClick={()=>{setSubject("all");setQuery("")}}>Reset</button></p>}
  {visible.length?<div className="mb-mentor-grid">{visible.map(m=><MentorCard key={m.id} mentor={m} preview={preview}/>)}</div>:<div className="mb-mentor-card mb-mentor-empty"><GraduationCap size={32}/><h2>{mentors.length?"No matching mentors":"Mentors coming soon"}</h2><p>{mentors.length?"Try another subject or search term.":"Published mentor profiles will appear here when available."}</p>{mentors.length>0&&<button className="mb-mentor-text-button" onClick={()=>{setSubject("all");setQuery("")}}>Clear filters</button>}</div>}</>:<MentorshipSessions preview={preview} emptyPreview={params.get("empty")==="1"} onExplore={()=>{setQuery("");setSubject("all");setTab("explore")}} checkoutHref={(mentor,session)=>route(preview,mentor,session,true)}/>}
  </>}
  </section>
