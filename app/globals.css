@@ -2789,3 +2789,35 @@ nav.mb-signature-bottom{display:none!important}
  :is(a,button)[data-mb-card][data-mb-ripple="on"]:active,
  [data-mb-card] [data-mb-card-icon],[data-mb-card] [data-mb-card-arrow]{transition:none!important;transform:none!important}
 }
+
+
+/* M7: only existing disclosure surfaces; content state stays authoritative. */
+@keyframes mb-m7-reveal{from{opacity:.72;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+.mban-chevron,.mban-coverage-expand-btn svg,.rs3-mobile-toggle>svg,.sbv2-unit-toggle>.mb-m7-chevron,.rs3-detail>summary svg,.rs3-eff-missing>summary>svg:last-child,.mb-mentor-detail>summary>svg{transition:transform 240ms ease,color 180ms ease}
+.sbv2-unit-toggle[aria-expanded=true]>.mb-m7-chevron{transform:rotate(180deg)}
+.mban-topic-expand,.rs3-explanation{animation:mb-m7-reveal 220ms ease-out}
+@media(max-width:760px){
+ .mban-panel[data-open=true]>.mban-panel-body,.mn-filters.open{animation:mb-m7-reveal 220ms ease-out}
+}
+@media(max-width:700px){
+ .sbv2-unit-body[data-open=true]{animation:mb-m7-reveal 220ms ease-out}
+ .rs3-accordion-view .rs3-panel[data-mobile-card][data-mobile-open=true]>:not(.rs3-mobile-toggle):not(.rs3-panel-head){animation:mb-m7-reveal 220ms ease-out}
+}
+/* Native details retain browser focus and accessibility semantics. Progressive
+   enhancement: unsupported browsers still use ordinary native disclosure. */
+@supports selector(details::details-content){
+ @supports (interpolate-size:allow-keywords){
+  :is(.rs3-detail,.rs3-eff-missing,.mb-mentor-detail)::details-content{
+   interpolate-size:allow-keywords;block-size:0;overflow:clip;
+   transition:block-size 220ms cubic-bezier(.2,.7,.3,1),content-visibility 220ms allow-discrete;
+  }
+  :is(.rs3-detail,.rs3-eff-missing,.mb-mentor-detail)[open]::details-content{
+   block-size:auto;transition-duration:280ms,280ms;
+  }
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .mban-chevron,.mban-coverage-expand-btn svg,.rs3-mobile-toggle>svg,.sbv2-unit-toggle>.mb-m7-chevron,.rs3-detail>summary svg,.rs3-eff-missing>summary>svg:last-child,.mb-mentor-detail>summary>svg{transition:none!important}
+ .mban-topic-expand,.rs3-explanation,.mban-panel-body,.mn-filters,.sbv2-unit-body,.rs3-accordion-view .rs3-panel[data-mobile-card]>:not(.rs3-mobile-toggle){animation:none!important}
+ @supports selector(details::details-content){:is(.rs3-detail,.rs3-eff-missing,.mb-mentor-detail)::details-content{transition:none!important}}
+}
