@@ -225,8 +225,8 @@
 .editorialFaqButton[aria-expanded="true"]{color:#4f46e5}
 .editorialFaqButton[aria-expanded="true"] svg{transform:rotate(45deg)}
 .editorialFaqButton:focus-visible,.editorialFaqSupport a:focus-visible{outline:2px solid #4f46e5;outline-offset:3px;border-radius:4px}
-.editorialFaqAnswer{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .25s ease,opacity .2s ease}
-.editorialFaqAnswer[data-open="true"]{grid-template-rows:1fr;opacity:1}
+.editorialFaqAnswer{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows 220ms cubic-bezier(.2,.7,.3,1),opacity 180ms ease}
+.editorialFaqAnswer[data-open="true"]{grid-template-rows:1fr;opacity:1;transition-duration:280ms,220ms}
 .editorialFaqAnswerInner{min-height:0;overflow:hidden}
 .editorialFaqAnswer p{margin:0;padding:0 22px 13px 29px;color:var(--mb-muted);font-size:13px;line-height:1.6}
 .editorialFaqSupport{grid-area:support;align-self:start;display:flex;align-items:center;flex-wrap:wrap;gap:7px;color:var(--mb-muted);font-size:12px;line-height:1.4}
