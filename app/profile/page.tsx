@@ -1,4 +1,5 @@
 "use client";
+import {useActionToast} from "@/components/ui/ActionToasts";
 
 import {useEffect,useRef,useState} from "react";
 import {useSmartField,FormSpinner} from "@/components/ui/SmartFormFeedback";
@@ -27,6 +28,7 @@ const initial:FormState={name:"",phone:"",subjectId:"",category:"",isPwd:false,g
 
 export default function StudentProfilePage(){
  const router=useRouter();
+ const toast=useActionToast();
  const [loading,setLoading]=useState(true);
  const [membership,setMembership]=useState<ProfileMembership>({status:"unavailable"});
  const [membershipPreview,setMembershipPreview]=useState(false);
@@ -95,7 +97,7 @@ export default function StudentProfilePage(){
     setSaved(next);setForm(next);
     if(updateError){setEditing(false);setError("Exam preferences saved, but account metadata could not be synced. Please try again.");return;}if(switched){window.location.assign("/dashboard");return;}
    }
-   setEditing(false);setSuccess("Changes saved successfully.");
+   setEditing(false);toast({title:section==="personal"?"Profile updated":"Exam preferences updated",key:"profile-save"});
   }catch(e:any){setError(e?.message||"Changes could not be saved.");}
   finally{saveLock.current=false;setSaving(false);}
  }
