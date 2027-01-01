@@ -45,8 +45,8 @@ function Details({booking:b,onBack}:{booking:StudentMentorshipBooking;onBack:()=
  {b.status==="Upcoming"&&<button type="button" className="mb-session-outline" onClick={()=>unavailable("Add to Calendar")}><CalendarPlus size={16}/>Add to Calendar</button>}
  <button type="button" className="mb-session-outline" onClick={()=>unavailable("Receipt")}><Download size={16}/>Receipt</button>
  </div>
- {b.status==="Upcoming"&&<div className="mb-session-policy-actions"><button type="button" onClick={()=>unavailable("Rescheduling")}>Reschedule</button><button type="button" onClick={()=>unavailable("Cancellation")} className="mb-session-cancel">Cancel Booking</button></div>}
- {notice&&<p role="status" className="mb-mentor-muted">{notice}</p>}
+ {b.status==="Upcoming"&&<div className="mb-session-policy-actions"><button type="button" onClick={()=>unavailable("Rescheduling")}>Reschedule</button></div>}
+ {b.status==="Upcoming"&&<p className="mb-mentor-muted mb-booking-policy">Self-service cancellation is unavailable. Contact Help &amp; Support for assistance.</p>}{notice&&<p role="status" className="mb-mentor-muted">{notice}</p>}
  </article>
  </section>
 }
