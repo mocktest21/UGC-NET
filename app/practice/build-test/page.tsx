@@ -12,6 +12,7 @@ import {readPrimaryPracticeContext,paperLabel,type WorkspacePaper} from "@/lib/s
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import "./build-test.css";
 import {useExpandMotion} from "@/components/ui/useExpandMotion";
+import {useFilterMotion} from "@/components/ui/FilterInteractions";
 
 type Row={id:string;name:string;code?:string|null;unit_number?:number|null};
 export default function StudentBuildTestPage(){
@@ -105,6 +106,7 @@ useEffect(()=>{const paper=paperOptions.find(p=>p.id===paperId);const rows=paper
  const selectedPaper=papers.find(p=>p.id===paperId);
  const selectedUnits=units.filter(u=>unitIds.includes(u.id));
  const availabilityReady=availabilityKey===JSON.stringify([examId,paperId,subjectId,unitIds,source,year])&&!availableLoading;
+ useFilterMotion("[data-mb-bank-availability]",availabilityKey,availabilityReady&&!loading&&!error);
  const actualCount=availabilityReady?Math.min(allAvailable?available:count,available,300):0;
  const suggestedMinutes=Math.max(1,actualCount||count);
  const minutes=manualTime===null?suggestedMinutes:Number(manualTime);
@@ -152,7 +154,7 @@ useEffect(()=>{const paper=paperOptions.find(p=>p.id===paperId);const rows=paper
     <h2>Test settings</h2>
     <div className="sbv2-field"><div className="sbv2-field-title"><strong>Question source</strong></div><div className="sbv2-source" role="group" aria-label="Question source">{[{value:"all",label:"All"},{value:"pyq",label:"PYQs"},{value:"expected",label:"Expected"}].map(option=><button type="button" key={option.value} disabled={busy} aria-pressed={source===option.value} onClick={()=>{setSource(option.value);setYear("");}}>{option.label}</button>)}</div></div>
     {source==="pyq"&&<div className="sbv2-field"><label>PYQ year<select aria-label="PYQ year" value={year} disabled={busy||availableLoading} onChange={e=>setYear(e.target.value)} style={{display:"block",width:"100%",padding:10,marginTop:7,border:"1px solid #dce3ef",borderRadius:8}}><option value="">All years</option>{years.map(y=><option key={y} value={y}>{y}</option>)}</select></label></div>}
-    <div className="sbv2-field"><div className="sbv2-field-title"><strong>Questions</strong><small aria-live="polite">{!availabilityReady?"Checking bank…":available.toLocaleString("en-IN")+" in bank"}</small></div><div className="sbv2-counts" role="group" aria-label="Number of questions">{[10,25,50,100].map(n=><button type="button" key={n} disabled={busy} aria-pressed={!allAvailable&&count===n} onClick={()=>selectCount(n)}>{n}</button>)}</div><label className="sbv2-all"><input type="checkbox" disabled={busy||!availabilityReady||!available} checked={allAvailable} onChange={e=>{setAllAvailable(e.target.checked);setManualTime(null)}}/>Use all available (max. 300)</label>{availabilityReady&&!allAvailable&&available>0&&count>available&&<p className="sbv2-note" data-warning="true">Only {available} questions match your filters.</p>}</div>
+    <div className="sbv2-field"><div className="sbv2-field-title"><strong>Questions</strong><small data-mb-bank-availability aria-live="polite">{!availabilityReady?"Checking bank…":available.toLocaleString("en-IN")+" in bank"}</small></div><div className="sbv2-counts" role="group" aria-label="Number of questions">{[10,25,50,100].map(n=><button type="button" key={n} disabled={busy} aria-pressed={!allAvailable&&count===n} onClick={()=>selectCount(n)}>{n}</button>)}</div><label className="sbv2-all"><input type="checkbox" disabled={busy||!availabilityReady||!available} checked={allAvailable} onChange={e=>{setAllAvailable(e.target.checked);setManualTime(null)}}/>Use all available (max. 300)</label>{availabilityReady&&!allAvailable&&available>0&&count>available&&<p className="sbv2-note" data-warning="true">Only {available} questions match your filters.</p>}</div>
     <div className="sbv2-field sbv2-duration-field"><label htmlFor="sbv2-minutes">Duration</label><div className="sbv2-duration"><button type="button" aria-label="Decrease duration by five minutes" disabled={busy||(validTime&&minutes<=1)} onClick={()=>adjustTime(-5)}><Minus size={18}/></button><input id="sbv2-minutes" type="number" min="1" max="360" step="1" disabled={busy} value={manualTime??String(suggestedMinutes)} aria-invalid={!validTime} aria-describedby="sbv2-duration-help" data-mb-field-state={validTime?"idle":"invalid"} onChange={e=>setManualTime(e.target.value)} onBlur={()=>{if(manualTime!==null&&!validTime){const n=Number(manualTime);setManualTime(String(Math.max(1,Math.min(360,Number.isFinite(n)?Math.floor(n):suggestedMinutes))))}}}/><button type="button" aria-label="Increase duration by five minutes" disabled={busy||(validTime&&minutes>=360)} onClick={()=>adjustTime(5)}><Plus size={18}/></button><span>min</span></div><p id="sbv2-duration-help" className="sbv2-note" data-mb-duration-error={!validTime}>{validTime?"Custom duration: 1–360 minutes.":"Enter a whole number from 1 to 360."}</p></div>
    </section>
   </div>
