@@ -42,7 +42,7 @@ export default function ActionToastProvider({children}:{children:ReactNode}){
   return()=>{observer?.disconnect();document.removeEventListener("visibilitychange",visibility)};
  },[hasQueue]);
  useEffect(()=>{
-  const offline=()=>{if(!isExam(pathRef.current))push({key:"offline",tone:"warning",title:"Connection lost",detail:"Reconnect before trying again."})};
+  const offline=()=>{if(!isExam(pathRef.current))push({key:"offline",tone:"error",title:"Connection lost",detail:"Reconnect before trying again."})};
   const online=()=>setQueue(old=>old.filter(t=>t.key!=="offline"));
   window.addEventListener("offline",offline);window.addEventListener("online",online);
   return()=>{window.removeEventListener("offline",offline);window.removeEventListener("online",online)};
