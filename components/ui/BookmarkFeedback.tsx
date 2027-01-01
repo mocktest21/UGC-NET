@@ -39,7 +39,7 @@ export function useBookmarkFeedback(scope:string,exam=false){
  const [pending,setPending]=useState<string|null>(null),[pop,setPop]=useState<string|null>(null),[notice,setNotice]=useState<Notice|null>(null);
  const lock=useRef(false),generation=useRef(0),timer=useRef<ReturnType<typeof setTimeout>|null>(null),serial=useRef(0),activeNotice=useRef<Notice|null>(null);
  useEffect(()=>{
-  generation.current++;activeNotice.current=null;setNotice(null);setPop(null);
+  generation.current++;activeNotice.current=null;setNotice(null);setPop(null);setPending(null);
   return()=>{generation.current++;activeNotice.current=null;if(timer.current)clearTimeout(timer.current)};
  },[scope]);
  const dismiss=()=>{if(timer.current)clearTimeout(timer.current);activeNotice.current=null;setNotice(null);setPop(null)};
@@ -54,11 +54,11 @@ export function useBookmarkFeedback(scope:string,exam=false){
    if(generation.current!==version)return;
    change.commit(change.next);
    if(change.next)setPop(change.id);
-   try{change.haptic?.()}catch{}
+   try{if(change.haptic)change.haptic();else if(localStorage.getItem("mb-countdown-haptics")!=="off"&&navigator.maxTouchPoints>0&&typeof navigator.vibrate==="function"&&document.visibilityState==="visible")navigator.vibrate(15)}catch{}
    show({key:++serial.current,id:change.id,tone:change.next?"add":"remove",undo:{...change,next:!change.next},expires:performance.now()+DURATION});
   }catch{
    if(generation.current===version)show({key:++serial.current,id:change.id,tone:"error",expires:performance.now()+DURATION});
-  }finally{lock.current=false;if(generation.current===version)setPending(null);else setPending(null)}
+  }finally{lock.current=false;if(generation.current===version)setPending(null)}
  };
  const view=<><style>{styles}</style>{notice&&typeof document!=="undefined"&&createPortal(
   <div key={notice.key} className="mb-bookmark-toast" data-tone={notice.tone} data-exam={exam} role={notice.tone==="error"?"alert":"status"}>
