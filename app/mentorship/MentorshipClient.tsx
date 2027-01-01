@@ -1,4 +1,5 @@
 "use client";
+import {useExpandMotion} from "@/components/ui/useExpandMotion";
 import {recordFeature} from "@/lib/student/feature-usage";
 import Link from "next/link";
 import {useSearchParams} from "next/navigation";
@@ -25,6 +26,7 @@ function MentorCard({mentor,preview}:{mentor:Mentor;preview:boolean}){
 }
 function Profile({mentor,preview,initialSession}:{mentor:Mentor;preview:boolean;initialSession?:string|null}){
  const [selected,setSelected]=useState(mentor.sessions.some(s=>s.id===initialSession)?initialSession||"":mentor.sessions.find(s=>s.is_general)?.id||mentor.sessions[0]?.id||""),[more,setMore]=useState(false);
+ const captureBio=useExpandMotion(".mb-mentor-bio",more);
  const session=mentor.sessions.find(s=>s.id===selected);
  const select=(s:MentorSession)=>setSelected(s.id);
  return <>
@@ -35,7 +37,7 @@ function Profile({mentor,preview,initialSession}:{mentor:Mentor;preview:boolean;
  </section>
  <div className="mb-mentor-profile-grid">
  <div className="mb-mentor-info">
- {mentor.bio&&<section className="mb-mentor-card"><h2>About the Mentor</h2><p className={more?"mb-mentor-bio expanded":"mb-mentor-bio"}>{mentor.bio}</p>{mentor.bio.length>180&&<button className="mb-mentor-text-button" onClick={()=>setMore(v=>!v)} aria-expanded={more}>{more?"Read less":"Read more"}</button>}</section>}
+ {mentor.bio&&<section className="mb-mentor-card"><h2>About the Mentor</h2><p id="mb-mentor-bio" className={more?"mb-mentor-bio expanded":"mb-mentor-bio"}>{mentor.bio}</p>{mentor.bio.length>180&&<button className="mb-mentor-text-button" onClick={()=>{captureBio();setMore(v=>!v)}} aria-expanded={more} aria-controls="mb-mentor-bio">{more?"Read less":"Read more"}</button>}</section>}
  {mentor.expertise.length>0&&<section className="mb-mentor-card"><h2>Areas of Expertise</h2><div className="mb-mentor-tags">{mentor.expertise.map(t=><span key={t}>{t}</span>)}</div></section>}
  {mentor.education?.length?<details className="mb-mentor-card mb-mentor-detail" open><summary>Education & Experience <ChevronDown size={16}/></summary><div className="mb-mentor-education">{mentor.education.map((e,i)=><div key={i}><span><GraduationCap size={19}/></span><div><strong>{e.title}</strong>{e.detail&&<small>{e.detail}</small>}</div></div>)}</div></details>:null}
  {mentor.reviews?.length?<details className="mb-mentor-card mb-mentor-detail" open><summary>Student Reviews <ChevronDown size={16}/></summary>{mentor.reviews.map(r=><article key={r.id} className="mb-mentor-review"><span><Star size={14}/>{r.rating.toFixed(1)} / 5</span><p>{r.text}</p>{r.author&&<small>{r.author}</small>}</article>)}</details>:null}
