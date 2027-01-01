@@ -1,4 +1,5 @@
 "use client";
+import {FormSpinner} from "@/components/ui/SmartFormFeedback";
 
 import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
@@ -66,9 +67,9 @@ export default function MentorshipCheckout({mentor,session,preview,backHref}:{me
    <div className="mb-checkout-price-row"><small>Session fee</small><strong>{price}</strong></div>
    <div className="mb-checkout-price-row mb-checkout-total"><strong>Total payable</strong><b>{price}</b></div>
    <small className="mb-checkout-terms">Cancellation, refund and booking terms will be available before live payments are enabled.</small>
-   <div className="mb-checkout-desktop-pay"><button className="mb-mentor-primary" disabled={!valid||busy} type="button" onClick={()=>void pay()}><LockKeyhole size={15}/>{busy?"Booking…":preview?"Pay "+price:session.pricePaise===0?"Confirm free booking":"Payment unavailable"}<ArrowRight size={15}/></button><small>{preview?(valid?"Demo checkout · no payment collected":"Select a time slot to continue"):session.pricePaise===0?"No payment required":"Payment not yet enabled"}</small></div>
+   <div className="mb-checkout-desktop-pay"><button className="mb-mentor-primary" disabled={!valid||busy} aria-busy={busy} type="button" onClick={()=>void pay()}>{busy?<FormSpinner/>:<LockKeyhole size={15}/>}{busy?"Booking…":preview?"Pay "+price:session.pricePaise===0?"Confirm free booking":"Payment unavailable"}<ArrowRight size={15}/></button><small>{preview?(valid?"Demo checkout · no payment collected":"Select a time slot to continue"):session.pricePaise===0?"No payment required":"Payment not yet enabled"}</small></div>
   </aside>
  </div>
- <div className="mb-checkout-mobile-pay"><button className="mb-mentor-primary" disabled={!valid||busy} type="button" onClick={()=>void pay()}><LockKeyhole size={15}/>{busy?"Booking…":preview?"Pay "+price:session.pricePaise===0?"Confirm free booking":"Payment unavailable"}<ArrowRight size={15}/></button><small>{preview?(valid?"Demo checkout · no payment collected":"Select a time slot to continue"):session.pricePaise===0?"No payment required":"Payment not yet enabled"}</small></div>
+ <div className="mb-checkout-mobile-pay"><button className="mb-mentor-primary" disabled={!valid||busy} aria-busy={busy} type="button" onClick={()=>void pay()}>{busy?<FormSpinner/>:<LockKeyhole size={15}/>}{busy?"Booking…":preview?"Pay "+price:session.pricePaise===0?"Confirm free booking":"Payment unavailable"}<ArrowRight size={15}/></button><small>{preview?(valid?"Demo checkout · no payment collected":"Select a time slot to continue"):session.pricePaise===0?"No payment required":"Payment not yet enabled"}</small></div>
  </>;
 }
