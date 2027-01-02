@@ -5,7 +5,7 @@ import {SearchField,MatchText,MobileGlassFilters,useFilterMotion} from "@/compon
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useEffect,useRef,useState} from "react";
-import {ArrowLeft,ArrowRight,BookOpen,CalendarDays,ChevronRight,ClipboardList,GraduationCap,History,SlidersHorizontal} from "lucide-react";
+import {ArrowLeft,ArrowRight,BookOpen,CalendarDays,ChevronRight,ClipboardList,GraduationCap,History,SlidersHorizontal,CheckCircle2,Clock,FileText,Target,RotateCcw,Play,X} from "lucide-react";
 import {readNavigationPracticeContext,paperLabel,type WorkspaceExam,type WorkspacePaper} from "@/lib/student/exam-workspace";
 import {verifiedStudentForRead} from "@/lib/student/navigation-cache";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
@@ -15,7 +15,7 @@ import s from "./practice-centre.module.css";
 
 type Paper=WorkspacePaper & {label:string};
 type Subject={id:string;paper_id:string;name:string};
-type Context={examId:string;examCode:string;examName:string;studentId:string;papers:Paper[];subjects:Subject[];preferred:Subject|null};
+type Context={examId:string;examCode:string;examName:string;studentId:string;papers:Paper[];subjects:Subject[];preferred:Subject|null;stages:WorkspaceExam["stages"]};
 type Group={id:string;name:string;count:number};
 const features=[
  {tone:"build",title:"Build Your Test",description:"Practise what you need.",detail:"Paper · Units · Source · Time",action:"Create test",href:"/practice/build-test",Icon:SlidersHorizontal},
@@ -134,6 +134,84 @@ function HistoryView({ctx}:{ctx:Context}){
  </section>
 }
 type DynamicMock={id:string;paper_scope_id?:string|null;title:string;description:string|null;exam_id:string;exam_name:string;subject_name:string|null;stage_name:string;question_count:number;duration_seconds:number;total_marks:number;max_attempts:number|null;show_solutions:boolean;attempts:number;previous_score:number|null;previous_max_score:number|null;has_active_attempt:boolean};
+// Approved mobile catalogue: M2.1 hero, F4.5 filters and C1 cards.
+function MobileMockCatalogue({ctx,tests,loading,busy,error,onStart}:{ctx:Context;tests:DynamicMock[];loading:boolean;busy:string;error:string;onStart:(test:DynamicMock)=>Promise<void>}){
+ const ugc=ctx.examCode==="UGC_NET";
+ const [scope,setScope]=useState(()=>ugc?(ctx.papers[0]?.id||"full"):(ctx.stages[0]?.name||"all"));
+ const [query,setQuery]=useState(""),[status,setStatus]=useState("all"),[order,setOrder]=useState("latest");
+ const [draftStatus,setDraftStatus]=useState("all"),[draftOrder,setDraftOrder]=useState("latest");
+ const dialog=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{
+  const media=window.matchMedia("(max-width:700px)");
+  const resize=()=>{if(!media.matches&&dialog.current?.open)dialog.current.close()};
+  media.addEventListener("change",resize);return()=>media.removeEventListener("change",resize);
+ },[]);
+ const tabs=ugc?[...ctx.papers.map(p=>({id:p.id,label:p.label})),{id:"full",label:"Combined"}]:[...new Set([...ctx.stages.map(st=>st.name),...tests.map(t=>t.stage_name).filter(Boolean)])].map(name=>({id:name,label:name}));
+ const effectiveScope=tabs.some(t=>t.id===scope)?scope:(tabs[0]?.id||"all");
+ const selectedLabel=tabs.find(t=>t.id===effectiveScope)?.label;
+ const scoped=tests.filter(t=>ugc?(effectiveScope==="full"?!t.paper_scope_id:t.paper_scope_id===effectiveScope):(effectiveScope==="all"||t.stage_name===effectiveScope));
+ const needle=query.trim().toLowerCase();
+ const filtered=scoped.filter(t=>(status==="all"||(status==="attempted"?t.attempts>0:!t.attempts))&&(!needle||[t.title,t.exam_name,t.stage_name,t.subject_name].filter(Boolean).join(" ").toLowerCase().includes(needle)));
+ // The catalogue RPC returns published_at DESC, id; reverse it for oldest first.
+ const visible=order==="oldest"?[...filtered].reverse():filtered;
+ const filterCount=Number(status!=="all")+Number(order!=="latest");
+ const filterLabels=[{id:"all",label:"All"},{id:"unattempted",label:"Not attempted"},{id:"attempted",label:"Attempted"}];
+ const statusLabel=filterLabels.find(x=>x.id===status)?.label;
+ useFilterMotion("[data-mb-mobile-mock-list]",JSON.stringify([effectiveScope,query,status,order]),!loading&&!error);
+ const reset=()=>{setQuery("");setStatus("all");setOrder("latest")};
+ return <section className={s.mobileMockCatalogue} aria-label="Mock test catalogue">
+  <section className={s.mobileMockHero}>
+   <div className={s.mobileMockHeroTop}>
+    <div className={s.mobileMockHeroCopy}><h1>Mock Tests</h1><p><GraduationCap size={16} aria-hidden="true"/><span>{ctx.examName}{ctx.preferred?" · "+ctx.preferred.name:""}</span></p></div>
+    <svg className={s.mobileMockArt} viewBox="0 0 100 86" aria-hidden="true">
+     <defs><linearGradient id="mb-mock-paper" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff"/><stop offset="1" stopColor="#ddd5ff"/></linearGradient><linearGradient id="mb-mock-check" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#9181ff"/><stop offset="1" stopColor="#4f46e5"/></linearGradient></defs>
+     <circle cx="51" cy="43" r="38" fill="#ddd6fe" opacity=".6"/><circle cx="51" cy="43" r="31" stroke="#fff" strokeWidth="1.5" fill="none"/>
+     <rect x="30" y="11" width="48" height="65" rx="9" fill="#b4a6f4" transform="rotate(13 54 44)"/><rect x="18" y="6" width="49" height="65" rx="9" fill="url(#mb-mock-paper)" stroke="#c1b5f8"/><rect x="31" y="3" width="24" height="10" rx="4" fill="#8b7bea"/>
+     {[26,40,54].map(y=><g key={y}><rect x="25" y={y-5} width="9" height="9" rx="2" stroke="#8f7ee8" fill="#f5f3ff"/><path d={"M27 "+(y-1)+" l2 2 l4 -5"} fill="none" stroke="#6754cf" strokeWidth="1.5"/><rect x="39" y={y-3} width="20" height="4" rx="2" fill="#b6aae7"/></g>)}
+     <circle cx="72" cy="64" r="17" fill="url(#mb-mock-check)" stroke="#f5f3ff" strokeWidth="2"/><path d="M64 64 l6 6 l10 -12" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none"/><path d="M87 16 v10 M82 21 h10 M10 70 v8 M6 74 h8" stroke="#9382ea" strokeWidth="2" strokeLinecap="round"/>
+    </svg>
+   </div>
+   {tabs.length>0&&<div className={s.mobileMockTabs} role="group" aria-label={ugc?"Mock paper":"Examination stage"}>{tabs.map(t=><button type="button" key={t.id} aria-pressed={effectiveScope===t.id} disabled={!!busy} data-mb-ripple="on" onClick={()=>{setScope(t.id);setQuery("");setStatus("all")}}>{t.label}</button>)}</div>}
+  </section>
+  <h2 className={s.mobileMockHeading}>{selectedLabel?selectedLabel+" Mock Tests":"Published Mock Tests"}</h2>
+  <div className={s.mobileMockToolbar}>
+   <SearchField value={query} onChange={setQuery} label="Search mock tests" placeholder="Search mock tests" className={s.mobileMockSearch} disabled={!!busy}/>
+   <button className={s.mobileMockFilter} type="button" aria-haspopup="dialog" aria-controls="mb-mock-filters" disabled={!!busy} data-mb-ripple="on" onClick={()=>{setDraftStatus(status);setDraftOrder(order);if(!dialog.current?.open)dialog.current?.showModal()}}><SlidersHorizontal size={17} aria-hidden="true"/> <span>Filters</span>{filterCount>0&&<b>{filterCount}</b>}</button>
+  </div>
+  {filterCount>0&&<div className={s.mobileMockChips}>{status!=="all"&&<button type="button" disabled={!!busy} onClick={()=>setStatus("all")} aria-label={"Remove "+statusLabel+" filter"}>{statusLabel}<X size={12}/></button>}{order!=="latest"&&<button type="button" disabled={!!busy} onClick={()=>setOrder("latest")} aria-label="Reset sort order">Oldest first<X size={12}/></button>}</div>}
+  {error&&<div className={s.error} role="alert">{error}</div>}
+  <div className={s.mobileMockList} data-mb-mobile-mock-list aria-busy={loading}>
+   {loading?<div className={s.empty} role="status">Loading published mocks…</div>:visible.length?visible.map(t=>{
+    const limited=t.max_attempts!=null&&t.attempts>=t.max_attempts&&!t.has_active_attempt;
+    const attempted=t.attempts>0;
+    const match=t.title.match(/^(?:UGC[\s-]*NET\s+)?(?:Paper\s*[12]\s+|Combined\s+)?Mock\s+Test\s+(\d+)\s*$/i);
+    const number=match?.[1];
+    const title=number?"Mock Test "+number:t.title;
+    const subtitle=[t.exam_name,ugc?selectedLabel:t.stage_name,t.subject_name].filter(Boolean).join(" · ");
+    const action=busy===t.id?"Preparing…":limited?"Limit reached":t.has_active_attempt?"Continue test":attempted?"Reattempt test":"Start test";
+    return <article key={t.id} className={s.mobileMockCard} data-attempted={attempted} data-mb-card>
+     <div className={s.mobileMockCardTop}>
+      <span className={s.mobileMockNumber} data-mb-card-icon aria-hidden="true">{number&&number.length<=5?<strong>{number}</strong>:<ClipboardList size={23} strokeWidth={1.8}/>}</span>
+      <div className={s.mobileMockCardCopy}><h3 title={t.title}><MatchText text={title} query={query}/></h3><p>{subtitle}</p></div>
+      {(attempted||t.has_active_attempt)&&<span className={s.mobileMockAttempted} data-running={t.has_active_attempt}>{t.has_active_attempt?<Clock size={14}/>:<CheckCircle2 size={14}/>}<span>{t.has_active_attempt?"In progress":"Attempted"}</span></span>}
+     </div>
+     <div className={s.mobileMockMeta}><span><FileText size={15} aria-hidden="true"/>{t.question_count} Qs</span><span><Clock size={15} aria-hidden="true"/>{Math.ceil(t.duration_seconds/60)} min</span><span><Target size={15} aria-hidden="true"/>{t.total_marks} marks</span></div>
+     {(t.previous_score!=null||t.max_attempts!=null||!t.show_solutions)&&<p className={s.mobileMockDetails}>{[t.previous_score!=null?"Previous score: "+t.previous_score+"/"+(t.previous_max_score??"—"):"",t.max_attempts!=null?t.attempts+"/"+t.max_attempts+" attempts used":"",!t.show_solutions?"Solutions hidden":""].filter(Boolean).join(" · ")}</p>}
+     <button type="button" className={s.mobileMockAction} data-retry={attempted&&!t.has_active_attempt} data-mb-ripple="on" disabled={!!busy||limited} onClick={()=>void onStart(t)} aria-label={action+" — "+t.title}>{attempted&&!t.has_active_attempt?<RotateCcw size={16} aria-hidden="true"/>:<Play size={16} aria-hidden="true"/>}<span>{action}</span><ArrowRight size={17} aria-hidden="true" data-mb-card-arrow/></button>
+    </article>
+   }):!error&&<div className={s.empty}>{scoped.length?<><strong>No matching mock tests</strong><p>Try another search or reset your filters.</p><button type="button" className={s.secondary} onClick={reset}>Reset filters</button></>:<>No published mocks are available for this selection yet.</>}</div>}
+  </div>
+  <dialog ref={dialog} id="mb-mock-filters" className={"mb-filter-glass-dialog "+s.mobileMockDialog} aria-labelledby="mb-mock-filter-heading">
+   <header><div><h2 id="mb-mock-filter-heading">Filters &amp; Sort</h2></div><button type="button" className="mb-filter-close" aria-label="Close filters" onClick={()=>dialog.current?.close()}><X size={20}/></button></header>
+   <div className={s.mobileMockFilterFields}>
+    <div><h3>Test status</h3><div className={s.mobileMockStatusOptions} role="group" aria-label="Test status">{filterLabels.map(x=><button key={x.id} type="button" aria-pressed={draftStatus===x.id} onClick={()=>setDraftStatus(x.id)}>{x.label}</button>)}</div></div>
+    <div><h3>Sort by</h3><div className={s.mobileMockSortOptions} role="group" aria-label="Sort mock tests">{[{id:"latest",label:"Latest first"},{id:"oldest",label:"Oldest first"}].map(x=><button key={x.id} type="button" aria-pressed={draftOrder===x.id} onClick={()=>setDraftOrder(x.id)}>{x.label}</button>)}</div></div>
+   </div>
+   <footer><button type="button" className="mb-filter-reset" onClick={()=>{setDraftStatus("all");setDraftOrder("latest")}}>Reset</button><button type="button" className="mb-filter-done" data-mb-ripple="on" onClick={()=>{setStatus(draftStatus);setOrder(draftOrder);dialog.current?.close()}}>Apply filters</button></footer>
+  </dialog>
+ </section>;
+}
+
 function MockList({ctx}:{ctx:Context}){
  const router=useRouter(),lock=useRef(false);
  const [type,setType]=useState("full"),[filter,setFilter]=useState("all"),[examFilter,setExamFilter]=useState("all"),[stageFilter,setStageFilter]=useState("all"),[tests,setTests]=useState<DynamicMock[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState("");
@@ -143,6 +221,8 @@ function MockList({ctx}:{ctx:Context}){
  const ugc=ctx.examCode==="UGC_NET";
  const filtered=tests.filter(t=>(!ugc||(type==="full"?!t.paper_scope_id:t.paper_scope_id===type))&&(examFilter==="all"||t.exam_id===examFilter)&&(stageFilter==="all"||t.stage_name===stageFilter)&&(filter==="all"||(filter==="attempted"?t.attempts>0:!t.attempts)));
  return <>
+ <MobileMockCatalogue key={ctx.examId+"|"+ctx.studentId} ctx={ctx} tests={tests} loading={loading} busy={busy} error={error} onStart={start}/>
+ <div className={s.desktopMockCatalogue}>
  <div className={s.tabs} role="group" aria-label="Mock type">{[...ctx.papers.map(p=>({id:p.id,name:p.label})),{id:"full",name:ugc?"Combined":"Full-length"}].map(t=><button key={t.id} type="button" disabled={!!busy} aria-pressed={type===t.id} onClick={()=>{setType(t.id);setFilter("all");setStageFilter("all")}}>{t.name}</button>)}</div>
  <section className={s.mockHero}><h2>{type==="full"?(ugc?"Combined Mock Tests":"Full-Length Mock Tests"):(ctx.papers.find(p=>p.id===type)?.label||"Paper")+(ugc?" Mock Tests":" Practice")}</h2>{type==="full"||ugc?<p>Actual question count, marking and duration are shown on each published mock.</p>:<small>{ctx.examName} · Paper-wise practice</small>}</section>
  {error&&<div className={s.error} role="alert">{error}</div>}
@@ -152,6 +232,7 @@ function MockList({ctx}:{ctx:Context}){
  <div className={s.filter}><label htmlFor="mock-status">Published mocks</label><select id="mock-status" disabled={!!busy} value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All mocks</option><option value="attempted">Attempted</option><option value="unattempted">Not attempted</option></select></div>
  <div className={s.list}>{filtered.length?filtered.map(t=>{const limited=t.max_attempts!=null&&t.attempts>=t.max_attempts&&!t.has_active_attempt;return <article key={t.id} className={s.row}><span className={s.rowIcon}><ClipboardList size={22}/></span><div className={s.rowCopy}><h3>{t.title}</h3><p>{[t.exam_name,t.stage_name,t.subject_name].filter(Boolean).join(" · ")}</p><p>{t.question_count} Qs · {Math.ceil(t.duration_seconds/60)} min · {t.total_marks} marks</p><p>{t.max_attempts==null?"Unlimited attempts":t.attempts+"/"+t.max_attempts+" attempts used"} · {t.show_solutions?"Solutions available":"Solutions hidden"}</p>{t.previous_score!=null&&<p className={s.score}>Previous score: {t.previous_score}/{t.previous_max_score??"—"}</p>}</div><button type="button" className={t.attempts?s.secondary:s.primary} disabled={!!busy||limited} onClick={()=>void start(t)}>{busy===t.id?"Preparing…":limited?"Limit reached":t.has_active_attempt?"Continue":t.attempts?"Reattempt":"Start test"}</button></article>}):!error&&<div className={s.empty}>{tests.length?"No mocks match this filter.":<>No published full-length mocks are available for your exam profile. Check your <Link href="/profile">profile</Link>.</>}</div>}</div>
  </>}
+ </div>
  </>;
 }
 
@@ -178,12 +259,13 @@ export default function PracticeCentre(){
  const router=useRouter();
  const [ctx,setCtx]=useState<Context|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[view,setView]=useState<"home"|"mocks"|"pyq"|"history">("home");
  useEffect(()=>{const change=()=>{const hash=window.location.hash;setView(hash==="#full-length-mocks"?"mocks":hash==="#pyqs"?"pyq":hash==="#test-history"?"history":"home")};change();window.addEventListener("hashchange",change);return()=>window.removeEventListener("hashchange",change)},[]);
- useEffect(()=>{let active=true;void(async()=>{const db=createSupabaseBrowserClient();const {data:{user},error:authError}=await verifiedStudentForRead(db);if(authError||!user){router.replace("/login");return}if(user.user_metadata?.onboarding_completed!==true){router.replace("/onboarding");return}const exam=await readNavigationPracticeContext(db,user.id);const paperRows=exam.papers.map(p=>({...p,label:paperLabel(exam,p)})),subjectRows=paperRows.flatMap(p=>p.subjects.map(s=>({...s,paper_id:p.id})));const preferred=subjectRows.find(x=>x.id===exam.selected_subject_id)||null;if(active)setCtx({examId:exam.id,examCode:exam.code,examName:exam.name,studentId:user.id,papers:paperRows,subjects:subjectRows,preferred});})().catch(()=>{if(active)setError("Practice Centre could not load your exam information. Refresh to try again.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[router]);
+ useEffect(()=>{let active=true;void(async()=>{const db=createSupabaseBrowserClient();const {data:{user},error:authError}=await verifiedStudentForRead(db);if(authError||!user){router.replace("/login");return}if(user.user_metadata?.onboarding_completed!==true){router.replace("/onboarding");return}const exam=await readNavigationPracticeContext(db,user.id);const paperRows=exam.papers.map(p=>({...p,label:paperLabel(exam,p)})),subjectRows=paperRows.flatMap(p=>p.subjects.map(s=>({...s,paper_id:p.id})));const preferred=subjectRows.find(x=>x.id===exam.selected_subject_id)||null;if(active)setCtx({examId:exam.id,examCode:exam.code,examName:exam.name,studentId:user.id,papers:paperRows,subjects:subjectRows,preferred,stages:exam.stages});})().catch(()=>{if(active)setError("Practice Centre could not load your exam information. Refresh to try again.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[router]);
  function back(){window.history.pushState(null,"",window.location.pathname+window.location.search);setView("home");window.scrollTo(0,0)}
  const mobileHome=view==="home"&&!!ctx&&!loading;
+ const mobileMocks=view==="mocks"&&!!ctx&&!loading;
  const openHistory=()=>{window.history.pushState(null,"",window.location.pathname+window.location.search+"#test-history");setView("history");window.scrollTo(0,0)};
  const navigatePractice=(next:"mocks"|"pyq")=>{setView(next);window.scrollTo(0,0)};
- return <PracticeShell><main className={`${s.main} ${mobileHome?s.mobilePracticeMain:view==="history"?s.historyViewMain:""}`}>
+ return <PracticeShell><main className={`${s.main} ${mobileHome?s.mobilePracticeMain:mobileMocks?s.mobileMockMain:view==="history"?s.historyViewMain:""}`}>
   {view!=="home"&&<button type="button" className={s.back} style={{border:0,background:"transparent",cursor:"pointer",padding:0}} onClick={back}><ArrowLeft size={17}/>Practice Centre</button>}
   <div className={`${s.heading} ${mobileHome?s.homeHeading:""}`}><h1>{view==="home"?"Practice Centre":view==="mocks"?"Mock Tests":view==="history"?"Test History":"Previous Year Questions"}</h1><span className={s.exam}><GraduationCap size={18}/>{ctx?.examName||"Primary exam"}{ctx?.preferred?" · "+ctx.preferred.name:""}</span></div>
   {error&&<div className={s.error} role="alert">{error} <button type="button" className={s.secondary} onClick={()=>window.location.reload()}>Retry</button></div>}

@@ -284,3 +284,77 @@
 @media(prefers-reduced-motion:reduce){
  .historyCategories button,.historyEliteRow,.historyEliteAction,.historyEliteAction svg{transition:none!important;transform:none!important}
 }
+
+
+/* Approved phone-only Mock Tests catalogue (M2.1 / F4.5 / C1). */
+.mobileMockCatalogue{display:none}
+.desktopMockCatalogue{display:contents}
+@media(max-width:700px){
+ .shell .main.mobileMockMain{padding:8px 14px calc(90px + env(safe-area-inset-bottom));}
+ .mobileMockMain>.heading,.mobileMockMain>.footer,.mobileMockMain .desktopMockCatalogue{display:none}
+ .mobileMockMain>.back{margin:0 0 6px;min-height:36px}
+ .mobileMockCatalogue{display:grid;gap:12px;min-width:0}
+ .mobileMockHero{border:1px solid #ded9fa;border-radius:17px;background:linear-gradient(140deg,#f5f2ff,#eeebff);box-shadow:inset 0 1px 0 #fff,0 3px 12px #33256a06;padding:12px;display:grid;gap:10px;min-width:0}
+ .mobileMockHeroTop{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+ .mobileMockHeroCopy{flex:1;min-width:0}
+ .mobileMockHeroCopy h1{color:#211b50;font-size:clamp(22px,6.4vw,26px);line-height:1.2;font-weight:740;letter-spacing:-.045em;margin:0 0 5px}
+ .mobileMockHeroCopy p{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.4;margin:0;color:#5b5875;font-weight:500;overflow-wrap:anywhere}
+ .mobileMockHeroCopy p svg{flex:none;color:#6251cb}
+ .mobileMockArt{width:83px;height:72px;flex:none}
+ .mobileMockTabs{display:flex;gap:3px;overflow-x:auto;min-width:0;background:#fff;border-radius:11px;padding:4px;scrollbar-width:thin}
+ .mobileMockTabs button{font:inherit;font-size:12px;font-weight:600;line-height:1.3;min-height:40px;flex:1 0 auto;min-width:0;padding:7px 10px;color:#625c7e;background:transparent;border:0;border-radius:8px;cursor:pointer;transition:background .18s ease,color .18s ease}
+ .mobileMockTabs button[aria-pressed=true]{color:#fff;background:#4f46e5;box-shadow:0 2px 6px #4f46e530}
+ .mobileMockHeading{color:#211b50;font-size:17px;line-height:1.3;font-weight:700;letter-spacing:-.025em;margin:1px 0 -3px}
+ .mobileMockToolbar{display:flex;align-items:stretch;gap:8px;min-width:0}
+ .mobileMockToolbar .mobileMockSearch{flex:1;min-width:0;min-height:44px;max-width:none;border:1px solid #e3dff1;border-radius:11px;background:#fff;box-shadow:none;color:#8c84a6;padding-inline:10px;gap:7px}
+ .mobileMockToolbar .mobileMockSearch input{font-size:13px;min-width:0;min-height:40px}
+ .mobileMockFilter{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;flex:none;border:1px solid #dad4f8;border-radius:11px;background:#efedff;color:#4f46e5;padding:7px 11px;font:inherit;font-size:12px;font-weight:650;cursor:pointer;white-space:nowrap}
+ .mobileMockFilter b{width:18px;height:18px;display:grid;place-items:center;background:#4f46e5;color:#fff;border-radius:50%;font-size:10px}
+ .mobileMockChips{display:flex;flex-wrap:wrap;gap:5px;margin-top:-4px}
+ .mobileMockChips button{display:flex;align-items:center;gap:5px;border:0;border-radius:20px;padding:7px 10px;min-height:32px;background:#eae6ff;color:#4f46e5;font-size:11px;font-weight:600;cursor:pointer}
+ .mobileMockList{display:grid;gap:10px;min-width:0}
+ .mobileMockCard{display:grid;gap:10px;background:#fff;border:1px solid #e2dff0;border-radius:16px;box-shadow:0 2px 8px #211b5006;padding:12px;min-width:0;transition:transform .16s ease,box-shadow .16s ease}
+ .mobileMockCardTop{display:flex;align-items:center;gap:9px;min-width:0}
+ .mobileMockNumber{width:44px;height:44px;flex:0 0 44px;background:#ede9ff;border-radius:12px;color:#4f46e5;display:grid;place-items:center}
+ .mobileMockNumber strong{font-weight:720;font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.04em;max-width:100%;overflow-wrap:anywhere}
+ .mobileMockCard[data-attempted=true] .mobileMockNumber{background:#e4f5ee;color:#0f766e}
+ .mobileMockCardCopy{flex:1;min-width:0}
+ .mobileMockCardCopy h3{font-size:15px;font-weight:650;line-height:1.35;color:#211b50;margin:0;overflow-wrap:anywhere}
+ .mobileMockCardCopy p{font-size:11px;color:#736d85;line-height:1.35;margin:3px 0 0;overflow-wrap:anywhere}
+ .mobileMockAttempted{display:flex;align-items:center;gap:4px;flex:none;font-size:10px;font-weight:600;color:#0f766e;white-space:nowrap}
+ .mobileMockAttempted[data-running=true]{color:#92400e}
+ .mobileMockMeta{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;color:#5d5875;font-size:11px;line-height:1.35}
+ .mobileMockMeta span{display:flex;align-items:center;gap:4px;white-space:nowrap}
+ .mobileMockMeta svg{color:#8178a5;flex:none}
+ .mobileMockDetails{font-size:11px;line-height:1.4;color:#665e80;margin:0;overflow-wrap:anywhere}
+ .mobileMockAction{display:grid;grid-template-columns:18px minmax(0,1fr) 18px;align-items:center;gap:6px;min-height:44px;width:100%;padding:8px 12px;background:#4f46e5;color:#fff;border:0;border-radius:10px;font:inherit;font-size:13px;font-weight:650;cursor:pointer;text-align:center;transition:transform .14s ease,background .18s ease}
+ .mobileMockAction[data-retry=true]{background:#efedff;color:#4f46e5}
+ .mobileMockAction:active:not(:disabled),.mobileMockFilter:active:not(:disabled){transform:scale(.98)}
+ .mobileMockAction:disabled,.mobileMockFilter:disabled,.mobileMockTabs button:disabled,.mobileMockChips button:disabled{opacity:.6;cursor:not-allowed}
+ .mobileMockCatalogue button:focus-visible,.mobileMockDialog button:focus-visible{outline:2px solid #4f46e5;outline-offset:2px}
+ .mobileMockDialog{width:min(390px,calc(100% - 28px));max-width:calc(100% - 28px);max-height:calc(100dvh - 36px);margin:auto;padding:16px;border:1px solid #ddd7f2;border-radius:18px;background:#fcfbff;color:#211b50;box-shadow:0 20px 70px #211b5038;overflow:auto}
+ .mobileMockDialog::backdrop{background:#211b5040;backdrop-filter:blur(4px)}
+ .mobileMockDialog[open]{animation:mobileMockDialogIn .2s ease-out}
+ .mobileMockFilterFields{display:grid;gap:16px;padding-block:16px}
+ .mobileMockFilterFields h3{font-size:13px;font-weight:650;color:#211b50;margin:0 0 8px}
+ .mobileMockStatusOptions,.mobileMockSortOptions{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .mobileMockSortOptions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mobileMockFilterFields button{font:inherit;font-size:11px;font-weight:600;min-height:44px;line-height:1.4;padding:7px 4px;color:#625e75;border:1px solid #e2dfed;background:#fff;border-radius:9px;cursor:pointer}
+ .mobileMockFilterFields button[aria-pressed=true]{background:#efedff;color:#4f46e5;border-color:#b4a5f0}
+ .mobileMockSortOptions button{font-size:12px}
+ @keyframes mobileMockDialogIn{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:none}}
+}
+@media(max-width:350px){
+ .shell .main.mobileMockMain{padding-inline:10px}
+ .mobileMockHero{padding:10px}
+ .mobileMockArt{width:68px;height:60px}
+ .mobileMockCard{padding:10px;gap:9px}
+ .mobileMockNumber{width:39px;height:39px;flex-basis:39px}
+ .mobileMockNumber strong{font-size:17px}
+ .mobileMockCardCopy h3{font-size:14px}
+ .mobileMockAttempted{font-size:9px;gap:3px}
+ .mobileMockMeta{font-size:10px;gap:5px}
+ .mobileMockMeta svg{width:13px;height:13px}
+ .mobileMockFilter{padding-inline:8px}
+}
+@media(prefers-reduced-motion:reduce){.mobileMockCard,.mobileMockAction,.mobileMockTabs button,.mobileMockFilter,.mobileMockDialog[open]{transition:none!important;animation:none!important;transform:none!important}}
