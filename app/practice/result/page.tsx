@@ -1,5 +1,6 @@
 "use client";
 import MatchingQuestionText from "@/components/ui/MatchingQuestionText";
+import CorrectedQuestionPanel,{correctionAssets,type CorrectedQuestion} from "@/components/ui/CorrectedQuestionPanel";
 import {parseInlineStimulusTable} from "@/lib/questions/matching-json";
 
 import Link from "next/link";
@@ -18,7 +19,7 @@ import AchievementCelebration from "@/components/ui/AchievementCelebration";
 import QuestionReportButton from "@/components/question-report/QuestionReportButton";
 
 type Attempt={id:string;test_id:string;attempt_number:number;score:number|null;max_score:number|null;accuracy:number|null;correct_count:number;incorrect_count:number;unanswered_count:number;questions_attempted?:number;time_taken_seconds:number|null;submitted_at:string|null};
-type Q={question_id:string;bank_question_id?:string;position:number;question_type:string;prompt:any;stimulus:any;options:any[];explanation:any;response:any;is_correct:boolean|null;awarded_marks:number|null;marks:number|null;negative_marks:number|null;answer_key:any;evaluation_status?:string|null};
+type Q={corrected_question?:CorrectedQuestion|null;question_id:string;bank_question_id?:string;position:number;question_type:string;prompt:any;stimulus:any;options:any[];explanation:any;response:any;is_correct:boolean|null;awarded_marks:number|null;marks:number|null;negative_marks:number|null;answer_key:any;evaluation_status?:string|null};
 type ResultData={attempt:Attempt;test:{id:string;exam_id?:string;duration_seconds?:number|null;title:string;mode:string;show_solutions:boolean;source_live_test_id:string|null};questions:Q[];history:Attempt[]};
 type Meta={question_id:string;bank_question_id?:string;unit_id?:string|null;unit?:string|null;topic_id?:string|null;topic?:string|null;paper?:string|null;paper_id?:string|null;exam_id?:string|null;section?:string|null;benchmark_seconds?:number|null;difficulty?:string|null};
 type Segment={question_id:string;start_ms:number;end_ms:number};
@@ -170,7 +171,7 @@ export default function PracticeResultPage(){
    const ids=[...new Set([...bank.values()])];
    if(ids.length&&permitted){const saved=await db.from("bookmarks").select("question_id").eq("student_id",auth.user.id).in("question_id",ids);if(!saved.error)setBookmarked((saved.data||[]).map(x=>x.question_id));else setNotice("Bookmarks are temporarily unavailable.");}
    if(permitted){
-    const assets=result.questions.flatMap(q=>[...(q.prompt?.assets||[]),...(q.stimulus?.assets||[]),...(q.explanation?.assets||[]),...(q.options||[]).flatMap(o=>o?.assets||[])]);
+    const assets=result.questions.flatMap(q=>[...(q.prompt?.assets||[]),...(q.stimulus?.assets||[]),...(q.explanation?.assets||[]),...(q.options||[]).flatMap(o=>o?.assets||[]),...correctionAssets(q.corrected_question)]);
     const paths=[...new Set(assets.filter(x=>x?.storage_path).map(x=>String(x.storage_path)))];
     const signed=await Promise.all(paths.map(async path=>{const {data:s}=await db.storage.from("Question Image").createSignedUrl(path,7200);return s?.signedUrl?[path,s.signedUrl] as const:null;}));
     const urls:Record<string,string>={};for(const entry of signed)if(entry)urls[entry[0]]=entry[1];setAssetUrls(urls);
@@ -459,7 +460,7 @@ export default function PracticeResultPage(){
        <MatchingQuestionText text={textOf(q.prompt)||"Question text unavailable"} stimulusText={textOf(q.stimulus)} format={q.prompt?.studio_format} as="h2" className="rs3-stem"/>{renderAssets(q.prompt?.assets)}{parseInlineStimulusTable(textOf(q.prompt),textOf(q.stimulus),q.prompt?.studio_format)&&renderAssets(q.stimulus?.assets)}
        {opts.length>0&&<div className="rs3-options">{opts.map((o,i)=>{const id=optionId(o,i),chosen=hasResponse(q.response)&&chosenIds.includes(id),key=hasKey&&keyIds.includes(id),tone=key?"correct":chosen&&hasKey?"incorrect":undefined;return <div className="rs3-option" data-tone={tone} key={i}><span className="rs3-option-letter">{String.fromCharCode(65+i)}</span><div className="rs3-option-copy">{optionText(o)}{renderAssets(o.assets)}{(chosen||key)&&<span className="rs3-status" data-tone={tone||"neutral"}>{chosen&&key?"Your answer · Correct answer":key?"Correct answer":"Your answer"}</span>}</div></div>})}</div>}
        {opts.length===0?<div className="rs3-answer-summary"><div><b>Your answer:</b> {displayAnswer(q.response,opts)}</div><div><b>Correct answer:</b> {hasKey?displayAnswer(answer,opts):q.evaluation_status==="dropped_award_all"?"Dropped · bonus marks awarded":"Not available"}</div></div>:<Detail label="Answer summary"><div className="rs3-answer-summary"><div><b>Your answer:</b> {displayAnswer(q.response,opts)}</div><div><b>Correct answer:</b> {hasKey?displayAnswer(answer,opts):q.evaluation_status==="dropped_award_all"?"Dropped · bonus marks awarded":"Not available"}</div></div></Detail>}
-       {(explanation||q.explanation?.assets?.length>0)?<div className="rs3-explanation"><h3>Explanation</h3><MatchingQuestionText text={explanation}/>{renderAssets(q.explanation?.assets)}</div>:<Empty>No explanation is available for this question.</Empty>}
+       {q.corrected_question&&<div className="rs3-stimulus"><b>Original attempt version</b><p>Scoring and response above are based on the question you received.</p></div>}{(explanation||q.explanation?.assets?.length>0)?<div className="rs3-explanation"><h3>Explanation</h3><MatchingQuestionText text={explanation}/>{renderAssets(q.explanation?.assets)}</div>:<Empty>No explanation is available for this question.</Empty>}{q.corrected_question&&<CorrectedQuestionPanel correction={q.corrected_question} renderAssets={renderAssets}/>}
        <div className="rs3-qfooter"><button className="rs3-btn" disabled={currentIndex<=0} onClick={()=>pick(visible[currentIndex-1].q.question_id)}><ArrowLeft size={16}/> Previous</button><button className="rs3-btn rs3-palette-open" onClick={()=>paletteDialog.current?.showModal()} aria-label="Open question navigator"><Grid3X3 size={16}/> {currentIndex+1}/{visible.length}</button><button className="rs3-btn primary" disabled={currentIndex>=visible.length-1} onClick={()=>pick(visible[currentIndex+1].q.question_id)}>Next <ArrowRight size={16}/></button></div>
       </section>
       <aside className="rs3-panel rs3-palette"><h2>Question navigator</h2><small>{currentIndex+1} of {visible.length} matching questions</small>{palette()}</aside>
