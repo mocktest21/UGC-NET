@@ -134,12 +134,26 @@ function HistoryView({ctx}:{ctx:Context}){
  </section>
 }
 type DynamicMock={id:string;paper_scope_id?:string|null;title:string;description:string|null;exam_id:string;exam_name:string;subject_name:string|null;stage_name:string;question_count:number;duration_seconds:number;total_marks:number;max_attempts:number|null;show_solutions:boolean;attempts:number;previous_score:number|null;previous_max_score:number|null;has_active_attempt:boolean};
+// Sort numbered mocks by their real title number, not upload time or string order.
+const mockTitleCollator=new Intl.Collator("en",{numeric:true,sensitivity:"base"});
+function mockSequenceNumber(title:string):number|null{
+ const match=title.match(/\bmock\s*test\s*[-#:]?\s*(\d+)\b/i);
+ if(!match)return null;
+ const n=Number(match[1]);return Number.isSafeInteger(n)?n:null;
+}
+function compareMockSequence(a:DynamicMock,b:DynamicMock){
+ const x=mockSequenceNumber(a.title),y=mockSequenceNumber(b.title);
+ if(x!==null&&y!==null&&x!==y)return x-y;
+ if(x!==null&&y===null)return -1;
+ if(x===null&&y!==null)return 1;
+ return mockTitleCollator.compare(a.title,b.title)||a.id.localeCompare(b.id);
+}
 // Approved mobile catalogue: M2.1 hero, F4.5 filters and C1 cards.
 function MobileMockCatalogue({ctx,tests,loading,busy,error,onStart}:{ctx:Context;tests:DynamicMock[];loading:boolean;busy:string;error:string;onStart:(test:DynamicMock)=>Promise<void>}){
  const ugc=ctx.examCode==="UGC_NET";
  const [scope,setScope]=useState(()=>ugc?(ctx.papers[0]?.id||"full"):(ctx.stages[0]?.name||"all"));
- const [query,setQuery]=useState(""),[status,setStatus]=useState("all"),[order,setOrder]=useState("latest");
- const [draftStatus,setDraftStatus]=useState("all"),[draftOrder,setDraftOrder]=useState("latest");
+ const [query,setQuery]=useState(""),[status,setStatus]=useState("all"),[order,setOrder]=useState("sequence");
+ const [draftStatus,setDraftStatus]=useState("all"),[draftOrder,setDraftOrder]=useState("sequence");
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{
   const media=window.matchMedia("(max-width:700px)");
@@ -152,13 +166,13 @@ function MobileMockCatalogue({ctx,tests,loading,busy,error,onStart}:{ctx:Context
  const scoped=tests.filter(t=>ugc?(effectiveScope==="full"?!t.paper_scope_id:t.paper_scope_id===effectiveScope):(effectiveScope==="all"||t.stage_name===effectiveScope));
  const needle=query.trim().toLowerCase();
  const filtered=scoped.filter(t=>(status==="all"||(status==="attempted"?t.attempts>0:!t.attempts))&&(!needle||[t.title,t.exam_name,t.stage_name,t.subject_name].filter(Boolean).join(" ").toLowerCase().includes(needle)));
- // The catalogue RPC returns published_at DESC, id; reverse it for oldest first.
- const visible=order==="oldest"?[...filtered].reverse():filtered;
- const filterCount=Number(status!=="all")+Number(order!=="latest");
+ // Default: test number sequence. The RPC preserves publication order for optional date sorting.
+ const visible=order==="sequence"?[...filtered].sort(compareMockSequence):order==="oldest"?[...filtered].reverse():filtered;
+ const filterCount=Number(status!=="all")+Number(order!=="sequence");
  const filterLabels=[{id:"all",label:"All"},{id:"unattempted",label:"Not attempted"},{id:"attempted",label:"Attempted"}];
  const statusLabel=filterLabels.find(x=>x.id===status)?.label;
  useFilterMotion("[data-mb-mobile-mock-list]",JSON.stringify([effectiveScope,query,status,order]),!loading&&!error);
- const reset=()=>{setQuery("");setStatus("all");setOrder("latest")};
+ const reset=()=>{setQuery("");setStatus("all");setOrder("sequence")};
  return <section className={s.mobileMockCatalogue} aria-label="Mock test catalogue">
   <section className={s.mobileMockHero}>
    <div className={s.mobileMockHeroTop}>
@@ -178,7 +192,7 @@ function MobileMockCatalogue({ctx,tests,loading,busy,error,onStart}:{ctx:Context
    <SearchField value={query} onChange={setQuery} label="Search mock tests" placeholder="Search mock tests" className={s.mobileMockSearch} disabled={!!busy}/>
    <button className={s.mobileMockFilter} type="button" aria-haspopup="dialog" aria-controls="mb-mock-filters" disabled={!!busy} data-mb-ripple="on" onClick={()=>{setDraftStatus(status);setDraftOrder(order);if(!dialog.current?.open)dialog.current?.showModal()}}><SlidersHorizontal size={17} aria-hidden="true"/> <span>Filters</span>{filterCount>0&&<b>{filterCount}</b>}</button>
   </div>
-  {filterCount>0&&<div className={s.mobileMockChips}>{status!=="all"&&<button type="button" disabled={!!busy} onClick={()=>setStatus("all")} aria-label={"Remove "+statusLabel+" filter"}>{statusLabel}<X size={12}/></button>}{order!=="latest"&&<button type="button" disabled={!!busy} onClick={()=>setOrder("latest")} aria-label="Reset sort order">Oldest first<X size={12}/></button>}</div>}
+  {filterCount>0&&<div className={s.mobileMockChips}>{status!=="all"&&<button type="button" disabled={!!busy} onClick={()=>setStatus("all")} aria-label={"Remove "+statusLabel+" filter"}>{statusLabel}<X size={12}/></button>}{order!=="sequence"&&<button type="button" disabled={!!busy} onClick={()=>setOrder("sequence")} aria-label="Reset sort order">{order==="oldest"?"Oldest first":"Latest first"}<X size={12}/></button>}</div>}
   {error&&<div className={s.error} role="alert">{error}</div>}
   <div className={s.mobileMockList} data-mb-mobile-mock-list aria-busy={loading}>
    {loading?<div className={s.empty} role="status">Loading published mocks…</div>:visible.length?visible.map(t=>{
@@ -205,9 +219,9 @@ function MobileMockCatalogue({ctx,tests,loading,busy,error,onStart}:{ctx:Context
    <header><div><h2 id="mb-mock-filter-heading">Filters &amp; Sort</h2></div><button type="button" className="mb-filter-close" aria-label="Close filters" onClick={()=>dialog.current?.close()}><X size={20}/></button></header>
    <div className={s.mobileMockFilterFields}>
     <div><h3>Test status</h3><div className={s.mobileMockStatusOptions} role="group" aria-label="Test status">{filterLabels.map(x=><button key={x.id} type="button" aria-pressed={draftStatus===x.id} onClick={()=>setDraftStatus(x.id)}>{x.label}</button>)}</div></div>
-    <div><h3>Sort by</h3><div className={s.mobileMockSortOptions} role="group" aria-label="Sort mock tests">{[{id:"latest",label:"Latest first"},{id:"oldest",label:"Oldest first"}].map(x=><button key={x.id} type="button" aria-pressed={draftOrder===x.id} onClick={()=>setDraftOrder(x.id)}>{x.label}</button>)}</div></div>
+    <div><h3>Sort by</h3><div className={s.mobileMockSortOptions} role="group" aria-label="Sort mock tests">{[{id:"sequence",label:"Test number ↑"},{id:"latest",label:"Latest first"},{id:"oldest",label:"Oldest first"}].map(x=><button key={x.id} type="button" aria-pressed={draftOrder===x.id} onClick={()=>setDraftOrder(x.id)}>{x.label}</button>)}</div></div>
    </div>
-   <footer><button type="button" className="mb-filter-reset" onClick={()=>{setDraftStatus("all");setDraftOrder("latest")}}>Reset</button><button type="button" className="mb-filter-done" data-mb-ripple="on" onClick={()=>{setStatus(draftStatus);setOrder(draftOrder);dialog.current?.close()}}>Apply filters</button></footer>
+   <footer><button type="button" className="mb-filter-reset" onClick={()=>{setDraftStatus("all");setDraftOrder("sequence")}}>Reset</button><button type="button" className="mb-filter-done" data-mb-ripple="on" onClick={()=>{setStatus(draftStatus);setOrder(draftOrder);dialog.current?.close()}}>Apply filters</button></footer>
   </dialog>
  </section>;
 }
@@ -219,7 +233,7 @@ function MockList({ctx}:{ctx:Context}){
  async function start(test:DynamicMock){if(lock.current)return;lock.current=true;setBusy(test.id);setError("");try{const {data,error}=await createSupabaseBrowserClient().rpc("student_start_rule_full_length_test",{p_test_id:test.id});if(error||!data?.test_id||!data?.attempt_id)throw Error(error?.message||"Unable to start test");router.push("/practice/session?"+new URLSearchParams({test:data.test_id,attempt:data.attempt_id,minutes:String(Math.ceil(Number(data.duration_seconds)/60))}));}catch(e:any){setError(e?.message||"Could not start this mock. Please try again.");lock.current=false;setBusy("");}}
  const exams=[...new Map(tests.map(t=>[t.exam_id,t.exam_name])).entries()],stages=[...new Set(tests.filter(t=>examFilter==="all"||t.exam_id===examFilter).map(t=>t.stage_name))];
  const ugc=ctx.examCode==="UGC_NET";
- const filtered=tests.filter(t=>(!ugc||(type==="full"?!t.paper_scope_id:t.paper_scope_id===type))&&(examFilter==="all"||t.exam_id===examFilter)&&(stageFilter==="all"||t.stage_name===stageFilter)&&(filter==="all"||(filter==="attempted"?t.attempts>0:!t.attempts)));
+ const filtered=tests.filter(t=>(!ugc||(type==="full"?!t.paper_scope_id:t.paper_scope_id===type))&&(examFilter==="all"||t.exam_id===examFilter)&&(stageFilter==="all"||t.stage_name===stageFilter)&&(filter==="all"||(filter==="attempted"?t.attempts>0:!t.attempts))).sort(compareMockSequence);
  return <>
  <MobileMockCatalogue key={ctx.examId+"|"+ctx.studentId} ctx={ctx} tests={tests} loading={loading} busy={busy} error={error} onStart={start}/>
  <div className={s.desktopMockCatalogue}>
