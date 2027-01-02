@@ -91,7 +91,7 @@ export default function UnifiedUploadPage(){
    if(dest==="full_length"&&(!fullPattern||rows.length!==fullPattern.total_questions))throw Error("The selected mock requires exactly "+(fullPattern?.total_questions||0)+" questions. Found "+rows.length+".");
    const byName=new Map<string,File>();for(const f of files){if(byName.has(f.name))throw Error("Duplicate image filename: "+f.name);byName.set(f.name,f);}
    if(files.length>600||files.reduce((s,f)=>s+f.size,0)>100*1024*1024)throw Error("Maximum 600 image files, 100 MB total.");
-   const mapped=rows.map(r=>({...r,...(Object.prototype.hasOwnProperty.call(reviewed,r.question_key)?{reviewed_variant_token:reviewed[r.question_key]}:{})}));const byKey=new Map(mapped.map(r=>[r.question_key,r]));const explicitlyUsed=new Set(mapped.flatMap(r=>imageFields.map(k=>r[k]).filter(Boolean)));
+   const mapped:Row[]=rows.map(r=>{const out:Row={...r};if(Object.prototype.hasOwnProperty.call(reviewed,r.question_key))out.reviewed_variant_token=reviewed[r.question_key];return out;});const byKey=new Map(mapped.map(r=>[r.question_key,r]));const explicitlyUsed=new Set(mapped.flatMap(r=>imageFields.map(k=>r[k]).filter(Boolean)));
    for(const file of files){
     const match=/^(.+)_(question|explanation)(?:_01)?\.(png|jpe?g|webp)$/i.exec(file.name);
     if(!match){if(!explicitlyUsed.has(file.name))throw Error("Unmatched image: "+file.name+". Use question_key_question_01.png or question_key_explanation_01.png.");continue;}

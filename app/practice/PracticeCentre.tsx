@@ -148,10 +148,14 @@ function compareMockSequence(a:DynamicMock,b:DynamicMock){
  if(x===null&&y!==null)return 1;
  return mockTitleCollator.compare(a.title,b.title)||a.id.localeCompare(b.id);
 }
+// Use the actual UGC NET Paper 1 ID, independent of paper list order.
+function defaultMockPaper(ctx:Context):string{
+ return ctx.examCode==="UGC_NET"?(ctx.papers.find(p=>p.code==="PAPER_1")?.id||ctx.papers.find(p=>/^paper\s*1$/i.test(p.name.trim()))?.id||"full"):"full";
+}
 // Approved mobile catalogue: M2.1 hero, F4.5 filters and C1 cards.
 function MobileMockCatalogue({ctx,tests,loading,busy,error,onStart}:{ctx:Context;tests:DynamicMock[];loading:boolean;busy:string;error:string;onStart:(test:DynamicMock)=>Promise<void>}){
  const ugc=ctx.examCode==="UGC_NET";
- const [scope,setScope]=useState(()=>ugc?(ctx.papers[0]?.id||"full"):(ctx.stages[0]?.name||"all"));
+ const [scope,setScope]=useState(()=>ugc?defaultMockPaper(ctx):(ctx.stages[0]?.name||"all"));
  const [query,setQuery]=useState(""),[status,setStatus]=useState("all"),[order,setOrder]=useState("sequence");
  const [draftStatus,setDraftStatus]=useState("all"),[draftOrder,setDraftOrder]=useState("sequence");
  const dialog=useRef<HTMLDialogElement>(null);
@@ -228,7 +232,7 @@ function MobileMockCatalogue({ctx,tests,loading,busy,error,onStart}:{ctx:Context
 
 function MockList({ctx}:{ctx:Context}){
  const router=useRouter(),lock=useRef(false);
- const [type,setType]=useState("full"),[filter,setFilter]=useState("all"),[examFilter,setExamFilter]=useState("all"),[stageFilter,setStageFilter]=useState("all"),[tests,setTests]=useState<DynamicMock[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState("");
+ const [type,setType]=useState(()=>defaultMockPaper(ctx)),[filter,setFilter]=useState("all"),[examFilter,setExamFilter]=useState("all"),[stageFilter,setStageFilter]=useState("all"),[tests,setTests]=useState<DynamicMock[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState("");
  useEffect(()=>{let active=true;setLoading(true);setError("");setTests([]);void(async()=>{const db=createSupabaseBrowserClient();const {data,error}=await db.rpc("student_list_rule_full_length_tests");if(error)throw error;if(active){setTests(((Array.isArray(data)?data:[]) as DynamicMock[]).filter(t=>t.exam_id===ctx.examId));void recordFeature("mock_test",ctx.examId);}})().catch(()=>{if(active)setError("Mocks could not be loaded. Please refresh and try again.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[ctx.studentId,ctx.examId]);
  async function start(test:DynamicMock){if(lock.current)return;lock.current=true;setBusy(test.id);setError("");try{const {data,error}=await createSupabaseBrowserClient().rpc("student_start_rule_full_length_test",{p_test_id:test.id});if(error||!data?.test_id||!data?.attempt_id)throw Error(error?.message||"Unable to start test");router.push("/practice/session?"+new URLSearchParams({test:data.test_id,attempt:data.attempt_id,minutes:String(Math.ceil(Number(data.duration_seconds)/60))}));}catch(e:any){setError(e?.message||"Could not start this mock. Please try again.");lock.current=false;setBusy("");}}
  const exams=[...new Map(tests.map(t=>[t.exam_id,t.exam_name])).entries()],stages=[...new Set(tests.filter(t=>examFilter==="all"||t.exam_id===examFilter).map(t=>t.stage_name))];
